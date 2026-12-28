@@ -5351,18 +5351,63 @@
     caja() {
       const s = S();
       const g = s.lastGate;
+      const F = L.finance ? L.finance() : { loans: [], inv: [], red: 0, hist: [] };
+      /* La curva de caja (F-34, ESTILO §0.1: cifras grandes + gráfico,
+         nada de prosa): los puntos grabados por financeWeek más el
+         saldo vivo de hoy — misma jornada sustituye, no duplica. */
+      const wk = (s.results || []).length;
+      const pts = (F.hist || []).filter(p => p.w < wk)
+        .concat([{ w: wk, m: Math.round(s.money * 10) / 10 }]);
+      const prevPt = pts.length > 1 ? pts[pts.length - 2] : null;
+      const delta = prevPt ? Math.round((s.money - prevPt.m) * 10) / 10 : null;
+      const W = 640, H = 132, P = 12;
+      const ms = pts.map(p => p.m);
+      let lo = Math.min(0, ...ms), hi = Math.max(0, ...ms);
+      if (hi - lo < 1) hi = lo + 1;
+      const X = i => P + (pts.length > 1 ? i / (pts.length - 1) : 0.5) * (W - 2 * P);
+      const Y = v => H - P - ((v - lo) / (hi - lo)) * (H - 2 * P);
+      const line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.m).toFixed(1)}`).join(' ');
+      const last = pts[pts.length - 1];
+      const chart = `<svg class="caja-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+          <polygon class="caja-chart__area" points="${P},${H - P} ${line} ${X(pts.length - 1).toFixed(1)},${H - P}"/>
+          ${lo < 0 && hi > 0 ? `<line class="caja-chart__zero" x1="${P}" y1="${Y(0).toFixed(1)}" x2="${W - P}" y2="${Y(0).toFixed(1)}"/>` : ''}
+          <polyline class="caja-chart__line" points="${line}"/>
+          <circle class="caja-chart__dot" cx="${X(pts.length - 1).toFixed(1)}" cy="${Y(last.m).toFixed(1)}" r="5"/>
+        </svg>
+        <span class="caja-chart__cap caja-chart__cap--hi">${mMoney(hi)}</span>
+        <span class="caja-chart__cap caja-chart__cap--lo">${lo < 0 ? mMoney(lo) : ''}</span>`;
+      const kpi = (ic, k, v, sub) => `<div class="card caja-kpi">
+          ${G.icon(ic, 'caja-kpi__ic', PCF.icons3d.viewBox(ic))}
+          <div class="caja-kpi__tx"><div class="card__k">${k}</div>
+          <div class="card__v">${v}</div>
+          ${sub ? `<div class="card__s">${sub}</div>` : ''}</div>
+        </div>`;
       return {
         tag: t('Caja'), title: t('Balance económico (millones de {u})', { u: unitW() }),
-        html: `<div class="cards cards--4">
-            ${card(t('Saldo en caja'), `${fmtMoney(s.money)} ${unitM()}`, t(s.money < 300 ? '¡Saldo bajo!' : '{u} disponibles', { u: unitW() }))}
-            ${card(t('Presupuesto fichajes'), `${mMoney(s.budget)}`, t('para incorporaciones'))}
-            ${card(t('Nóminas por jornada'), `${mMoney(L.weeklyWages())}`, t('plantilla y empleados'))}
-            ${card(t('Última taquilla'), g ? `${mMoney(g.income)}` : '—', g ? t('{n} espectadores', { n: fmt(g.attendance) }) : t('aún sin partidos en casa'))}
+        html: `<div class="caja">
+          <div class="caja__hero${s.money < 0 ? ' is-red' : ''}">
+            <div class="caja__id">
+              <span class="caja__k">${t('Saldo en caja')}</span>
+              <b class="caja__big">${fmtMoney(s.money)}<i>${unitM()}</i></b>
+              <span class="caja__sub">${t(s.money < 300 ? '¡Saldo bajo!' : '{u} disponibles', { u: unitW() })}
+                ${F.red > 0 ? `<em class="caja__redflag">${t('{n} semanas en rojo', { n: F.red })}</em>` : ''}</span>
+              ${delta !== null && delta !== 0 ? `<span class="caja__delta ${delta > 0 ? 'is-up' : 'is-down'}" data-tip="${esc(t('variación desde la última jornada'))}">${delta > 0 ? '▲' : '▼'} ${mMoney(Math.abs(delta))}</span>` : ''}
+            </div>
+            <div class="caja__chart">${chart}</div>
           </div>
-          ${SECTIONS.finHtml ? SECTIONS.finHtml() : ''}
-          <h3 class="sub">${t('Últimos movimientos')}</h3>
-          <table class="tbl"><thead><tr><th>${t('Concepto')}</th><th class="num">${t('Importe')}</th></tr></thead>
-          <tbody>${s.ledger.slice(0, 14).map(l => `<tr><td>${esc(textOf(l))}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${(l.amount < 0 ? '' : '+') + mMoney(l.amount)}</td></tr>`).join('')}</tbody></table>`
+          <div class="caja__kpis">
+            ${kpi('i3-sign', t('Presupuesto fichajes'), mMoney(s.budget), t('para incorporaciones'))}
+            ${kpi('i3-staff', t('Nóminas por jornada'), mMoney(L.weeklyWages()), t('plantilla y empleados'))}
+            ${kpi('i3-stadium', t('Última taquilla'), g ? mMoney(g.income) : '—', g ? t('{n} espectadores', { n: fmt(g.attendance) }) : t('aún sin partidos en casa'))}
+          </div>
+          <div class="caja__cols">
+            ${SECTIONS.finHtml ? SECTIONS.finHtml() : ''}
+            <div class="field caja__moves"><span class="field__label">${t('Últimos movimientos')}</span>
+              <table class="tbl tbl--mini"><thead><tr><th>${t('Concepto')}</th><th class="num">${t('Importe')}</th></tr></thead>
+              <tbody>${s.ledger.slice(0, 10).map(l => `<tr><td>${esc(textOf(l))}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${(l.amount < 0 ? '' : '+') + mMoney(l.amount)}</td></tr>`).join('')}</tbody></table>
+            </div>
+          </div>
+        </div>`
       };
     },
 
@@ -5378,19 +5423,35 @@
       const F = L.finance();
       const cfg = (window.STAFFDEF && STAFFDEF.FIN) || {};
       const finOk = !!(s.staff2 && s.staff2.financiero);
+      /* Tarjetas de banca (F-34): el crédito con su barra de amortización
+         y la inversión con la cuenta atrás — cifra protagonista, la frase
+         larga queda debajo en una línea. */
       const loans = F.loans.map(ln => {
         const pay = L.loanPayoff ? L.loanPayoff(ln.id) : null;
-        return `<div class="item"><div class="item__main">
-          <div class="item__title">${t('Crédito de {n}', { n: mMoney(ln.principal) })}</div>
-          <div class="item__sub">${t('quedan {w} cuotas de {c} · capital pendiente {p}', { w: ln.left, c: mMoney(ln.weekly), p: pay ? mMoney(pay.capital) : '—' })}</div></div>
+        const pct = pay && ln.principal
+          ? Math.max(0, Math.min(100, Math.round((1 - pay.capital / ln.principal) * 100))) : 0;
+        return `<div class="finc">
+          ${G.icon('i3-cash', 'finc__ic', PCF.icons3d.viewBox('i3-cash'))}
+          <div class="finc__main">
+            <div class="finc__name">${t('Crédito de {n}', { n: mMoney(ln.principal) })}</div>
+            <div class="finc__bar"><i style="--v:${pct}%"></i></div>
+            <div class="finc__sub">${t('quedan {w} cuotas de {c} · capital pendiente {p}', { w: ln.left, c: mMoney(ln.weekly), p: pay ? mMoney(pay.capital) : '—' })}</div>
+          </div>
+          <span class="finc__fig"><b>${ln.left}</b><i>${t('cuotas')}</i></span>
           ${pay ? `<button class="btn btn--ghost" data-action="loan-amortize" data-arg="${ln.id}" ${pay.capital + pay.penalty > s.money ? 'disabled' : ''}>${t('Amortizar')}</button>` : ''}
         </div>`;
       }).join('');
       const invs = F.inv.map(iv => {
         const restan = Math.max(0, iv.ends - (s.results || []).length);
-        return `<div class="item"><div class="item__main">
-          <div class="item__title">${t('Inversión de {n} a {w} semanas', { n: mMoney(iv.amount), w: iv.weeks })}</div>
-          <div class="item__sub">${t('vence en {n} semanas · devuelve {m}', { n: restan, m: mMoney(Math.round(iv.amount * (1 + iv.y) * 10) / 10) })}</div></div>
+        const pct = iv.weeks ? Math.max(0, Math.min(100, Math.round((1 - restan / iv.weeks) * 100))) : 0;
+        return `<div class="finc">
+          ${G.icon('i3-cash', 'finc__ic', PCF.icons3d.viewBox('i3-cash'))}
+          <div class="finc__main">
+            <div class="finc__name">${t('Inversión de {n} a {w} semanas', { n: mMoney(iv.amount), w: iv.weeks })}</div>
+            <div class="finc__bar finc__bar--inv"><i style="--v:${pct}%"></i></div>
+            <div class="finc__sub">${t('vence en {n} semanas · devuelve {m}', { n: restan, m: mMoney(Math.round(iv.amount * (1 + iv.y) * 10) / 10) })}</div>
+          </div>
+          <span class="finc__fig finc__fig--inv"><b>${restan}</b><i>${t('semanas')}</i></span>
           <button class="btn btn--ghost" data-action="inv-cancel" data-arg="${iv.id}">${t('Rescatar')}</button>
         </div>`;
       }).join('');
@@ -5413,19 +5474,36 @@
         .concat(F.inv.map(iv => ({ at: iv.ends,
           txt: t('vence la inversión de {n}', { n: mMoney(iv.amount) }) })))
         .sort((a, b) => a.at - b.at);
-      const prevHtml = `<div class="field"><span class="field__label">${t('Previsión de caja')}</span>
+      /* Las horquillas como bandas sobre una escala común (F-34): cada
+         horizonte es un tramo lo→hi con el punto medio marcado, no una
+         frase. La tabla conserva el contrato de las 3 filas. */
+      const scale = cf
+        ? { lo: Math.min(...cf.rows.map(r => r.lo)), hi: Math.max(...cf.rows.map(r => r.hi)) }
+        : null;
+      if (scale && scale.hi - scale.lo < 1) scale.hi = scale.lo + 1;
+      const prevRows = cf ? cf.rows.map(r => {
+        const x0 = (r.lo - scale.lo) / (scale.hi - scale.lo) * 100;
+        const x1 = (r.hi - scale.lo) / (scale.hi - scale.lo) * 100;
+        const xm = (r.mid - scale.lo) / (scale.hi - scale.lo) * 100;
+        return `<tr>
+            <td class="prevw__w">${t('a {n} semanas', { n: r.weeks })}</td>
+            <td class="prevw__scale"><span class="prevw__band" style="left:${x0.toFixed(1)}%;width:${(x1 - x0).toFixed(1)}%"><i style="left:${xm.toFixed(1)}%"></i></span></td>
+            <td class="num"><b>${mMoney(r.mid)}</b><small>${t('entre {a} y {b}', { a: mMoney(r.lo), b: mMoney(r.hi) })}</small></td>
+          </tr>`;
+      }).join('') : '';
+      const prevHtml = `<div class="field caja__prev"><span class="field__label">${t('Previsión de caja')}</span>
         ${cf
-          ? `${cf.redIn !== null ? `<p class="note">${t('La previsión ve números rojos en {n} semanas.', { n: cf.redIn })}</p>` : ''}
-            <table class="tbl"><tbody>${cf.rows.map(r => `<tr><td>${t('a {n} semanas', { n: r.weeks })}</td>
-              <td class="num">${t('entre {a} y {b}', { a: mMoney(r.lo), b: mMoney(r.hi) })}</td></tr>`).join('')}</tbody></table>
-            <p class="note">${t('Horquilla del ±{n}% según tu financiero.', { n: cf.band })}</p>
-            ${vencs.length ? `<div class="list">${vencs.map(v => `<div class="item"><div class="item__main">
-              <div class="item__title">${esc(v.txt)}</div><div class="item__sub">${t('en la jornada {n}', { n: v.at + 1 })}</div></div></div>`).join('')}</div>` : ''}`
-          : `<p class="note">${t('Sin director financiero no hay previsión: la caja se mira al día.')}</p>`}
+          ? `${cf.redIn !== null ? `<p class="caja-warn" data-forecast-red>${t('La previsión ve números rojos en {n} semanas.', { n: cf.redIn })}</p>` : ''}
+            <table class="tbl tbl--mini prevw"><tbody>${prevRows}</tbody></table>
+            <p class="caja-note">${t('Horquilla del ±{n}% según tu financiero.', { n: cf.band })}</p>
+            ${vencs.length ? `<div class="vencs">${vencs.map(v => `<span class="venc" data-tip="${esc(t('en la jornada {n}', { n: v.at + 1 }))}">
+              ${G.icon('i3-calendar', 'venc__ic', PCF.icons3d.viewBox('i3-calendar'))}
+              <span class="venc__tx">${esc(v.txt)}</span><b class="venc__j">J${v.at + 1}</b></span>`).join('')}</div>` : ''}`
+          : `<p class="caja-vac">${G.icon('i3-cash', 'caja-vac__ic', PCF.icons3d.viewBox('i3-cash'))}${t('Sin director financiero no hay previsión: la caja se mira al día.')}</p>`}
         </div>`;
-      return `<div class="field"><span class="field__label">${t('Créditos e inversiones')}</span>
-        ${F.red > 0 ? `<p class="note">${t('La caja lleva {n} semanas en números rojos: la junta empieza a mirar la cuenta.', { n: F.red })}</p>` : ''}
-        ${loans || invs ? `<div class="list">${loans}${invs}</div>` : ''}
+      return `<div class="field caja__bank"><span class="field__label">${t('Créditos e inversiones')}</span>
+        ${F.red > 0 ? `<p class="caja-warn">${t('La caja lleva {n} semanas en números rojos: la junta empieza a mirar la cuenta.', { n: F.red })}</p>` : ''}
+        ${loans || invs ? `<div class="fincs">${loans}${invs}</div>` : ''}
         <div class="neg__actions">
           <button class="btn" data-open="credito" ${llenos ? 'disabled' : ''}>${t(llenos ? 'Tope de créditos vivos' : 'Pedir crédito')}</button>
         </div>
@@ -5475,28 +5553,47 @@
       const stCls = { ontrack: '', risk: 'status--warn', done: 'status--go', failed: 'status--bad' }[b.status] || '';
       const stTxt = { ontrack: 'En el objetivo', risk: 'En riesgo', done: 'Cumplido', failed: 'Fracasado' }[b.status] || '';
       const trend = b.confidence > b.prev + 0.5 ? t('al alza') : b.confidence < b.prev - 0.5 ? t('a la baja') : t('estable');
+      const trendCls = b.confidence > b.prev + 0.5 ? 'is-up' : b.confidence < b.prev - 0.5 ? 'is-down' : '';
       const lectura = b.read === 'exact'
         ? t('Tu asistente la lee en el {n}%: {t}.', { n: Math.round(b.confidence), t: trend })
         : b.read === 'range'
           ? t('Tu asistente la sitúa en torno al {n}%.', { n: Math.round(b.confidence / 10) * 10 })
           : t('Sin asistente, el palco solo susurra: nadie lee a la junta con precisión.');
       const rojos = (s.finance && s.finance.red > 0)
-        ? `<p class="note">${t('La junta también lee la cuenta: {n} semanas en números rojos.', { n: s.finance.red })}</p>` : '';
+        ? `<p class="caja-warn">${t('La junta también lee la cuenta: {n} semanas en números rojos.', { n: s.finance.red })}</p>` : '';
       /* El ultimátum vivo y el cese consumado (F-12) se leen también en
          el bloque: el palco no esconde sus plazos ni sus decisiones. */
       const ultimLine = b.ultimatum
-        ? `<p class="note cese-ult" data-boardult>${t('Ultimátum del palco por {causa}: quedan {n} semanas para revertir la situación.', { causa: t({ rendimiento: 'el rendimiento deportivo', economico: 'la economía del club', plantilla: 'la plantilla' }[b.ultimatum.kind] || b.ultimatum.kind), n: b.ultimatum.weeks })}</p>`
+        ? `<p class="caja-warn caja-warn--ult" data-boardult>${t('Ultimátum del palco por {causa}: quedan {n} semanas para revertir la situación.', { causa: t({ rendimiento: 'el rendimiento deportivo', economico: 'la economía del club', plantilla: 'la plantilla' }[b.ultimatum.kind] || b.ultimatum.kind), n: b.ultimatum.weeks })}</p>`
         : b.fired
-          ? `<p class="note cese-ult" data-boardult>${t('La junta cesó al mánager: la carrera en el club ha terminado.')}</p>` : '';
+          ? `<p class="caja-warn caja-warn--ult" data-boardult>${t('La junta cesó al mánager: la carrera en el club ha terminado.')}</p>` : '';
+      /* Comunicados como líneas de teletipo con el sello del palco —
+         una fila, nunca un párrafo (ESTILO §0.1). */
       const comunicados = b.notices.length
-        ? `<div class="list" data-boardnotices>${b.notices.slice(0, 4).map(n =>
-            `<div class="item"><div class="item__main"><div class="item__title">${esc(t(n.key, n.params))}</div></div></div>`).join('')}</div>` : '';
-      return `<div class="field" data-board><span class="field__label">${t('La Junta')}</span>
-        <div class="cards cards--3">
-          ${card(t('Objetivo de la temporada'), esc(t(obj.label)), esc(espera))}
-          ${card(t('Confianza del palco'), meter(Math.round(b.confidence)), esc(lectura))}
-          ${card(t('Lectura'), `<span class="status ${stCls}" data-boardstatus>${esc(t(stTxt))}</span>`,
-            s.results.length ? t('{n}º en Liga', { n: b.pos }) : t('sin jornadas jugadas'))}
+        ? `<div class="junta-nots" data-boardnotices>${b.notices.slice(0, 4).map(n =>
+            `<div class="junta-not"><span class="junta-not__txt">${esc(t(n.key, n.params))}</span></div>`).join('')}</div>` : '';
+      /* El palco en tres piezas grandes (F-34): objetivo con icono,
+         confianza como cifra gigante con su meter y la tendencia, y el
+         sello de estado — la lectura del asistente baja al tooltip. */
+      return `<div class="field junta" data-board><span class="field__label">${t('La Junta')}</span>
+        <div class="cards cards--3 junta__cards">
+          <div class="card junta__obj">
+            ${G.icon('i3-decisions', 'junta__ic', PCF.icons3d.viewBox('i3-decisions'))}
+            <div class="caja-kpi__tx"><div class="card__k">${t('Objetivo de la temporada')}</div>
+            <div class="card__v card__v--obj">${esc(t(obj.label))}</div>
+            <div class="card__s">${esc(espera)}</div></div>
+          </div>
+          <div class="card junta__conf" data-tip="${esc(lectura)}">
+            <div class="card__k">${t('Confianza del palco')}</div>
+            <div class="junta__num"><b>${Math.round(b.confidence)}</b><i>%</i>
+              <span class="caja__delta ${trendCls}">${trendCls === 'is-up' ? '▲' : trendCls === 'is-down' ? '▼' : '▮'} ${esc(trend)}</span></div>
+            ${meter(Math.round(b.confidence))}
+          </div>
+          <div class="card junta__st">
+            <div class="card__k">${t('Lectura')}</div>
+            <div class="card__v"><span class="status ${stCls}" data-boardstatus>${esc(t(stTxt))}</span></div>
+            <div class="card__s">${s.results.length ? t('{n}º en Liga', { n: b.pos }) : t('sin jornadas jugadas')}</div>
+          </div>
         </div>
         ${rojos}${ultimLine}${comunicados}</div>`;
     },
@@ -5524,6 +5621,9 @@
         plantilla: t('la pésima gestión de la plantilla, que se quedó por debajo del número mínimo de jugadores disponibles'),
       }[f.kind] || '';
       const chip = (k, v, cls = '') => `<div class="cls-chipstat"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
+      /* El comunicado como documento con sello (F-34): la carta del
+         palco con membrete del club, el sello roto en la esquina y el
+         récord del mánager como fila de cifras — el resto calla. */
       return {
         tag: t('La Junta'), title: t('Comunicado oficial del club'),
         html: `<div class="cese" data-cese="${esc(f.kind)}">
@@ -5536,8 +5636,9 @@
             </span>
           </div>
           <div class="cese__doc">
+            <span class="cese__sello">${t('Cesado')}</span>
             <p class="cese__texto">${t('La junta directiva del {team} ha decidido cesar a {mgr} como entrenador del primer equipo, con efecto inmediato, debido a {causa}.', { team: tm.name, mgr: mgrName, causa })}</p>
-            <p class="note">${t('El palco agradece el trabajo realizado y desea al técnico la mejor de las suertes en su futuro profesional.')}</p>
+            <p class="cese__firma">${t('El palco agradece el trabajo realizado y desea al técnico la mejor de las suertes en su futuro profesional.')}</p>
           </div>
           <section class="fin__sec">
             <h4 class="fin__sect">${t('Tu récord en el club')}</h4>
@@ -5548,7 +5649,6 @@
               ${chip(t('Objetivo'), esc(t(b.objective.label)))}
             </div>
           </section>
-          <p class="note">${t('La carrera en este club ha terminado: la partida queda como testigo de la temporada. Puedes repasarla desde el escritorio o empezar de nuevo en otro banquillo.')}</p>
           <div class="confirm__actions">
             <button class="btn btn--go" data-action="to-launcher" data-cese-new>${t('Empezar una nueva carrera')}</button>
             <button class="btn btn--ghost" data-open="clasificacion">${t('Revisar la clasificación')}</button>
@@ -5661,9 +5761,11 @@
         const tt = o.kind === 'foreign'
           ? { id: o.teamId, name: o.name, colors: o.colors || ['#666', '#ddd'], pattern: o.pattern || 'solid' }
           : L.team(o.teamId);
-        return tt ? G.crest(tt, 'mini-crest') : '';
+        return tt ? G.crest(tt, 'mini-crest mini-crest--lg fut__crest') : '';
       };
-      const fila = (k, v) => `<div class="fut__row"><span>${k}</span><b>${v}</b></div>`;
+      /* Cada oferta como carta de banquillo (F-34): escudo grande, la
+         ficha como cifra protagonista y el objetivo en una línea — el
+         contrato en años queda en chip, nada de filas k/v. */
       const cardOferta = o => {
         const own = o.kind === 'renew';
         const firmada = decided && decided.id === o.id;
@@ -5673,11 +5775,11 @@
           <header class="fut__head">${crestOf(o)}
             <span class="fut__club"><b>${esc(o.name)}</b><span class="fut__meta">${esc(liga)}</span></span>
           </header>
-          <div class="fut__body">
-            ${fila(t('Objetivo del club'), esc(t(o.objective.label)))}
-            ${fila(t('Ficha'), mMoney(o.salary))}
-            ${fila(t('Contrato'), t('{n} años', { n: o.years }))}
-          </div>
+          <div class="fut__fig"><span class="fut__figk">${t('Ficha')}</span>
+            <b class="fut__sal">${mMoney(o.salary)}</b>
+            <span class="fut__figs">${t('{n} años', { n: o.years })}</span></div>
+          <div class="fut__obj"><span class="fut__objk">${t('Objetivo del club')}</span>
+            <b class="fut__objv">${esc(t(o.objective.label))}</b></div>
           ${decided
             ? `<span class="fut__stamp${firmada ? '' : ' is-off'}">${t(firmada ? 'Firmado' : 'Descartada')}</span>`
             : `<button class="btn btn--go" data-action="oferta-sign" data-arg="${esc(o.id)}">${t(own ? 'Renovar' : 'Firmar')}</button>`}
@@ -5691,7 +5793,7 @@
           <span class="fin__hero__meta">${esc(D.season)} · ${of.list.length === 1 ? t('1 oferta sobre la mesa') : t('{n} ofertas sobre la mesa', { n: of.list.length })}</span>
         </span></div>`;
       const sinRenov = of.list.length && !of.list.some(o => o.kind === 'renew') && !decided
-        ? `<p class="note">${t('El club no te ofrece la renovación: las sillas que se mueven son las de otros.')}</p>` : '';
+        ? `<p class="caja-warn">${t('El club no te ofrece la renovación: las sillas que se mueven son las de otros.')}</p>` : '';
       const vacio = !of.list.length
         ? `<p class="note">${t('El club deja expirar tu contrato y ningún otro banquillo ha llamado: la carrera se queda en el aire. Puedes repasar la temporada desde el escritorio o empezar una nueva.')}</p>
            <div class="confirm__actions"><button class="btn btn--go" data-action="to-launcher">${t('Empezar una nueva carrera')}</button></div>`
@@ -5700,13 +5802,12 @@
         ? `<div class="confirm__actions"><button class="btn btn--go" data-action="next-season">${decided.kind === 'renew'
             ? t('Jugar la {season}', { season: nextSeason })
             : t('Jugar la {season} en el {club}', { season: nextSeason, club: decided.name })}</button></div>`
-        : of.list.length ? `<p class="note">${t('Firma una de las ofertas para fijar tu banquillo la próxima temporada.')}</p>` : '';
+        : of.list.length ? `<p class="caja-note">${t('Firma una de las ofertas para fijar tu banquillo la próxima temporada.')}</p>` : '';
       const notaStaff = decided && decided.kind !== 'renew'
-        ? `<p class="note">${t('El equipo de trabajo se queda en el {club}: en el banquillo nuevo tocará contratar de nuevo.', { club: tm.name || '' })}</p>` : '';
+        ? `<p class="caja-note">${t('El equipo de trabajo se queda en el {club}: en el banquillo nuevo tocará contratar de nuevo.', { club: tm.name || '' })}</p>` : '';
       return {
         tag: t('La Junta'), title: t('Futuro del mánager'),
         html: `<div class="fut" data-fut>${hero}
-          <p class="note">${t('La temporada {season} ha cerrado: la junta y otros clubes han trasladado su interés. Elige dónde dirigirá {mgr} la próxima temporada.', { season: D.season, mgr: mgrName })}</p>
           ${sinRenov}
           ${of.list.length ? `<div class="fut__grid">${of.list.map(cardOferta).join('')}</div>` : ''}
           ${vacio}${accion}${notaStaff}
@@ -5794,20 +5895,46 @@
          factor vivo que multiplica la demanda de la tarjeta de
          asistencia de arriba. */
       const mood = L.pressFansMood ? L.pressFansMood() : null;
+      /* La taquilla en visual PCF5 (F-34): el precio como cifra grande
+         sobre el deslizador, el aforo previsto como medidor de llenado
+         y la prima como fichas — la explicación queda en el pie fino. */
+      const fill = Math.round(g.fill * 100);
       return {
         tag: t('Decisiones'), title: t('Decisiones de la directiva'),
         html: `${SECTIONS.juntaHtml ? SECTIONS.juntaHtml() : ''}
-          <div class="field"><label for="rng-ticket">${t('Precio medio de la entrada')} <b id="out-ticket">${fmtTicket(s.ticket)}</b></label>
-            <input id="rng-ticket" type="range" min="1500" max="9000" step="250" value="${s.ticket}" data-bind="ticket"></div>
-          <div class="cards cards--3">
-            ${card(t('Asistencia prevista'), `<span id="out-att">${fmt(g.attendance)}</span>`, `<span id="out-fill">${t('{n}% del aforo', { n: Math.round(g.fill * 100) })}</span>`)}
-            ${card(t('Taquilla prevista'), `<span id="out-income">${mMoney(g.income)}</span>`, t('por partido en casa'))}
-            ${card(t('Aforo'), fmt(s.capacity), esc(L.team(U).stadium))}
+          <div class="field taq">
+            <div class="taq__head">
+              <span class="field__label">${t('Precio medio de la entrada')}</span>
+              <b class="taq__price" id="out-ticket">${fmtTicket(s.ticket)}</b>
+            </div>
+            <label class="sr-only" for="rng-ticket">${t('Precio medio de la entrada')}</label>
+            <input id="rng-ticket" type="range" min="1500" max="9000" step="250" value="${s.ticket}" data-bind="ticket">
           </div>
-          ${mood ? `<p class="note">${t('Ánimo de la grada: {mood}.', { mood: t(mood.key) })}${mood.crisis ? ' ' + t('La prensa habla de crisis en el club.') : ''}</p>` : ''}
+          <div class="cards cards--3 taq__cards">
+            <div class="card caja-kpi">
+              ${G.icon('i3-staff', 'caja-kpi__ic', PCF.icons3d.viewBox('i3-staff'))}
+              <div class="caja-kpi__tx"><div class="card__k">${t('Asistencia prevista')}</div>
+              <div class="card__v"><span id="out-att">${fmt(g.attendance)}</span></div>
+              <div class="aforo"><i style="--v:${fill}%"></i></div>
+              <div class="card__s"><span id="out-fill">${t('{n}% del aforo', { n: fill })}</span></div></div>
+            </div>
+            <div class="card caja-kpi">
+              ${G.icon('i3-cash', 'caja-kpi__ic', PCF.icons3d.viewBox('i3-cash'))}
+              <div class="caja-kpi__tx"><div class="card__k">${t('Taquilla prevista')}</div>
+              <div class="card__v"><span id="out-income">${mMoney(g.income)}</span></div>
+              <div class="card__s">${t('por partido en casa')}</div></div>
+            </div>
+            <div class="card caja-kpi">
+              ${G.icon('i3-stadium', 'caja-kpi__ic', PCF.icons3d.viewBox('i3-stadium'))}
+              <div class="caja-kpi__tx"><div class="card__k">${t('Aforo')}</div>
+              <div class="card__v">${fmt(s.capacity)}</div>
+              <div class="card__s">${esc(L.team(U).stadium)}</div></div>
+            </div>
+          </div>
+          ${mood ? `<p class="grada"><span class="grada__pill${mood.crisis ? ' is-crisis' : ''}">${t('Ánimo de la grada: {mood}.', { mood: t(mood.key) })}${mood.crisis ? ' ' + t('La prensa habla de crisis en el club.') : ''}</span></p>` : ''}
           <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
             <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
-            <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
+            <p class="caja-note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
           ${SECTIONS.loanInOffersHtml ? SECTIONS.loanInOffersHtml() : ''}
           ${SECTIONS.loanOptOffersHtml ? SECTIONS.loanOptOffersHtml() : ''}
           ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}
@@ -8177,6 +8304,8 @@
       set('#out-att', fmt(g.attendance));
       set('#out-fill', t('{n}% del aforo', { n: Math.round(g.fill * 100) }));
       set('#out-income', `${mMoney(g.income)}`);
+      const af = $('.aforo i');
+      if (af) af.style.setProperty('--v', `${Math.round(g.fill * 100)}%`);
     }
     /* Precio de la presentación (F-18): mismo rango que la taquilla de
        liga, la estimación la refirma el financiero al moverlo. */

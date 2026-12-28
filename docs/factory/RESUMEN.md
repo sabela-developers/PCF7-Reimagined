@@ -1,6 +1,33 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-34 Pasada visual PCF5: caja, junta, cese y futuro (sesión 44)
+
+**Hecho**: `S.finance.hist` (serie semanal de saldo, tope 42) alimenta
+un sparkline SVG en el héroe de Caja — saldo gigante `.caja__big`
+verde/rojo, delta `▲/▼` y 3 KPI con iconos 3D; banca/previsión/
+movimientos repartidos en `.caja__cols` a 3 columnas (la primera
+composición a 2 cortaba la previsión en el borde inferior). Las
+tarjetas `.finc` llevan progreso y contadores; la previsión `.prevw`
+son bandas de horquilla y los vencimientos chips `.venc`. En
+Decisiones: confianza como cifra+meter+chip de estado, objetivo con
+icono, lectura del asistente al tooltip, precio de taquilla gigante
+con medidor de aforo repintado por el binder. En cese: sello «CESADO»
+rotado sellando la esquina inferior del comunicado. En futuro: mesa
+de ofertas en grid de tarjetas con escudo y FICHA oro grande. Bug
+cazado por captura: `margin:0 auto` en ítems de `.scr__body` (flex
+columna) anulaba el stretch y los grids auto-fill colapsaban a una
+columna → `width:100%` en `.fut`/`.cese`/`.champ`/`.pre`.
+
+**Verificado** (intento 1/3): `smoke-finanzas` 0/0, `smoke-directiva`
+0/0, `smoke-pantallas` PASS, `smoke-prensa` 0/0, save/grabación PASS,
+`npm test` 171/171.
+
+**Capturas**: `capturas/f34-{caja,junta,cese,futuro}-{1920,1440}.png`.
+
+**Estado**: F-34 POR APROBAR (tu OK a las capturas). Siguiente: F-35
+(pasada visual del mercado).
+
 ## 2026-12-28 — F-33 Pasada visual PCF5: desk y paneles (sesión 43)
 
 **Hecho**: las `.staff-card` del desk pasan a ser tiles todo retrato

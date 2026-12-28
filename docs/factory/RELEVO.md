@@ -1,9 +1,67 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 43 — F-33 POR APROBAR, capturas para tu
-OK).
+Actualizado: 2026-12-28 (sesión 44 — F-34 POR APROBAR).
 
 ## Estado
+
+**F-34 POR APROBAR** — pasada visual PCF5 de Caja, Decisiones/Junta y
+cese/futuro del mánager (F-09/F-11/F-12/F-13, ESTILO §0.1). Capturas
+para tu OK en `docs/factory/capturas/f34-{caja,junta,cese,futuro}-
+{1920,1440}.png`. Intento 1/3, a la primera.
+
+- **`S.finance.hist`** (league.js): serie semanal `{w,m}` del saldo,
+  push en `financeWeek`, tope 42, defecto `[]` sin migración en los
+  tres puntos donde se inicializa `finance`.
+- **Caja** (`caja()`): héroe `.caja__hero` con saldo gigante
+  `.caja__big` (verde/rojo por signo), píldora delta `▲/▼` semanal,
+  sparkline SVG `.caja-chart` (área+línea+punto+línea de cero+caps
+  hi/lo) y 3 KPI `.caja-kpi` con iconos 3D. Debajo, `.caja__cols` =
+  3 columnas (banca | previsión | movimientos) — la primera versión
+  a 2 columnas cortaba la previsión en el borde inferior (margen
+  sagrado, captura 1 lo destapó).
+- **finHtml()**: créditos/inversiones como tarjetas `.finc` con barras
+  de progreso y contadores grandes; previsión `.prevw` con bandas de
+  horquilla por jornada; vencimientos como chips `.venc`. Los wrappers
+  `.field caja__bank` / `.field caja__prev` mantienen el contrato
+  `.field__label` «Créditos e inversiones»/«Previsión de caja».
+- **Decisiones**: «La Junta» — confianza como cifra grande + meter +
+  chip de estado (`[data-boardstatus]`), objetivo con icono, lectura
+  del asistente a `data-tip`; ultimátum como banda; taquilla con
+  precio gigante + medidor de aforo repintado en el binder del
+  slider; primas seg. Todo el contrato `[data-board*]`/`#board-chip`/
+  ids `rng-ticket`/`out-*` intacto.
+- **Cese**: comunicado-documento con sello «CESADO» rotado en la
+  esquina inferior del doc (antes pisaba «equipo» en la primera
+  línea — sello movido abajo y `padding-bottom` del doc agrandado),
+  récord en chips `.cls-chipstat` y CTAs.
+- **Futuro**: tarjetas de oferta con escudo, FICHA como cifra oro
+  `.fut__sal` + años, objetivo centrado `.fut__obj*`, renovación
+  `.is-renew` y firma `.is-signed` con `.fut__stamp`.
+- **Bug real cazado en la captura**: `.fut`/`.cese`/`.champ`/`.pre`
+  con `margin:0 auto` dentro de `.scr__body` (flex columna) se
+  contraían al contenido — los auto-márgenes anulan el stretch del
+  ítem — y los grids `repeat(auto-fill,minmax(240px,1fr))`
+  colapsaban a 1 columna (contenedor de tamaño intrínseco). Arreglo:
+  `width:100%` en los cuatro contenedores.
+- **captura-factory.mjs**: el prep `finanzas` ahora avanza 8 jornadas
+  (seed 7) antes de sembrar crédito+inversión para que el gráfico
+  tenga historia.
+- **Contratos conservados** (verificados por los smokes): toda la
+  lista de `data-action`/`data-open`/`[data-board*]`/`.fut__*`/
+  `.cese__*`/ids de la taquilla descrita en la entrada EN CURSO —
+  ninguno se tocó.
+
+Verificado (intento 1/3): `smoke-finanzas` 0/0, `smoke-directiva`
+0/0, `smoke-pantallas` PASS (re-run tras los cambios de CSS),
+`smoke-prensa` 0/0, harnesses de save/grabación PASS, `npm test`
+171/171. Commiteado en `factory`.
+
+**Siguiente tarea**: F-35 — pasada visual PCF5 del mercado completo
+(fichar/salidas/negociación/mapa): fotos de jugador protagonistas,
+tarjetas visuales, texto mínimo. Spec: ESTILO §0.1; depende de F-32
+(hecha).
+
+## Estado anterior
 
 **F-33 POR APROBAR** — pasada visual PCF5 del desk: staff-cards y
 popovers de empleados (ESTILO §0.1). Capturas para tu OK en

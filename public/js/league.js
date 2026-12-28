@@ -432,7 +432,7 @@ PCF.league = (() => {
          cese económico (spec directiva). Estado de verdad: los contratos
          bancarios y su calendario no son derivables. Vacío en legados =
          club que nunca pidió un crédito, migración cero. */
-      finance: { loans: [], inv: [], seq: 0, red: 0 },
+      finance: { loans: [], inv: [], seq: 0, red: 0, hist: [] },
       /* El recinto (factory F-14): obras adjudicadas con su cuenta atrás,
          cuotas comprometidas del pago a plazos, estado del césped (0-100),
          contador de obras, techo estructural memoizado y semáforo de los
@@ -4473,6 +4473,9 @@ PCF.league = (() => {
     if (!Array.isArray(S.finance.inv)) S.finance.inv = [];
     if (typeof S.finance.seq !== 'number') S.finance.seq = S.finance.loans.length + S.finance.inv.length;
     if (typeof S.finance.red !== 'number') S.finance.red = 0;
+    /* Serie semanal del saldo (F-34): alimenta el gráfico de la Caja.
+       Vacía en legados = sin puntos que pintar, migración cero. */
+    if (!Array.isArray(S.finance.hist)) S.finance.hist = [];
     return S.finance;
   };
   const loanRateNow = () => Math.max(0.05, (FINCFG().loanRate || 0.20) - (FINCFG().loanRateFx || 0) * staffFx('credito_mejor'));
@@ -4586,6 +4589,10 @@ PCF.league = (() => {
       feed('financiero', 'La caja está en números rojos: {n} semanas seguidas en negativo.',
         { n: F.red }, 'urgent', { open: 'caja' });
     } else F.red = 0;
+    /* Punto de la curva de caja (F-34): un saldo por jornada jugada,
+       tope una temporada — el gráfico de la Caja lo dibuja tal cual. */
+    F.hist.push({ w: week, m: Math.round(S.money * 10) / 10 });
+    if (F.hist.length > 42) F.hist.splice(0, F.hist.length - 42);
   }
   /* La previsión de caja (spec finanzas regla 3): el financiero proyecta
      el saldo a 4/8/12 semanas sumando los flujos que la jornada ya tiene
@@ -11481,6 +11488,9 @@ PCF.league = (() => {
     if (!Array.isArray(S.finance.inv)) S.finance.inv = [];
     if (typeof S.finance.seq !== 'number') S.finance.seq = S.finance.loans.length + S.finance.inv.length;
     if (typeof S.finance.red !== 'number') S.finance.red = 0;
+    /* La curva (F-34) se normaliza aquí y no al abrir Caja: la huella
+       del save se estampa antes y una mutación perezosa la ensuciaría. */
+    if (!Array.isArray(S.finance.hist)) S.finance.hist = [];
     if (!S.careerId && D.careerId) S.careerId = D.careerId;
     if (typeof S.career === 'undefined') S.career = null;
     /* La junta (F-11): migración cero — los saves sin la clave son

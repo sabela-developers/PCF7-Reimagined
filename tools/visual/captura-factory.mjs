@@ -360,7 +360,9 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
   if (prep === 'finanzas') {
     /* la banca en movimiento: un crédito firmado del tramo abierto por
        reputación y una inversión a plazo — la Caja llega a la captura
-       con vivos, cuotas, vencimiento y la banda de previsión llena */
+       con vivos, cuotas, vencimiento y la banda de previsión llena.
+       Ocho jornadas primero para que la curva de caja tenga historia. */
+    await avanzarJornadas(page, 8, { seed: 7 });
     await page.evaluate(() => {
       const L = PCF.league, s = L.state;
       const abierto = L.loanTerms().find(tr => tr.open);
