@@ -1,5 +1,22 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — STOP: cola agotada (sesión 31)
+
+**Hecho**: ciclo de control — sin tarea EN CURSO ni PENDIENTE sin
+bloqueos en el BACKLOG, la regla de parada manda: `STOP` en la raíz y
+`docs/factory/ENTREGA.md` con la lista completa de lo pendiente (las
+tareas POR APROBAR con sus capturas, F-24/F-25/F-26 a la espera de tus
+respuestas y el mapa de preguntas ya cubiertas por la opción de la
+spec). Verificación de cierre: `npm test` 171/171, `npm run build` OK.
+
+**Espera respuesta del usuario**: todo el tablero POR APROBAR
+(capturas en `docs/factory/capturas/`); F-24 espera la decisión del
+flag `mediaflag` (pregunta 5); F-25/F-26 bloqueadas (preguntas 1-3);
+`PREGUNTAS.md` sigue con las 13 abiertas. Para reanudar: contestar y
+borrar `STOP`.
+
+**Capturas**: ninguna (sesión de control, sin pantallas).
+
 ## 2026-12-28 — F2-6 historia del club (sesión 30)
 
 **Hecho**: la spec `f2-historia.md` completa (reglas 1-4) — el club ya

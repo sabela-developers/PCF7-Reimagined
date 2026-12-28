@@ -1,8 +1,49 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 30, F2-6 cerrada → POR APROBAR).
+Actualizado: 2026-12-28 (sesión 31, ciclo de control → STOP).
 
 ## Estado
+
+**STOP creado** — la cola del BACKLOG quedó sin tareas ejecutables:
+nada EN CURSO y ninguna PENDIENTE sin bloqueos. Todo lo que queda está
+POR APROBAR (esperando tu OK a las capturas) o espera tus respuestas:
+
+- **F-24** fotos de estadio — espera la decisión del flag `mediaflag`
+  (pregunta 5 de `PREGUNTAS.md`).
+- **F-25** filial real — BLOQUEADA (pregunta 1).
+- **F-26** promanager / tarjetas del launcher — BLOQUEADA
+  (preguntas 2-3).
+
+Según CICLO, el agotamiento con lo pendiente bloqueado/esperando
+respuesta cierra con `STOP` en la raíz + `docs/factory/ENTREGA.md` —
+ahí está la lista completa: las tareas POR APROBAR con sus capturas,
+las tres bloqueadas y el mapa de preguntas ya cubiertas por la opción
+de la spec. Verificación de cierre en esta sesión: `npm test` 171/171,
+`npm run build` OK.
+
+## Lo siguiente (en orden)
+
+1. **Tú**: revisar `docs/factory/ENTREGA.md`, aprobar o rechazar las
+   capturas POR APROBAR y contestar `PREGUNTAS.md` (las 13 siguen
+   abiertas; varias ya tienen implementada la opción que marcaba la
+   spec y tu respuesta solo las ajustaría).
+2. Para reanudar la factory: borrar `STOP` y arrancar con «adelante».
+   La primera tarea será la que tu respuesta desbloquee (F-24 si dices
+   sí al flag, F-25/F-26 según decidas) o el pulido de lo rechazado.
+
+## Avisos
+
+- Rama de trabajo: `factory` (ya activa). Nunca `git push`.
+- `STOP` en la raíz = factory detenida: no arrancar ciclos de tarea
+  mientras exista salvo orden expresa tuya.
+- `smoke-historia.mjs` corre sobre el fixture Málaga 2000/01 y hace
+  UNA transición real a 2001/02 (~2-3 min); la pantalla Club no tiene
+  botón en la barra del desk — el harness la abre con un botón
+  sintético `[data-open="club"]` (delegación de clics del motor).
+- ENTRE-TEMPORADAS sigue vetado a rediseño profundo (pendiente de tus
+  4 respuestas en docs/ENTRE-TEMPORADAS.md).
+
+## Estado anterior
 
 **F2-6 POR APROBAR** — historia del club cerrada y verificada
 (`smoke-historia.mjs` verde 0 fallos, `npm test` 171/171, build OK;
@@ -29,28 +70,11 @@ commit en `factory`):
   «Tu era al mando» en la ficha del club de la DB — alimentados por
   `userEraHonours` sobre `S.career.palmares` (las entradas llevan
   `club` desde champPalmares).
-- **Pendiente de capturas**: esta sesión no generó PNGs de marco —
+- **Pendiente de capturas**: esa sesión no generó PNGs de marco —
   si se quiere evidencia visual, `verify-marco` o captura manual del
   libro de récords y del museo TU ERA.
-
-## Lo siguiente (en orden)
-
-1. **Tú**: aprobar F2-6 (y las que sigan pendientes en BACKLOG — casi
-   todo el tablero está POR APROBAR; F-25/F-26 siguen BLOQUEADAS a la
-   espera de tus respuestas; F-24 espera la decisión del flag).
-2. Factory: la cola del BACKLOG quedó vacía — la próxima ejecución
-   reabre orden (nueva spec, pulido de POR APROBAR o desbloqueos).
-
-## Avisos
-
-- Rama de trabajo: `factory` (ya activa).
-- No hay tarea EN CURSO: la próxima ejecución arranca limpia.
-- `smoke-historia.mjs` corre sobre el fixture Málaga 2000/01 y hace
-  UNA transición real a 2001/02 (~2-3 min); la pantalla Club no tiene
-  botón en la barra del desk — el harness la abre con un botón
-  sintético `[data-open="club"]` (delegación de clics del motor).
-- ENTRE-TEMPORADAS sigue vetado a rediseño profundo (pendiente de tus
-  4 respuestas en docs/ENTRE-TEMPORADAS.md).
+- **Siguiente**: cola del BACKLOG agotada — la sesión 31 cerró con
+  `STOP` + `docs/factory/ENTREGA.md` (todo pendiente de tu respuesta).
 
 ## Estado anterior
 
