@@ -307,11 +307,13 @@ async function revisarCaja(lang, exp, fase) {
   const txt = await textoModal();
   const ox = await medirXModal();
   const titulo = await page.evaluate(() => document.querySelector('#scr-title')?.textContent || '');
-  const pie = await page.evaluate(() => document.querySelector('#scr-body .card .card__s')?.textContent || '');
+  /* F-34: el saldo vive en el héroe (.caja__sub, con la alarma de rojos
+     opcional como <em>), ya no en la primera .card del listado. */
+  const pie = await page.evaluate(() => document.querySelector('#scr-body .caja__sub')?.textContent || '');
   console.log(`  ${lang}/caja[${fase}]: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/caja[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(titulo.trim() === exp.balance.trim(), `${lang}/caja[${fase}]: título «${titulo}» ≠ «${exp.balance}»`);
-  check(pie.trim() === exp.disponibles.trim(), `${lang}/caja[${fase}]: pie de saldo «${pie}» ≠ «${exp.disponibles}»`);
+  check(pie.trim().startsWith(exp.disponibles.trim()), `${lang}/caja[${fase}]: pie de saldo «${pie}» ≠ «${exp.disponibles}»`);
   check(!/\{[nuw]\}/.test(txt), `${lang}/caja[${fase}]: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/caja[${fase}]: rebosado lateral de ${ox}px`);
   await cerrarTodo(); /* el cierre repinta el escritorio en el idioma vigente */

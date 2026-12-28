@@ -3757,6 +3757,7 @@
     return `<div class="fmap${fmapOpen ? ' is-open' : ''}">
       <div class="fmap__bar">
         <button class="fmap__toggle" data-action="fichar-map-toggle" aria-expanded="${fmapOpen ? 'true' : 'false'}">
+          ${G.icon('i3-scout', 'fmap__ic', PCF.icons3d.viewBox('i3-scout'))}
           <span class="fmap__chev">${fmapOpen ? '▾' : '▸'}</span> ${esc(t('Filtrar por origen'))} <small>${esc(t('{n} países en la agenda', { n: paises }))}</small>
         </button>
         ${fmapCountry ? `<span class="fmap__sel">${esc(fmapName(fmapCountry))}${fmapClub ? ` · ${esc(fmapClub)}` : ''}</span>
@@ -3775,6 +3776,60 @@
       </div>` : ''}
     </div>`;
   }
+
+  /* ---------- mercado visual (factory F-35, ESTILO §0.1) ----------
+     La fila-tarjeta del mercado: la cara del jugador de protagonista —
+     foto real del índice cosechado o busto vectorial determinista con
+     la camiseta del tipo de entrada — la media como chip de lectura,
+     el precio en cifra grande y el detalle reducido a píldoras. */
+  const mktQid = (id) => {
+    const s = String(id || '');
+    if (/-[py]\d+$/.test(s)) return null;
+    const q = /Q\d+/.exec(s);
+    return q ? q[0] : null;
+  };
+  const mktHash = (id) => { let h = 0; const s = String(id || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
+  /* Busto vectorial del mercado (espíritu del avatar de la Base de
+     datos): rostro determinista por identidad sobre la camiseta
+     genérica del tipo de entrada — dorsal canónico por demarcación. */
+  function mktFaceSvg(seed, kind, pos) {
+    const h = mktHash(seed + '|' + kind + '|' + pos);
+    const skin = ['#f0c8a0', '#d9a066', '#a06a40', '#7a4a28', '#f5d0b0'][h % 5];
+    const hair = ['#222', '#4a3018', '#7a4a20', '#999', '#d8b060'][h % 5];
+    const kit = {
+      liga:    ['#e8eef2', '#1b2a4a'],
+      intl:    ['#8b1f2f', '#f0e6d0'],
+      inferior:['#2d5a3d', '#e8f2e0'],
+      agente:  ['#3d3a52', '#c8b060'],
+      none:    ['#44546a', '#dfe5ea']
+    }[kind || 'none'];
+    const num = ({ POR: 1, DEF: 4, MED: 8, DEL: 9 })[pos] || 8;
+    return `<svg class="mkt-face__svg" viewBox="0 0 60 68" aria-hidden="true">
+      <rect width="60" height="68" fill="rgba(8,14,26,.5)"/>
+      <path d="M8 68 v-18 q0-9 10-12 l12-4 12 4 q10 3 10 12 v18 z" fill="${kit[0]}"/>
+      <path d="M8 55 h44" stroke="${kit[1]}" stroke-width="4" opacity=".5"/>
+      <text x="30" y="63" text-anchor="middle" font-family="var(--font-tech)" font-size="11" font-weight="800" fill="${kit[1]}">${num}</text>
+      <ellipse cx="30" cy="26" rx="12" ry="14" fill="${skin}"/>
+      <path d="M18 24 q0-14 12-14 q12 0 12 14 l-3-2 q-9-5-18 0 z" fill="${hair}"/>
+      <circle cx="25" cy="26" r="1.6" fill="#222"/><circle cx="35" cy="26" r="1.6" fill="#222"/>
+      <path d="M26 34 q4 3 8 0" stroke="#222" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+  /* La cara del mercado: foto si el índice la tiene, el busto debajo
+     siempre (cero 404s — el img solo sale cuando indice.json lo jura). */
+  function mktFaceHtml(id, pos, big) {
+    const s = String(id || '');
+    const kind = /-y-/.test(s) ? 'inferior' : /agente/.test(s) ? 'agente' : 'liga';
+    const qid = mktQid(id);
+    const foto = (qid && aliPhotoIdx.has(qid))
+      ? `<img class="mkt-face__img" src="media/jugadores/${qid}.webp" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const chip = pos ? `<span class="tag tag--sm pos-${pos} mkt-face__pos">${t(POS_SHORT[pos] || pos)}</span>` : '';
+    return `<span class="mkt-face${big ? ' mkt-face--lg' : ''}">${mktFaceSvg(s, kind, pos)}${foto}${chip}</span>`;
+  }
+  /* Tarjeta KPI del mercado: icono 3D + cifra grande. */
+  const kpiCard = (ic, k, v, s = '') =>
+    `<div class="card card--kpi">${G.icon(ic, 'card__ic', PCF.icons3d.viewBox(ic))}
+      <div class="card__body"><div class="card__k">${k}</div><div class="card__v">${v}</div>${s ? `<div class="card__s">${s}</div>` : ''}</div></div>`;
 
   const SECTIONS = {
     resultados() {
@@ -4017,10 +4072,10 @@
       return {
         tag: t('Fichar'), title: winTitle,
         html: tabs + `<div class="cards cards--4">
-            ${card(t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
-            ${card(t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
-            ${card(t('Fichados'), s.signed.length, t('esta temporada'))}
-            ${card(t('Informes de ojeadores'), `${focusN}/${focusCap}`, t('en curso'))}
+            ${kpiCard('i3-cash', t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
+            ${kpiCard('i3-stadium', t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
+            ${kpiCard('i3-sign', t('Fichados'), s.signed.length, t('esta temporada'))}
+            ${kpiCard('i3-scout', t('Informes de ojeadores'), `${focusN}/${focusCap}`, t('en curso'))}
           </div>
           ${fmapHtml(vis)}
           <div class="list">${fvis.length ? fvis.map(tr => {
@@ -4035,7 +4090,6 @@
             const sr = L.scoutRange ? L.scoutRange(tr) : { lo: tr.med, hi: tr.med, med: tr.med, exact: true, stage: 'informe' };
             const enFoco = focusN > 0 && s.scoutFocus.indexOf(tr.id) >= 0;
             const pr = L.potReadEntry ? L.potReadEntry(tr) : null;
-            const potTxt = pr ? ` · ${esc(t('Potencial {n}', { n: (pr.exact ? '' : '≈') + pr.pot }))}` : '';
             /* F-07: fichar es negociar — la fila abre el modal de la
                operación; una negociación rota deja veto unas semanas y
                la abierta se reanuda donde quedó. */
@@ -4047,15 +4101,26 @@
             /* F-28 §10: la llamada del agente dejó la entrada en la
                agenda — el sello honesto de que él la ofreció. */
             const agentCall = L.agentCalls && L.agentCalls()[tr.id];
-            return `<div class="item${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
+            const rep = L.reportOf ? L.reportOf(tr.id) : null;
+            const flags =
+              (tr.scout === 'inferior' ? `<b class="mkt-flag">${esc(t('Cantera'))}</b>` : '') +
+              (pr ? `<b class="mkt-flag mkt-flag--pot">${esc(t('Potencial {n}', { n: (pr.exact ? '' : '≈') + pr.pot }))}</b>` : '') +
+              (tr.note && tr.note.trim() ? `<b class="mkt-flag">${esc(t(tr.note))}</b>` : '') +
+              (rep && rep.kind === 'exp' ? `<b class="item__scouttag">${esc(t('informe de expedición'))}</b>`
+                : sr.stage === 'informe' ? `<b class="item__scouttag">${esc(t('informe completo'))}</b>`
+                : tr.scout ? `<b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : '') +
+              (agentCall ? `<b class="item__scouttag">${esc(t('ofrecido por su agente'))}</b>` : '') +
+              (refused ? `<b class="item__refused">${esc(t('no quiere venir'))}</b>` : '') +
+              (negLocked ? `<b class="item__refused">${esc(t('negociación rota'))}</b>` : '');
+            return `<div class="item item--mkt${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}>
+              ${mktFaceHtml(tr.id, tr.pos)}
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${(() => { const rep = L.reportOf ? L.reportOf(tr.id) : null;
-                if (rep && rep.kind === 'exp') return ` · <b class="item__scouttag">${esc(t('informe de expedición'))}</b>`;
-                if (sr.stage === 'informe') return ` · <b class="item__scouttag">${esc(t('informe completo'))}</b>`;
-                return tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''; })()}${agentCall ? ` · <b class="item__scouttag">${esc(t('ofrecido por su agente'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
-              <span class="item__price">${mMoney(price)}</span>
+              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}</div>
+              ${flags ? `<div class="mkt-flags">${flags}</div>` : ''}</div>
+              <div class="item__side"><span class="item__price">${mMoney(price)}</span>
+              <div class="item__btns">
               ${sr.exact ? '' : `<button class="btn btn--ghost btn--small" data-action="tr-scout" data-arg="${tr.id}" title="${esc(t(enFoco ? 'Ojeo encargado: la red lo sigue de cerca' : 'Encargar informe de ojeadores'))}">${esc(t(enFoco ? 'Ojeando' : 'Ojear'))}</button>`}
-              <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div>`;
+              <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div></div></div>`;
           }).join('') : `<p class="note">${esc(t('Sin jugadores de {o} en la agenda.', { o: fmapClub || fmapName(fmapCountry) }))}</p>`}</div>
           ${(() => {
             const ocultos = (D.transfers || []).filter(tr => tr.scout).length - L.visibleTransfers().filter(tr => tr.scout).length;
@@ -4084,12 +4149,11 @@
       const vendidos = offers.filter(o => o.status === 'sold').length;
       const winOpen = L.transferWindowOpen ? L.transferWindowOpen() : true;
       return `<div class="cards cards--3">
-          ${card(t('Transferibles'), listed.length, t('en la lista'))}
-          ${card(t('Ofertas abiertas'), offers.filter(o => o.status === 'open').length, t('por decidir'))}
-          ${card(t('Vendidos'), vendidos, t('esta temporada'))}
+          ${kpiCard('i3-sign', t('Transferibles'), listed.length, t('en la lista'))}
+          ${kpiCard('i3-decisions', t('Ofertas abiertas'), offers.filter(o => o.status === 'open').length, t('por decidir'))}
+          ${kpiCard('i3-cash', t('Vendidos'), vendidos, t('esta temporada'))}
         </div>
-        ${winOpen ? `<p class="note">${t('Los clubes de la liga pujan por los transferibles — y a veces preguntan por quien no está a la venta, pagando de más.')}</p>`
-          : `<p class="note">${t('El mercado está cerrado: ya no llegan ofertas — solo un clausulazo puede llevarte a alguien sin preguntar.')}</p>`}
+        <div class="mkt-win"><span class="mkt-win__chip${winOpen ? ' mkt-win__chip--open' : ''}">${winOpen ? t('Mercado abierto') : t('Mercado cerrado · solo cláusulas')}</span></div>
         ${SECTIONS.saleOffersHtml('sale')}
         ${SECTIONS.buyBackListHtml()}
         ${listed.length ? `<div class="field"><span class="field__label">${t('Jugadores a la venta')}</span>
@@ -4097,10 +4161,10 @@
             const p = L.player(pid);
             if (!p) return '';
             const pr = T.listed[pid] && T.listed[pid].price;
-            return `<div class="item"><span class="tag pos-${p.pos}">${t(POS_SHORT[p.pos])}</span>
+            return `<div class="item item--mkt">${mktFaceHtml(p.id, p.pos)}
               <div class="item__main"><div class="item__title">${esc(p.name)} <span class="item__media">${t('Media {n}', { n: p.med })}</span></div>
               <div class="item__sub">${pr ? esc(t('precio orientativo {n}', { n: mMoney(pr) })) : esc(t('escuchando ofertas'))}</div></div>
-              <button class="btn btn--ghost" data-action="transfer-unlist" data-arg="${p.id}">${t('Quitar de la lista')}</button></div>`;
+              <div class="item__side"><button class="btn btn--ghost" data-action="transfer-unlist" data-arg="${p.id}">${t('Quitar de la lista')}</button></div></div>`;
           }).join('')}</div></div>`
         : `<p class="note">${t('Nadie está en la lista de transferibles: se marca a cada jugador desde su ficha en Plantilla.')}</p>`}`;
     },
@@ -4124,21 +4188,23 @@
         : `<span class="status">${t('Caducada')}</span>`;
       const rows = offers.map(o => {
         const restan = Math.max(0, o.expires - week);
+        const tmBuyer = o.clubId ? L.team(o.clubId) : null;
         const sub = (o.status === 'clause'
           ? t('el {club} ejecutó la cláusula de rescisión', { club: o.clubName })
-          : t('el {club} ofrece {n}', { club: o.clubName, n: mMoney(o.amount) })
-            + (o.listed ? '' : ` · ${t('no estaba en venta')}`)
-            + (o.rounds ? ` · ${t('ya subió una vez')}` : '')
-            + (o.status === 'open' ? ` · ${t(restan <= 1 ? 'caduca esta semana' : 'caduca en {n} semanas', { n: restan })}` : ''));
-        return `<div class="item" data-${anchor || 'sale'}="${o.id}"><span class="tag pos-${o.pos}">${t(POS_SHORT[o.pos] || o.pos)}</span>
+          : t('el {club} ofrece', { club: o.clubName }));
+        const flags = (o.status !== 'clause' && !o.listed ? `<b class="mkt-flag mkt-flag--warn">${esc(t('no estaba en venta'))}</b>` : '')
+          + (o.rounds ? `<b class="mkt-flag">${esc(t('ya subió una vez'))}</b>` : '')
+          + (o.status === 'open' ? `<b class="mkt-flag mkt-flag--${restan <= 1 ? 'bad' : 'warn'}">${esc(t(restan <= 1 ? 'caduca esta semana' : 'caduca en {n} semanas', { n: restan }))}</b>` : '');
+        return `<div class="item item--mkt" data-${anchor || 'sale'}="${o.id}">${mktFaceHtml(o.pid, o.pos)}
           <div class="item__main"><div class="item__title">${esc(o.name)} <span class="item__media">${t('Media {n}', { n: o.med })}</span></div>
-          <div class="item__sub">${esc(sub)}</div></div>
-          <span class="item__price">${mMoney(o.amount)}</span>
+          <div class="item__sub">${tmBuyer ? G.crest(tmBuyer, 'mini-crest mkt-crest') : ''}${esc(sub)}</div>
+          ${flags ? `<div class="mkt-flags">${flags}</div>` : ''}</div>
+          <div class="item__side"><span class="item__price">${mMoney(o.amount)}</span>
           ${o.status === 'open'
-            ? `<button class="btn" data-open="negociar" data-arg="sale:${o.id}">${t('Negociar')}</button>
+            ? `<div class="item__btns"><button class="btn" data-open="negociar" data-arg="sale:${o.id}">${t('Negociar')}</button>
                <button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
-               <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button>`
-            : estadoChip(o)}</div>`;
+               <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button></div>`
+            : estadoChip(o)}</div></div>`;
       }).join('');
       return `<div class="field"><span class="field__label">${t('Ofertas recibidas por tus jugadores')}</span>
         <div class="list">${rows}</div></div>`;
@@ -4151,12 +4217,15 @@
       const list = L.buyBackList ? L.buyBackList() : [];
       if (!list.length) return '';
       return `<div class="field"><span class="field__label">${t('Derechos de recompra')}</span>
-        <div class="list">${list.map(b => `<div class="item" data-buyback="${b.pid}">
+        <div class="list">${list.map(b => {
+          const tmBb = b.clubId ? L.team(b.clubId) : null;
+          return `<div class="item item--mkt" data-buyback="${b.pid}">${mktFaceHtml(b.pid, b.pos)}
           <div class="item__main"><div class="item__title">${esc(b.name)}</div>
-            <div class="item__sub">${b.ours
+            <div class="item__sub">${tmBb ? G.crest(tmBb, 'mini-crest mkt-crest') : ''}${b.ours
               ? esc(t('lo puedes recuperar del {club} por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))
               : esc(t('el {club} puede recomprarlo por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))}</div></div>
-          ${b.ours ? `<button class="btn" data-action="buyback-exec" data-arg="${b.pid}"${b.can ? '' : ' disabled'}>${t('Ejecutar recompra')}</button>` : ''}</div>`).join('')}</div></div>`;
+          <div class="item__side">${b.ours ? `<button class="btn" data-action="buyback-exec" data-arg="${b.pid}"${b.can ? '' : ' disabled'}>${t('Ejecutar recompra')}</button>` : ''}</div></div>`;
+        }).join('')}</div></div>`;
     },
 
     /* Negociación de fichaje (factory F-07, spec negociacion): el modal
@@ -4182,10 +4251,12 @@
          procedencia y su semana. */
       const rep = L.reportOf ? L.reportOf(tr.id) : null;
       const repHtml = rep ? `<p class="neg__report"><b>${esc(t('Informe de ojeadores'))}</b> · ${esc(fmapName(rep.zone))} · ${esc(t('Semana {n}', { n: rep.week }))} — ${esc(t('Media {n}', { n: rep.med }))}${rep.pot != null ? ` · ${esc(t('Potencial {n}', { n: rep.pot }))}` : ''} · ${esc(t('valor {v}', { v: mMoney(rep.price) }))}</p>` : '';
+      const tmSeller = (D.teams || []).find(x => x.name === tr.club || x.short === tr.club);
       const cab = `<div class="neg__head">
-        <span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
+        ${mktFaceHtml(tr.id, tr.pos, true)}
         <div class="neg__who"><b>${esc(tr.name)}</b>
           <span>${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
+        ${tmSeller ? `<span class="neg__club">${G.crest(tmSeller, 'mini-crest mini-crest--lg')}<small>${esc(tmSeller.short || tmSeller.name)}</small></span>` : ''}
       </div>${repHtml}`;
       const fin = (txt) => ({ tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), html: cab + `<p class="note">${txt}</p>` });
       if (res === 'signed') return fin(t('{name} ya es jugador del {u}.', { name: tr.name, u: L.team(U).name }));
@@ -4214,7 +4285,7 @@
           <div class="neg__pane-title">${t('Tramo 1 · el club')}</div>
           ${n.pending
             ? `<p class="note">${t('Oferta enviada: sin director deportivo la respuesta del {club} llega la próxima jornada de liga.', { club: n.club })}</p>`
-            : `<p class="neg__ask">${t('El {club} pide {n}', { club: n.club, n: mMoney(n.ask) })}${n.lastOffer ? ` · <span class="neg__last">${t('tu última oferta: {n}', { n: mMoney(n.lastOffer) })}</span>` : ''}</p>
+            : `<p class="neg__ask">${t('El {club} pide {n}', { club: n.club, n: `<b class="neg__fig">${mMoney(n.ask)}</b>` })}${n.lastOffer ? ` · <span class="neg__last">${t('tu última oferta: {n}', { n: mMoney(n.lastOffer) })}</span>` : ''}</p>
           ${hint
             ? `<p class="note">${t('Tu secretario estima que bajarán hasta {a}–{b}.', { a: mMoney(hint.lo), b: mMoney(hint.hi) })}</p>`
             : `<p class="note">${t('Sin secretario técnico negocias a ciegas: nadie lee el techo del club.')}</p>`}
@@ -4255,7 +4326,7 @@
         const hard = n.agent && typeof n.agent.grip === 'number' && n.agent.grip >= (cfg.agentHard ?? 0.66);
         playerHtml = `<div class="neg__pane neg__pane--player">
           <div class="neg__pane-title">${t('Tramo 2 · el jugador')}</div>
-          <p class="neg__ask">${t('Traspaso acordado: {n}', { n: mMoney(n.agreed) })}${n.viaClause ? ` · ${t('por cláusula')}` : ''}${(n.terms || 1) > 1 ? ` · ${t('en {n} plazos', { n: n.terms })}` : ''}${n.sellOn ? ` · ${t('+{p}% de una reventa', { p: n.sellOn })}` : ''}${n.buyBack ? ` · ${t('con recompra del {club}', { club: n.club })}` : ''}</p>
+          <p class="neg__ask">${t('Traspaso acordado: {n}', { n: `<b class="neg__fig">${mMoney(n.agreed)}</b>` })}${n.viaClause ? ` · ${t('por cláusula')}` : ''}${(n.terms || 1) > 1 ? ` · ${t('en {n} plazos', { n: n.terms })}` : ''}${n.sellOn ? ` · ${t('+{p}% de una reventa', { p: n.sellOn })}` : ''}${n.buyBack ? ` · ${t('con recompra del {club}', { club: n.club })}` : ''}</p>
           ${n.agent ? `<p class="note">${t('Su agente, {agent}, pide una comisión de {n} por la operación.', { agent: n.agent.name, n: mMoney(n.agentFee || 0) })}${fee > 0 && fee < (n.agentFee || 0) ? ` ${t('Tu director la negocia: queda en {m}.', { m: mMoney(fee) })}` : (n.agentFee || 0) > 0 ? ` ${t('Sin rebaja: se paga entera.')}` : ''}${hard ? ` ${t('De trato duro: exige más ficha de la referencia.')}` : ''}</p>` : ''}
           <p class="note">${t('Su ficha de referencia es de {n} a la semana.', { n: mMoney(ref) })}${n.wageAsk ? ` ${t('Su representante pide {n}.', { n: mMoney(n.wageAsk) })}` : ''} ${t('Garantizarle un rol rebaja su exigencia de ficha.')}</p>
           <div class="neg__form">
@@ -4328,10 +4399,12 @@
       }
       const week = (s.results || []).length;
       const restan = Math.max(0, o.expires - week);
+      const tmBuyer = o.clubId ? L.team(o.clubId) : null;
       const cab = `<div class="neg__head">
-        <span class="tag pos-${o.pos}">${t(POS_SHORT[o.pos] || o.pos)}</span>
+        ${mktFaceHtml(o.pid, o.pos, true)}
         <div class="neg__who"><b>${esc(o.name)}</b>
           <span>${esc(L.team(U).name)}${o.age != null ? ` · ${o.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: o.med })}</span></div>
+        ${tmBuyer ? `<span class="neg__club">${G.crest(tmBuyer, 'mini-crest mini-crest--lg')}<small>${esc(tmBuyer.short || tmBuyer.name)}</small></span>` : ''}
       </div>`;
       /* El club comprador: oferta viva, lectura del techo, obligación de
          reventa y tu contra con las tres salidas de la mesa. */
@@ -4342,7 +4415,7 @@
         const neto = so ? Math.round(o.amount * (1 - so.pct / 100) * 10) / 10 : null;
         paneHtml = `<div class="neg__pane">
           <div class="neg__pane-title">${t('El club comprador')}</div>
-          <p class="neg__ask">${t('El {club} ofrece {n}', { club: o.clubName, n: mMoney(o.amount) })}${o.listed ? '' : ` · <span class="neg__last">${t('no estaba en venta')}</span>`}${o.rounds ? ` · <span class="neg__last">${t('ya subió una vez')}</span>` : ''}</p>
+          <p class="neg__ask">${t('El {club} ofrece {n}', { club: o.clubName, n: `<b class="neg__fig">${mMoney(o.amount)}</b>` })}${o.listed ? '' : ` · <span class="neg__last">${t('no estaba en venta')}</span>`}${o.rounds ? ` · <span class="neg__last">${t('ya subió una vez')}</span>` : ''}</p>
           ${hint
             ? `<p class="note">${t('Tu secretario estima que llegarán hasta {a}–{b}.', { a: mMoney(hint.lo), b: mMoney(hint.hi) })}</p>`
             : `<p class="note">${t('Sin secretario técnico negocias a ciegas: nadie lee el techo del comprador.')}</p>`}
@@ -6140,8 +6213,8 @@
           : o.refused
             ? `<span class="status status--bad">${t('No quiere venir cedido')}</span>`
             : `<button class="btn btn--go" data-action="loanin-accept" data-arg="${o.id}">${t('Aceptar cesión')}</button>`;
-        return `<div class="item" data-offer="${o.id}"><div class="item__main"><div class="item__title">${fichaTxt}</div>
-          <div class="item__sub">${esc(orgTxt)}${esc(optTxt)}</div></div>${accion}</div>`;
+        return `<div class="item item--mkt" data-offer="${o.id}">${mktFaceHtml(o.qid || o.id, o.pos)}<div class="item__main"><div class="item__title">${fichaTxt}</div>
+          <div class="item__sub">${esc(orgTxt)}${esc(optTxt)}</div></div><div class="item__side">${accion}</div></div>`;
       }).join('');
       return `<div class="field"><span class="field__label">${t('Cesiones ofrecidas al club')}</span>
         <p class="note">${t('Los clubes grandes ofrecen en pretemporada a las perlas que no caben en sus plantillas: juegan contigo una temporada, cobran de tu nómina y vuelven a su club al terminar el año. Las ofertas se retiran al llegar el mercado de invierno.')}</p>
@@ -6163,10 +6236,10 @@
       const rows = offers.map(o => {
         const fichaTxt = `${esc(o.name)} · ${t(POS[o.pos] || o.pos)} · ${o.med} · ${t('{n} años', { n: o.age })}`;
         const subTxt = t('cedido desde el {club} — vuelve en verano si no se ejerce la opción', { club: o.fromName });
-        return `<div class="item" data-offer="${o.id}"><div class="item__main"><div class="item__title">${fichaTxt}</div>
+        return `<div class="item item--mkt" data-offer="${o.id}">${mktFaceHtml(o.id, o.pos)}<div class="item__main"><div class="item__title">${fichaTxt}</div>
           <div class="item__sub">${esc(subTxt)}</div></div>
-          <span class="item__price">${mMoney(o.optPrice)}</span>
-          <button class="btn btn--go" data-action="loanopt-exercise" data-arg="${o.id}" ${o.afford ? '' : 'disabled'}>${t('Fichar en propiedad')}</button></div>`;
+          <div class="item__side"><span class="item__price">${mMoney(o.optPrice)}</span>
+          <button class="btn btn--go" data-action="loanopt-exercise" data-arg="${o.id}" ${o.afford ? '' : 'disabled'}>${t('Fichar en propiedad')}</button></div></div>`;
       }).join('');
       return `<div class="field"><span class="field__label">${t('Opciones de compra de los cedidos')}</span>
         <p class="note">${t('Los cedidos con opción pueden quedarse en propiedad al precio preacordado en el contrato de cesión. Si no ejerces, vuelven a su club al pasar de temporada.')}</p>
@@ -6194,8 +6267,8 @@
           : o.accepted
             ? `<button class="btn is-on" data-action="loan-toggle" data-arg="${o.id}">${t('Cedido — deshacer')}</button>`
             : `<button class="btn btn--go" data-action="loan-toggle" data-arg="${o.id}">${t('Ceder')}</button>`;
-        return `<div class="item" data-offer="${o.id}"><div class="item__main"><div class="item__title">${fichaTxt}</div>
-          <div class="item__sub">${esc(destTxt)}</div></div>${accion}</div>`;
+        return `<div class="item item--mkt" data-offer="${o.id}">${mktFaceHtml(o.id, o.pos)}<div class="item__main"><div class="item__title">${fichaTxt}</div>
+          <div class="item__sub">${esc(destTxt)}</div></div><div class="item__side">${accion}</div></div>`;
       }).join('');
       return `<div class="field"><span class="field__label">${t('Cesiones de verano')}</span>
         <p class="note">${t('Las perlas que no han tenido minutos pueden salir cedidas una temporada a un club donde sí jueguen. El destino cubre la ficha y el jugador vuelve al final de la próxima temporada.')}</p>

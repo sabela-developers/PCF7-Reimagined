@@ -1,6 +1,43 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-35 Pasada visual PCF5: mercado completo (sesión 45)
+
+**Hecho**: cada fila del mercado lleva la cara del jugador de
+protagonista — foto real `media/jugadores/<qid>.webp` sobre un busto
+SVG vectorial determinista (piel/pelo por hash, camiseta por tipo de
+entrada, dorsal por demarcación) — en agenda de Entradas, ofertas
+recibidas, transferibles, derechos de recompra y las tres bandas de
+cesiones de Decisiones (`.item--mkt` + `mktFaceHtml`). Los fragmentos
+«·» de las líneas de sub son ahora píldoras `.mkt-flags` (Cantera,
+Potencial malva, informes verdes, negativas rojas, caducidades
+ámbar); el comprador de cada oferta lleva su escudo real
+(`.mkt-crest`). Las tarjetas de cabecera son KPI con icono 3D
+(`kpiCard`), la ventana del mercado una píldora «Mercado abierto /
+cerrado · solo cláusulas», y en las mesas `negociar`/`negociarVenta`
+la cara grande + escudo del otro club + la cifra en oro `.neg__fig`
+inyectada por params (t() no escapa). El mapa gana el icono i3-scout
+en su toggle. `buyBackList()` expone `pos`/`clubId` (aditivo). i18n:
+solo 2 claves nuevas ×7. Regresión pre-existente cazada:
+`smoke-i18n-economia` llevaba roto desde F-34 (el saldo ya vive en
+`.caja__sub`, no en `.card .card__s`) — harness migrado. Gotcha
+documentado: `text-transform:uppercase` rompe smokes que leen
+`innerText` (devuelve el texto transformado) — las píldoras van sin
+él.
+
+**Verificado** (intento 1/3): `smoke-ventas`/`smoke-negociacion`/
+`smoke-ficharmapa`/`smoke-f29-mapa`/`smoke-ojeadores-rango`/
+`smoke-ojeadores-expedicion`/`smoke-staff-f35`/`smoke-reputacion`/
+`smoke-pantallas`/`smoke-i18n-economia` 0/0; `npm test` 171/171;
+`npm run build` OK.
+
+**Capturas**: `capturas/f35-{entradas,salidas,negociacion,neg-venta,
+agente,mapa,derechos}-{1920,1440}.png`.
+
+**Estado**: F-35 POR APROBAR (tu OK a las capturas). Siguiente: F-36
+(empleados/vestuario/prensa/bandeja).
+
+
 ## 2026-12-28 — F-34 Pasada visual PCF5: caja, junta, cese y futuro (sesión 44)
 
 **Hecho**: `S.finance.hist` (serie semanal de saldo, tope 42) alimenta

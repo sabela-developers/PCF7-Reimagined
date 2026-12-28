@@ -4443,7 +4443,9 @@ PCF.league = (() => {
       const b = buyBacks()[pid];
       const p = player(pid);
       return {
-        pid, ours: !!b.ours, club: b.club, price: b.price, until: b.until,
+        pid, ours: !!b.ours, club: b.club, clubId: b.clubId || null,
+        price: b.price, until: b.until,
+        pos: b.ours ? ((b.snap && b.snap.pos) || null) : (p ? p.pos : null),
         name: b.ours ? (b.snap ? b.snap.name : pid) : (p ? p.name : pid),
         can: !!b.ours && open && (b.until || 0) > y0 && b.price <= S.budget && b.price <= S.money
       };
