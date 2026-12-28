@@ -11622,6 +11622,15 @@ PCF.league = (() => {
     /* Si la temporada arranca (o el save aterriza) justo antes de una
        fecha FIFA, la llamada se marca ya — el parón no espera al tick. */
     intlWindowCheck();
+    /* La siembra de la partida NUEVA no acaba en newState: intl nace
+       aquí arriba (y la llamada de una ventana pegada al arranque marca
+       ya jugadores), después del estampado que fijó :949 — mismo orden
+       que curó a los planes A/B/C en su día. Sin este re-estampado toda
+       carrera recién creada nacía «sucia» en la clave intl y «Salir»
+       pedía confirmación sin progreso real (F-31, auditoría de cierre).
+       La vía loaded no lo necesita: adoptLoaded estampa tras su propia
+       siembra (:11520). */
+    if (!loaded) savedFingerprint = fingerprint();
     return { loaded };
   }
 

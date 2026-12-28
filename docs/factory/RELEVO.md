@@ -1,8 +1,28 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 39, F-30 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 40, cola AGOTADA — STOP creado).
 
 ## Estado
+
+**F-31 HECHO** — carrera nueva nace «sucia»: `init()` siembra
+`intl()`/`intlWindowCheck()` DESPUÉS de que `newState()` estampe la
+huella (`league.js:949`) → `unsavedProgress()=true` en arranque limpio →
+«Salir» pedía confirmación sin progreso. Arreglo: re-estampado
+`if (!loaded) savedFingerprint = fingerprint()` al final de `init()`
+(:11633); la vía loaded ya estampa en `adoptLoaded` (:11520).
+
+Verificado (intento 1/3): `smoke-grabacion` verde — 38 PASS, 0 fallos /
+0 errores JS; regresión `smoke-retro` verde; `npm test` 171/171; build
+OK. Commiteado en `factory`.
+
+**Cola agotada → STOP**: no queda ninguna tarea PENDIENTE ni BLOQUEADA
+ejecutable — todo lo vivo está POR APROBAR esperando el OK del usuario
+a las capturas (lista completa en `ENTREGA.md`). La auditoría de
+cierre corrió en sesión 39 (simulador 3 temporadas limpio + save/load
+por smokes; único hallazgo = F-31, reparado). `STOP` en la raíz;
+reactivar = borrarlo + aprobar/pedir.
+
+## Estado anterior
 
 **F-30 POR APROBAR** — oro unificado `#fde047` en todas las pantallas
 (respuesta 12 — sin spec propia, la regla es la respuesta a la

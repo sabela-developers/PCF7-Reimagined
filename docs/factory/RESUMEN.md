@@ -1,5 +1,37 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-31 Carrera nueva limpia + STOP de agotamiento (sesión 40)
+
+**Hecho**: la regresión que destapó la auditoría de cierre — la carrera
+nueva nacía «sucia» porque `init()` siembra `intl()`/
+`intlWindowCheck()` DESPUÉS del estampado de huella de `newState()`
+(league.js:949), dejando `unsavedProgress()=true` en arranque limpio y
+haciendo que «Salir» pidiera confirmación sin progreso real. Arreglo:
+re-estampado `if (!loaded) savedFingerprint = fingerprint()` al final de
+`init()` (:11633) — la siembra de la partida nueva no acaba en
+newState (el registro intl y la llamada de una ventana pegada al
+arranque nacen después); la vía loaded ya estampa en `adoptLoaded`
+tras su propia siembra.
+
+**Verificado** (intento 1/3): `smoke-grabacion` verde — 38 PASS, 0
+fallos / 0 errores JS (arranque limpio, salida directa sin aviso,
+reversión real, save/load completo con fichaje+promoción+flecha pro,
+«Grabar y salir», segunda reversión a la última grabación); regresión
+`smoke-retro` verde; `npm test` 171/171; `npm run build` OK.
+
+**Capturas**: ninguna (fix no visual — `grabacion-*.png` de diagnóstico
+en artifacts/visual).
+
+**Estado de la cola**: con F-31 cerrada ya no queda ninguna tarea
+PENDIENTE ni BLOQUEADA ejecutable — todo lo vivo está POR APROBAR
+(esperando tu OK a las capturas). La auditoría de la sesión 39 ya
+pasó el simulador multi-temporada y guardar/cargar (su único hallazgo
+era esta regresión, ahora reparada). Creado `STOP` en la raíz y
+actualizado `ENTREGA.md` con la lista de lo pendiente.
+
+**Espera respuesta del usuario**: aprobación de las capturas de las
+~30 tareas POR APROBAR (lista en ENTREGA.md).
+
 ## 2026-12-28 — F-30 Oro unificado #fde047 (sesión 39)
 
 **Hecho**: respuesta 12 — el oro de acento ya es el mismo en todas las
