@@ -153,7 +153,8 @@ async function abrirModal(nombre) {
     await page.waitForTimeout(750);
     const ok = await page.evaluate(() => {
       const md = document.querySelector('#modal');
-      return md && !md.hidden;
+      const sc = document.querySelector('#screen');
+      return (md && !md.hidden) || (sc && !sc.hidden);
     });
     if (ok) return;
   }
@@ -162,10 +163,26 @@ async function abrirModal(nombre) {
 
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
-const textoModal = () => page.evaluate(() => document.querySelector('#modal')?.innerText || '');
+/* la superficie viva puede ser el modal o la pantalla (F-27a): se lee la
+   capa superior — el modal manda cuando está abierto, si no la pantalla */
+const textoModal = () => page.evaluate(() => {
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) return md.innerText || '';
+  const sc = document.querySelector('#screen');
+  return (sc && !sc.hidden) ? (sc.innerText || '') : '';
+});
 const medirXModal = () => page.evaluate(() => {
-  const el = document.querySelector('#modal-body');
-  return el ? el.scrollWidth - el.clientWidth : -999;
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) {
+    const el = document.querySelector('#modal-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  const sc = document.querySelector('#screen');
+  if (sc && !sc.hidden) {
+    const el = document.querySelector('#scr-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  return -999;
 });
 /* «La Liga» y los nombres propios del pack ya no se registran como deuda
    (ladrillo tData 2026-12-09: compName/compShort por tData, '@@' en las
@@ -289,8 +306,8 @@ async function revisarCaja(lang, exp, fase) {
   const miss = missSinWhite(missAll);
   const txt = await textoModal();
   const ox = await medirXModal();
-  const titulo = await page.evaluate(() => document.querySelector('#modal-title')?.textContent || '');
-  const pie = await page.evaluate(() => document.querySelector('#modal-body .card .card__s')?.textContent || '');
+  const titulo = await page.evaluate(() => document.querySelector('#scr-title')?.textContent || '');
+  const pie = await page.evaluate(() => document.querySelector('#scr-body .card .card__s')?.textContent || '');
   console.log(`  ${lang}/caja[${fase}]: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/caja[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(titulo.trim() === exp.balance.trim(), `${lang}/caja[${fase}]: título «${titulo}» ≠ «${exp.balance}»`);

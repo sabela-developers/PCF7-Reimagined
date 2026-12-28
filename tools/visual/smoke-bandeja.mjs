@@ -402,9 +402,9 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 await page.locator('[data-open="bandeja"]').first().click();
-await page.waitForSelector('#modal-body .item--dil', { timeout: 8000 });
+await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const uiCard = await page.evaluate(() => {
-  const card = document.querySelector('#modal-body .item--dil');
+  const card = document.querySelector('#scr-body .item--dil');
   const opts = [...card.querySelectorAll('.dil__opt')].map(b => ({ adv: b.classList.contains('is-adv'), txt: b.textContent.trim().slice(0, 40) }));
   return {
     titulo: card.querySelector('.item__title').textContent.trim(),
@@ -429,15 +429,15 @@ console.log('  badge:', JSON.stringify(badge));
 check(badge && !badge.hidden && Number(badge.n) >= 1, `el badge marca el dilema vivo (${JSON.stringify(badge)})`);
 /* firmar prudencia por la UI */
 await page.locator('[data-open="bandeja"]').first().click();
-await page.waitForSelector('#modal-body .dil__opt', { timeout: 8000 });
-await page.locator('#modal-body .dil__opt[data-action="dil-pick"]').last().click();
+await page.waitForSelector('#scr-body .dil__opt', { timeout: 8000 });
+await page.locator('#scr-body .dil__opt[data-action="dil-pick"]').last().click();
 await page.waitForTimeout(500);
 const uiDecidido = await page.evaluate(() => {
   const L = PCF.league;
   const d = L.dilemmas()[0];
   const el = document.querySelector('#bandeja-badge');
   return { status: d && d.status, choice: d && d.choice, pending: L.dilemmaPending(),
-    cerrada: !!document.querySelector('#modal-body .item--dil.is-closed'),
+    cerrada: !!document.querySelector('#scr-body .item--dil.is-closed'),
     badgeOff: el ? el.hidden : null };
 });
 console.log('  tras firma:', JSON.stringify(uiDecidido));

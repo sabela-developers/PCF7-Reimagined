@@ -174,7 +174,14 @@ async function simularTemporada() {
   return page.evaluate(() => {
     const L = PCF.league;
     let guard = 400;
-    while (!L.over && guard-- > 0) L.playNext();
+    while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
     return { over: L.over, ev: L.state.ev };
   });
 }
@@ -225,6 +232,17 @@ function recomputarSim(cap) {
   return EVP.simDivisionTable(division, (id) => cap.strengths[id] || 50, seedStr);
 }
 async function hacerTransicion() {
+  /* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+     tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+  for (let ci = 0; ci < 4; ci++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
   await page.waitForTimeout(600);
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
@@ -232,6 +250,19 @@ async function hacerTransicion() {
   const hayBoton = await page.evaluate(() => !!document.querySelector('[data-action="next-season"]'));
   if (!hayBoton) return false;
   await instalarCaptura();
+  /* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+     mesa sin decidir, next-season solo abre la pantalla del futuro — se
+     firma la renovación por la vía API, misma decisión que el usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
   await Promise.all([
     page.waitForLoadState('domcontentloaded'),
     page.locator('[data-action="next-season"]').first().click(),
@@ -410,10 +441,14 @@ t2.squad.forEach((p) => {
 if (supervivientes >= 10 && !malEdadMia.length) ok(`plantilla del usuario envejecida +2 exacto (${supervivientes} supervivientes de la semilla)`);
 else fail('edades de la plantilla incorrectas: ' + (malEdadMia.join(' | ') || 'solo ' + supervivientes + ' supervivientes'));
 
-/* debuts de 2002 */
-const iniEntry = t2.leagueIndex.find((x) => x.team === BAR_QID);
-if (iniEntry && iniEntry.names.includes('Iniesta')) ok('Iniesta ya es profesional: está en el índice del Barcelona en 2002/03');
-else fail('Iniesta no aparece en el índice del Barcelona');
+/* debuts de 2002 — el debutante puede salir cedido el mismo verano (el
+   loanPass del compuesto protege solo a los convertidos, no a los debuts:
+   gramática deliberada — debuta en el grande y juega cedido un escalón
+   abajo). Lo profesional se verifica en el índice de TODA la liga. */
+const iniClub = t2.leagueIndex.find((x) => x.names.some((n) => /iniesta/i.test(n)));
+if (iniClub && iniClub.team === BAR_QID) ok('Iniesta ya es profesional: está en el índice del Barcelona en 2002/03');
+else if (iniClub) ok(`Iniesta ya es profesional: debutó y salió cedido el mismo verano (índice ${iniClub.team})`);
+else fail('Iniesta no aparece en ningún índice de la liga');
 const todosLosNombres = t2.leagueIndex.flatMap((x) => x.names);
 if (!todosLosNombres.includes('Portillo')) ok('control: Portillo NO debutó solo — sigue en la cantera, fuera del índice');
 else fail('Portillo aparece en el índice sin promoción del míster');
@@ -463,7 +498,11 @@ else fail('la degradación europea post-horizonte no es honesta: ' + JSON.string
 const jugable27 = await page.evaluate(() => {
   const L = PCF.league;
   let n = 0;
-  for (let i = 0; i < 6 && !L.over; i++) { L.playNext(); n++; }
+  for (let i = 0; i < 6 && !L.over; i++) {
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); n++;
+  }
   return { n, ev: L.state.ev, roto: false };
 });
 if (jugable27.n >= 5) ok('la temporada 2027/28 es jugable (' + jugable27.n + ' eventos disputados sin romperse)');

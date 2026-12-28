@@ -358,12 +358,12 @@ await page.evaluate(() => { const s = PCF.league.state; s.finance.loans = []; s.
 await page.click('[data-open="caja"]');
 await page.waitForTimeout(600);
 const uiCaja = await page.evaluate(() => ({
-  bloque: [...document.querySelectorAll('#modal-body .field__label')].some(x => /Créditos e inversiones/.test(x.textContent)),
-  prev: [...document.querySelectorAll('#modal-body .field__label')].some(x => /Previsión de caja/.test(x.textContent)),
-  prevRows: (() => { const f = [...document.querySelectorAll('#modal-body .field')].find(x => /Previsión de caja/.test(x.textContent)); return f ? f.querySelectorAll('tbody tr').length : 0; })(),
-  pedir: document.querySelectorAll('#modal-body [data-open="credito"]').length,
-  inputInv: document.querySelectorAll('#modal-body input[data-invamount]').length,
-  plazosInv: document.querySelectorAll('#modal-body [data-action="inv-make"]').length,
+  bloque: [...document.querySelectorAll('#scr-body .field__label')].some(x => /Créditos e inversiones/.test(x.textContent)),
+  prev: [...document.querySelectorAll('#scr-body .field__label')].some(x => /Previsión de caja/.test(x.textContent)),
+  prevRows: (() => { const f = [...document.querySelectorAll('#scr-body .field')].find(x => /Previsión de caja/.test(x.textContent)); return f ? f.querySelectorAll('tbody tr').length : 0; })(),
+  pedir: document.querySelectorAll('#scr-body [data-open="credito"]').length,
+  inputInv: document.querySelectorAll('#scr-body input[data-invamount]').length,
+  plazosInv: document.querySelectorAll('#scr-body [data-action="inv-make"]').length,
 }));
 console.log('  caja:', JSON.stringify(uiCaja));
 check(uiCaja.bloque, 'sin bloque «Créditos e inversiones» en Caja');
@@ -372,7 +372,7 @@ check(uiCaja.pedir === 1, 'sin botón Pedir crédito');
 check(uiCaja.inputInv === 1 && uiCaja.plazosInv >= 2, 'sin formulario de inversión (input + horizontes)');
 
 /* modal de tramos: abrir y firmar uno por la vía real */
-await page.click('#modal-body [data-open="credito"]');
+await page.click('#scr-body [data-open="credito"]');
 await page.waitForTimeout(500);
 const uiCredito = await page.evaluate(() => ({
   tramos: document.querySelectorAll('#modal-body [data-action="loan-take"]').length,
@@ -393,25 +393,23 @@ if (uiCredito.firmables) {
    overlay, como en smoke-ventas) */
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
-await page.click('[data-open="caja"]');
-await page.waitForTimeout(500);
 const uiVivo = await page.evaluate(() => ({
-  amortizar: document.querySelectorAll('#modal-body [data-action="loan-amortize"]').length,
-  items: document.querySelectorAll('#modal-body .item').length,
+  amortizar: document.querySelectorAll('#scr-body [data-action="loan-amortize"]').length,
+  items: document.querySelectorAll('#scr-body .item').length,
 }));
 check(uiVivo.amortizar === 1, 'el crédito vivo no pintó su botón Amortizar en Caja');
 /* inversión por la vía real: cantidad visible + horizonte */
-const inpSel = '#modal-body input[data-invamount]';
+const inpSel = '#scr-body input[data-invamount]';
 if (await page.locator(inpSel).count()) {
   await page.fill(inpSel, '50');
-  await page.click('#modal-body [data-action="inv-make"]');
+  await page.click('#scr-body [data-action="inv-make"]');
   await page.waitForTimeout(500);
   const invUi = await page.evaluate(() => PCF.league.state.finance.inv.length);
   check(invUi === 1, `la inversión no se contrató por la vía UI (${invUi})`);
 }
 /* amortizar con confirmación .appcf */
 if (uiVivo.amortizar) {
-  await page.click('#modal-body [data-action="loan-amortize"]');
+  await page.click('#scr-body [data-action="loan-amortize"]');
   await page.waitForTimeout(400);
   const cf = await page.locator('.appcf [data-appcf="yes"]').count();
   check(cf === 1, 'amortizar no preguntó por el modal de confirmación');
@@ -423,10 +421,10 @@ if (uiVivo.amortizar) {
   }
 }
 /* rescatar con confirmación .appcf */
-const resc = await page.locator('#modal-body [data-action="inv-cancel"]').count();
+const resc = await page.locator('#scr-body [data-action="inv-cancel"]').count();
 check(resc === 1, 'la inversión viva no pintó su botón Rescatar en Caja');
 if (resc) {
-  await page.click('#modal-body [data-action="inv-cancel"]');
+  await page.click('#scr-body [data-action="inv-cancel"]');
   await page.waitForTimeout(400);
   const cf2 = await page.locator('.appcf [data-appcf="yes"]').count();
   check(cf2 === 1, 'rescatar no preguntó por el modal de confirmación');

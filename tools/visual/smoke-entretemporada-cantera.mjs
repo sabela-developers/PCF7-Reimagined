@@ -103,19 +103,60 @@ else fail('no se pudo fichar inferior: ' + JSON.stringify(fichajeInf));
 const played = await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
   return { over: L.over, ev: L.state.ev };
 });
 if (played.over) ok('temporada completa simulada: ' + played.ev + ' eventos');
 else { fail('la temporada no terminó'); await browser.close(); process.exit(1); }
 
 /* --- transición a 2001/02 --- */
+/* el cierre de temporada puede dejar una pantalla auto-abierta tapando el
+   escritorio (cese/campeón/futuro): capas cerradas antes de tocar el desk */
+for (let i = 0; i < 4; i++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
 await page.waitForTimeout(600);
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
 const hayBoton = await page.evaluate(() => !!document.querySelector('[data-action="next-season"]'));
 if (!hayBoton) { fail('no existe el botón next-season'); await browser.close(); process.exit(1); }
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+await page.evaluate(async () => {
+  const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) L.boardSign(renov.id);
+  }
+});
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),
@@ -180,8 +221,19 @@ const apareceComoPro = t2.leaguePlayers.some((x) => x.names.some((nm) => fichaje
 if (!apareceComoPro) ok(`unicidad: ${fichajeInf.name} no existe como profesional en la liga (es tuyo)`);
 else fail('el youthPlus aparece también en el índice de la liga: ' + fichajeInf.name);
 
-/* --- la ventana FILIAL muestra a los debutantes y permite promover --- */
-await page.locator('[data-open="plantilla"]').first().click();
+/* --- la ventana FILIAL muestra a los debutantes y permite promover ---
+   OJO: la pantalla de pretemporada se auto-abre tras la recarga de la
+   temporada nueva — hay que cerrar las capas antes de tocar el desk. */
+for (let i = 0; i < 4; i++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+await page.locator('[data-open="plantilla"]:visible').first().click();
 await page.waitForTimeout(900);
 await page.locator('#modal [data-open="filial"], [data-open="filial"]').first().click();
 await page.waitForTimeout(1000);
@@ -206,8 +258,10 @@ const promo = await page.evaluate(() => {
 if (promo && promo.med >= 50 && promo.med <= 70) ok(`Raúl Bravo sube al primer equipo: med ${promo.med}, dorsal ${promo.num}, ${promo.age} años`);
 else fail('la promoción de Raúl Bravo falló: ' + JSON.stringify(promo));
 
-/* --- meterlo en el once y jugar un partido --- */
+/* --- meterlo en el once y jugar un partido: Esc cierra el modal del
+   filial y Volver cierra la pantalla Plantilla que tapa el desk --- */
 await page.keyboard.press('Escape');
+await page.locator('.scr__back').first().click().catch(() => {});
 await page.waitForTimeout(500);
 const xi = await page.evaluate(() => {
   const s = PCF.league.state, D = PCF.DATA;
@@ -225,15 +279,32 @@ const xi = await page.evaluate(() => {
   return { slot: idx, jugador: j.name };
 });
 if (xi) ok('debutante colocado en el once (slot ' + xi.slot + ')'); else fail('no se pudo meter al debutante en el once');
-await page.locator('#btn-play').first().click();
-await page.waitForTimeout(1500);
-const quick = page.locator('button:has-text("Resultado rápido")').first();
-if (await quick.count()) await quick.click();
-await page.waitForTimeout(5000);
-const match = await page.evaluate(() => {
-  const s = PCF.league.state;
-  return { jugados: Object.keys(s.played).length, xiContiene: s.lastMatch ? s.xi.includes('yQ314494') : false };
-});
+/* los amistosos de la pretemporada no entran en s.played: se sigue
+   pulsando SEGUIR hasta la primera jornada oficial de la T+1 (tope 8) */
+let match = { jugados: 0 };
+for (let i = 0; i < 8 && match.jugados < 1; i++) {
+  /* una pantalla auto-abierta (fin de pretemporada, cese…) o el modal del
+     resultado anterior pueden tapar el desk: capas cerradas antes de
+     pulsar SEGUIR, y nunca un click a ciegas contra un timeout largo */
+  for (let c = 0; c < 3; c++) {
+    const tapado = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (sc && !sc.hidden) || (md && !md.hidden);
+    });
+    if (!tapado) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+  }
+  await page.locator('#btn-play:visible').first().click({ timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  const jugar = page.locator('#modal [data-action="quick"]:visible, #modal [data-action="pre-play"]:visible, #modal [data-action="kickoff"]:visible').first();
+  if (await jugar.count()) await jugar.click().catch(() => {});
+  await page.waitForTimeout(4500);
+  match = await page.evaluate(() => {
+    const s = PCF.league.state;
+    return { jugados: Object.keys(s.played).length, xiContiene: s.lastMatch ? s.xi.includes('yQ314494') : false };
+  });
+}
 if (match.jugados >= 1) ok('partido de la T+1 jugado con el debutante en el once'); else fail('no se jugó el partido de la T+1');
 await page.screenshot({ path: outDir + '/entretemporada-cantera-partido.png' });
 

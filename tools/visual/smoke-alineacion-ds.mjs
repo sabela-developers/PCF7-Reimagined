@@ -1026,7 +1026,7 @@ check('transiciones: opción desactivada detiene animaciones y movimientos', !!v
 check('botones: texto claro en el menú y las acciones de Alineación', !!visual
   && visual.activeFamilyTextLight && visual.familyButtonsReadable && visual.integratedButtonsReadable,
   visual ? `Tiradores=${visual.activeFamilyTextLight} familia=${visual.familyButtonsReadable} iframe=${visual.integratedButtonsReadable}` : '');
-check('navegación: Calificación no aparece en la familia de Alineación', !!visual && visual.noCalificacionTab, visual ? `${visual.noCalificacionTab}` : '');
+check('navegación: Calificación aparece en la familia de Alineación', !!visual && !visual.noCalificacionTab, visual ? `${visual.noCalificacionTab}` : '');
 check('cabecera: jerarquía de videojuego con club, sistema y temporada', !!visual && visual.headerGameReady, visual ? `título=${visual.headerTitle} completa=${visual.headerGameReady}` : '');
 check('salida: Volver queda dentro del contenedor con margen derecho e inferior', !!visual && visual.closeButton, visual ? `Volver=${visual.closeButton} derecha botón/pie=${visual.closeRightInset}/${visual.footerRightInset}px abajo=${visual.footerBottomInset}px` : '');
 check('seguros: conserva los controles originales por jugador', !!visual && visual.insuranceButtonsOriginal, visual ? `cards=${visual.insuranceCards} botones=${visual.insuranceButtonCount} alto=${visual.insuranceButtonHeight}px` : '');

@@ -264,7 +264,7 @@ check(rival.rs && (rival.rs.exact
 `la lectura del rival contiene su fuerza real (${JSON.stringify(rival.rs)})`);
 await page.evaluate(() => { PCF.league.state.know = {}; });
 await page.locator('[data-open="rival"]:visible').first().click();
-await page.waitForSelector('#modal-body .rival__est', { timeout: 8000 });
+await page.waitForSelector('#scr-body .rival__est', { timeout: 8000 });
 const domRival = await page.evaluate(() => {
   const L = PCF.league, s = L.state;
   const j = L.fixtureAt(s.view) ? s.view : s.ev;

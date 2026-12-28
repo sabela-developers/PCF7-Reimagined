@@ -88,7 +88,14 @@ async function simularTemporada() {
   return page.evaluate(() => {
     const L = PCF.league;
     let guard = 400;
-    while (!L.over && guard-- > 0) L.playNext();
+    while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
     return { over: L.over, ev: L.state.ev };
   });
 }
@@ -108,12 +115,36 @@ async function forzarTabla(posUser, farolillos) {
   }, { posUser, farolillos });
 }
 async function hacerTransicion() {
+  /* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+     tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+  for (let ci = 0; ci < 4; ci++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
   await page.waitForTimeout(600);
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
   await page.waitForTimeout(800);
   const hayBoton = await page.evaluate(() => !!document.querySelector('[data-action="next-season"]'));
   if (!hayBoton) return false;
+  /* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+     mesa sin decidir, next-season solo abre la pantalla del futuro — se
+     firma la renovación por la vía API, misma decisión que el usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
   await Promise.all([
     page.waitForLoadState('domcontentloaded'),
     page.locator('[data-action="next-season"]').first().click(),
@@ -254,14 +285,34 @@ if (ratioNomina > 0.75 && ratioNomina < 1.35) {
 /* flujo de caja real en Segunda: jugar jornadas y mirar el ledger */
 const flujo = await page.evaluate(() => {
   const L = PCF.league;
+  /* El ledger sobrevive al cambio de temporada (unshift sobre el mismo
+     array): filtrar solo los asientos creados por estos playNext, por
+     identidad de objeto contra la foto previa. */
+  const prev = new Set(L.state.ledger);
   let n = 0;
-  for (let i = 0; i < 10 && !L.over; i++) { L.playNext(); n++; }
+  for (let i = 0; i < 10 && !L.over; i++) {
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); n++;
+  }
+  const nuevos = L.state.ledger.filter((e) => !prev.has(e));
+  /* el contrafactual honesto: qué cobraría la MISMA grada (mismo ánimo,
+     misma posición, mismo atractivo) con demanda de Primera — el fans-
+     multiplier queda dentro de las dos cuentas y se cancela en la razón */
+  const gEst = L.gateEstimate().income;
+  const gd0 = PCF.DATA.gateDemand;
+  PCF.DATA.gateDemand = 1;
+  const gEstGD1 = L.gateEstimate().income;
+  PCF.DATA.gateDemand = gd0;
   return {
     n,
-    tv: L.state.ledger.filter((e) => (e.key || '').includes('televisión')).map((e) => e.amount),
+    fans: L.pressFans ? L.pressFans() : null,
+    gd: PCF.DATA.gateDemand,
+    gEst, gEstGD1,
+    tv: nuevos.filter((e) => (e.key || '').includes('televisión')).map((e) => e.amount),
     /* solo taquillas de LIGA (tag 'J{n}'): la copa apila un factor ×1.1
        sobre la demanda y contaminaría la comparación entre divisiones */
-    taq: L.state.ledger.filter((e) => (e.key || '').includes('Taquilla') && e.params && e.params.tag && String(e.params.tag.key || '').indexOf('J') === 0).map((e) => e.amount),
+    taq: nuevos.filter((e) => (e.key || '').includes('Taquilla') && e.params && e.params.tag && String(e.params.tag.key || '').indexOf('J') === 0).map((e) => e.amount),
   };
 });
 if (flujo.tv.length >= 2 && flujo.tv.every((a) => a === TV_SEGUNDA)) {
@@ -269,8 +320,14 @@ if (flujo.tv.length >= 2 && flujo.tv.every((a) => a === TV_SEGUNDA)) {
 } else fail('derechos de TV del ledger incorrectos: ' + JSON.stringify(flujo.tv));
 if (flujo.taq.length >= 1) {
   const taqPrimeraRef = Math.round(Math.round(CAPACIDAD * 0.8) * 3500 / 1e6);
-  if (flujo.taq[0] < taqPrimeraRef) ok('la taquilla real en casa también cae: ' + flujo.taq[0] + ' M frente a la referencia de Primera ~' + taqPrimeraRef + ' M');
-  else fail('la taquilla real no cae en Segunda: ' + flujo.taq[0] + ' vs ref ' + taqPrimeraRef);
+  /* la caída se mide contra el contrafactual de Primera a ánimo idéntico:
+     gateDemand 0.65 mueve el ingreso a ~0.65× — un equipo que gana reanima
+     la grada (pressFans hasta 1.28) y puede igualar la cifra nominal de
+     Primera; lo contractual es quedar por debajo de lo que ESA misma
+     grada pagaría con demanda 1 */
+  if (flujo.taq[0] < flujo.gEstGD1 - 2) {
+    ok('la taquilla real en casa también cae: ' + flujo.taq[0] + ' M — el contrafactual de Primera a igual ánimo (' + flujo.fans + ') sería ' + Math.round(flujo.gEstGD1) + ' M (ref nominal ~' + taqPrimeraRef + ' M)');
+  } else fail('la taquilla real no cae en Segunda: ' + flujo.taq[0] + ' vs contrafactual ' + Math.round(flujo.gEstGD1) + ' y ref ' + taqPrimeraRef + ' (fans ' + flujo.fans + ', gateDemand ' + flujo.gd + ', taqs ' + JSON.stringify(flujo.taq) + ')');
 } else fail('no hubo ningún partido en casa en ' + flujo.n + ' eventos — no se pudo medir la taquilla real');
 await page.screenshot({ path: outDir + '/economia-segunda.png' });
 

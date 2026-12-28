@@ -66,7 +66,14 @@ else fail('el plan deberia nacer vacio en carrera nueva: ' + t1info.trainingCoun
 const played = await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
   return { over: L.over };
 });
 if (!played.over) done('la temporada no llego a su fin');
@@ -110,10 +117,34 @@ if (prep) ok('cirugia lista: 4 asignaciones exactas + corrupta (' + prep.F.name 
 else done('no se pudo preparar la cirugia (plantilla joven insuficiente)');
 
 /* ---- transición — la página recarga sola ---- */
+/* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+   tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
 await page.waitForTimeout(600);
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+await page.evaluate(async () => {
+  const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) L.boardSign(renov.id);
+  }
+});
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),
@@ -219,19 +250,38 @@ if (consumo && consumo.sigue && consumo.veDespues === consumo.veAntes + 1) {
 /* ---- la pantalla Entrenamiento muestra el plan ya asignado ----
    (camino real: el desk entra por Alineación y la pestaña Entrenamiento
    vive en la familia de pantallas de plantilla) */
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.locator('[data-open="alineacion"]').first().click();
 await page.waitForTimeout(900);
 await page.locator('[data-open="entrenamiento"]').first().click();
 await page.waitForTimeout(900);
-const ui = await page.evaluate((ids) => {
-  const rows = document.querySelectorAll('.ent__row--on').length;
-  const out = { rows, sels: {}, pantalla: !!document.querySelector('.ent__table') };
-  Object.keys(ids).forEach(k => {
-    const sel = document.querySelector('select[data-train="' + ids[k] + '"]');
+const ui = await page.evaluate((nombres) => {
+  /* la familia alineación vive en el shadow DOM del host [data-alipro]:
+     document no lo atraviesa — las lecturas van por shadowRoot. Y el
+     alipro identifica jugadores por su id interno numérico, no por el
+     del squad: la tarjeta .tcard se localiza por el nombre pintado */
+  const host = document.querySelector('[data-alipro]');
+  const root = host && host.shadowRoot;
+  const cards = root ? [...root.querySelectorAll('.tcard')] : [];
+  const selsAll = cards.map(c => c.querySelector('select[data-train]')).filter(Boolean);
+  const rows = selsAll.filter(x => x.value).length;
+  const out = { rows, sels: {}, pantalla: !!(root && root.querySelector('.card.train')) };
+  Object.keys(nombres).forEach(k => {
+    const nm = String(nombres[k]).toLowerCase();
+    const card = cards.find(c => (c.querySelector('.tname b') || { textContent: '' }).textContent.toLowerCase().indexOf(nm) >= 0);
+    const sel = card && card.querySelector('select[data-train]');
     out.sels[k] = sel ? sel.value : null;
   });
   return out;
-}, { A: t2.A.id, B: t2.B.id, POR: t2.POR.id });
+}, { A: prep.A.name, B: prep.B.name, POR: prep.POR.name });
 if (ui.pantalla) ok('la pantalla Entrenamiento se abrio por el camino real (Alineacion -> pestaña)');
 else fail('la pantalla Entrenamiento no se abrio');
 if (ui.rows >= 4) ok('la pantalla Entrenamiento pinta el plan cruzado (' + ui.rows + ' filas activas)');
@@ -271,12 +321,43 @@ await page.waitForTimeout(600);
 await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
 });
+/* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+   tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
 await page.waitForTimeout(500);
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(700);
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+await page.evaluate(async () => {
+  const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) L.boardSign(renov.id);
+  }
+});
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),

@@ -180,7 +180,7 @@ async function abrirFichar(page) {
     await page.waitForTimeout(800);
     const ok = await page.evaluate(() => {
       const md = document.querySelector('#modal');
-      return md && !md.hidden && md.querySelector('[data-action="sign"]');
+      return md && !md.hidden && md.querySelector('[data-open="negociar"]');
     });
     if (ok) return;
   }
@@ -223,7 +223,7 @@ const auditoriaMercado = () => {
   const clubesSinResolver = base.concat(bolsa).filter((t) => !teamNames.has(t.club)).map((t) => t.club);
   const vis = L.visibleTransfers();
   const precio = (t) => L.transferPrice(t);
-  const viable = (t) => !s.signed.includes(t.id) && precio(t) <= s.budget && precio(t) <= s.money;
+  const viable = (t) => !s.signed.includes(t.id) && !(s.signRefused||[]).includes(t.id) && precio(t) <= s.budget;
   return {
     total: trs.length, baseN: base.length, bolsaN: bolsa.length, intlN: intl.length,
     especies, regiones, posBase, posIntl,
@@ -293,11 +293,11 @@ const auditoriaMercado = () => {
     const L = PCF.league, s = L.state;
     const vis = L.visibleTransfers();
     const precio = (t) => L.transferPrice(t);
-    const viable = (t) => !s.signed.includes(t.id) && precio(t) <= s.budget && precio(t) <= s.money;
+    const viable = (t) => !s.signed.includes(t.id) && !(s.signRefused||[]).includes(t.id) && precio(t) <= s.budget;
     const foot = document.querySelector('#modal .list__foot');
     return {
-      domItems: document.querySelectorAll('#modal [data-action="sign"]').length,
-      domHabilitados: document.querySelectorAll('#modal [data-action="sign"]:not([disabled])').length,
+      domItems: document.querySelectorAll('#modal [data-open="negociar"]').length,
+      domHabilitados: document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])').length,
       visN: vis.length,
       asequibles: vis.filter(viable).length,
       footTxt: foot ? foot.textContent.trim() : null,
@@ -329,7 +329,7 @@ const auditoriaMercado = () => {
       if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
       return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
     };
-    for (const btn of document.querySelectorAll('#modal [data-action="sign"]:not([disabled])')) {
+    for (const btn of document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])')) {
       const t = PCF.DATA.transfers.find((x) => x.id === btn.dataset.arg);
       if (t && acepta(t)) {
         return { id: t.id, name: t.name, price: t.price, real: L.transferPrice(t), med: t.med, budget: s.budget, money: s.money, plantilla: s.squad.length, scout: t.scout || null };
@@ -345,8 +345,14 @@ const auditoriaMercado = () => {
   /* si el objetivo es de especie inferior entra en la cantera, no en la
      plantilla — la sección busca un profesional: refinar por DOM */
   const esInferior = objetivo.scout === 'inferior';
-  await page.locator(`#modal [data-action="sign"][data-arg="${objetivo.id}"]`).first().click();
-  await page.waitForTimeout(1100);
+  /* la fila abre la mesa de negociación (su e2e lo cubre smoke-negociacion);
+     aquí lo que se mide es la economía del commit: L.sign es la función real
+     de cierre. El modal no se repinta solo — se reabre para leer el DOM. */
+  await page.evaluate((id) => { PCF.league.sign(id); }, objetivo.id);
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await abrirFichar(page);
 
   const tras = await page.evaluate((id) => {
     const L = PCF.league, s = L.state;
@@ -355,7 +361,7 @@ const auditoriaMercado = () => {
     const enCantera = (s.youthPlus || []).some((y) => y.id === (t.youthId || ('x-' + id)));
     const asiento = s.ledger.find((l) => l.key === 'Fichaje de {name}' && l.params && l.params.name === t.name);
     const noticia = s.news.find((n) => n.key && (n.key.includes('Bombazo') || n.key.includes('ficha para la cantera')) && n.params && n.params.name === t.name);
-    const btn = document.querySelector(`#modal [data-action="sign"][data-arg="${id}"]`);
+    const btn = document.querySelector(`#modal [data-open="negociar"][data-arg="${id}"]`);
     const precio = (x) => L.transferPrice(x);
     const viable = (x) => !s.signed.includes(x.id) && precio(x) <= s.budget && precio(x) <= s.money;
     const vis = L.visibleTransfers();
@@ -369,7 +375,7 @@ const auditoriaMercado = () => {
       asiento: asiento ? asiento.amount : null,
       noticia: !!noticia,
       btnTxt: btn ? btn.textContent.trim() : '', btnOff: btn ? btn.disabled : null,
-      habilitadosDom: document.querySelectorAll('#modal [data-action="sign"]:not([disabled])').length,
+      habilitadosDom: document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])').length,
       asequiblesEstado: vis.filter(viable).length,
     };
   }, objetivo.id);
@@ -425,7 +431,7 @@ const auditoriaMercado = () => {
   }
   await abrirFichar(page);
   const persDom = await page.evaluate((id) => {
-    const btn = document.querySelector(`#modal [data-action="sign"][data-arg="${id}"]`);
+    const btn = document.querySelector(`#modal [data-open="negociar"][data-arg="${id}"]`);
     return { txt: btn ? btn.textContent.trim() : '', off: btn ? btn.disabled : null };
   }, objetivo.id);
   check(persDom.off === true && /fichado/i.test(persDom.txt), 'el botón «Fichado» sobrevive a la reentrada');
@@ -464,10 +470,10 @@ let horquillaMadrid = null;
     const L = PCF.league, s = L.state;
     const vis = L.visibleTransfers();
     const precio = (t) => L.transferPrice(t);
-    const viable = (t) => !s.signed.includes(t.id) && precio(t) <= s.budget && precio(t) <= s.money;
+    const viable = (t) => !s.signed.includes(t.id) && !(s.signRefused||[]).includes(t.id) && precio(t) <= s.budget;
     return {
-      domItems: document.querySelectorAll('#modal [data-action="sign"]').length,
-      domHabilitados: document.querySelectorAll('#modal [data-action="sign"]:not([disabled])').length,
+      domItems: document.querySelectorAll('#modal [data-open="negociar"]').length,
+      domHabilitados: document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])').length,
       visN: vis.length,
       asequibles: vis.filter(viable).length,
     };
@@ -491,7 +497,14 @@ let horquillaMadrid = null;
   await page.evaluate(() => {
     const L = PCF.league;
     let guard = 400;
-    while (!L.over && guard-- > 0) L.playNext();
+    while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
   });
   /* cosecha en vivo de la T1 (slice 12) — la oráculo se alimenta con el
      digest de la temporada que acaba de cerrarse */
@@ -499,8 +512,31 @@ let horquillaMadrid = null;
     const ext = await extraerCosecha(page);
     computarOraculoMercado({ 2001: digestDe(ext) }, userAdjDe(ext));
   }
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
   await page.waitForTimeout(800);
+  /* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+     mesa sin decidir, next-season solo abre la pantalla del futuro — se
+     firma la renovación por la vía API, misma decisión que el usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
   await Promise.all([
     page.waitForLoadState('domcontentloaded'),
     page.locator('[data-action="next-season"]').first().click(),

@@ -417,7 +417,14 @@ const pjFinal = await page.evaluate(qid => {
   const p = L.state.squad.find(x => String(x.id).indexOf(qid) >= 0);
   const st = p ? L.statsOf(p.id) : null;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
   return { pj: st ? (st.pj || 0) : -1, jornadas: L.state.results.length, over: L.over };
 }, aceptador.qid);
 if (!pjFinal.over) finish('la temporada no llegó a su fin');
@@ -458,6 +465,19 @@ await openView('partido');
 await page.waitForTimeout(900);
 const btnNext = page.locator('[data-action="next-season"]:visible').first();
 if (!(await btnNext.count())) finish('no comparece el botón de pasar de temporada en el cierre');
+  /* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+     mesa sin decidir, next-season solo abre la pantalla del futuro — se
+     firma la renovación por la vía API, misma decisión que el usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   btnNext.click(),

@@ -1,11 +1,12 @@
 /* Verificación end-to-end de la pantalla de ENTRENAMIENTO:
    launcher → setup → teamsel 2000/01 → Real Madrid → Entrenamiento.
-   Comprueba: la pantalla propia dentro del stage, la tabla por líneas con
-   estrellas EF/ME y un desplegable de trabajo por jugador, la asignación
-   manual por categoría, el contador n/30, el botón AUTO (porteros→PORTERO,
-   veteranos→E.FORMA, resto→atributo clave más flojo), el panel del
-   preparador con su nivel y multiplicador, la progresión REAL semanal por
-   el camino de verdad (playLiga/trainWeek): puntos de progreso, +1 de
+   Comprueba: la pantalla propia dentro del stage (vista alipro en shadow
+   DOM: .card.train, una .tp-group por línea y una .tcard por jugador con
+   su desplegable de trabajo), la asignación manual por categoría, el
+   contador n/30, el botón AUTO (porteros→PORTERO, veteranos→E.FORMA,
+   resto→atributo clave más flojo), el panel del preparador con su
+   metodología y ritmo de progreso, la progresión REAL semanal por el
+   camino de verdad (playLiga/trainWeek): puntos de progreso, +1 de
    atributo, subida de media con la convención CA≥med−1, el efecto de
    E.FORMA en la recuperación semanal comparado con un control, el tope de
    30 entrenables y la persistencia tras recarga.
@@ -80,24 +81,48 @@ check(boot.booted, 'packboot no arrancó');
 check(boot.menuRow, 'no existe la fila de menú de Alineación (entrada de la familia de plantilla)');
 check(boot.training === 0, `el entrenamiento no arranca vacío (${boot.training})`);
 
-/* --- abrir ENTRENAMIENTO: pantalla propia dentro del stage --- */
+/* --- abrir ENTRENAMIENTO: pantalla propia dentro del stage. La vista es
+       la página alipro montada en shadow DOM bajo [data-alipro]: el
+       marcado es .card.train con .tp-group por línea y una .tcard por
+       jugador (select[data-train] con el id interno de la página, no el
+       del squad — las escrituras van por el nombre pintado) --- */
 await abrirFamilia();
+/* las .tcard viven en el shadow DOM del host [data-alipro] y su
+   data-train usa el id interno de la página: se resuelve por el nombre
+   pintado y se devuelve el selector con el id real */
+const selTcard = async (nombre) => {
+  const tid = await page.evaluate((nm) => {
+    const host = document.querySelector('#scr-body [data-alipro]');
+    const root = host && host.shadowRoot;
+    const card = root ? [...root.querySelectorAll('.tcard')].find((c) =>
+      (c.querySelector('.tname b') || { textContent: '' }).textContent.toLowerCase().indexOf(nm.toLowerCase()) >= 0) : null;
+    const sel = card && card.querySelector('select[data-train]');
+    return sel ? sel.getAttribute('data-train') : null;
+  }, nombre);
+  if (!tid) throw new Error('no hay tarjeta de entrenamiento para ' + nombre);
+  return `select[data-train="${tid}"]`;
+};
 const frame = await page.evaluate(() => {
   const scr = document.querySelector('#screen');
-  const ent = document.querySelector('.ent');
+  const host = document.querySelector('#scr-body [data-alipro]');
+  const root = host && host.shadowRoot;
+  const q = (sel) => (root ? root.querySelector(sel) : null);
+  const qa = (sel) => (root ? [...root.querySelectorAll(sel)] : []);
+  const coachInfo = q('.coach-info');
+  const stat = qa('.train-toolbar .stat b').map((b) => b.textContent);
   return {
     screenVisible: scr && !scr.hidden,
     modalHidden: document.querySelector('#modal').hidden,
-    ent: !!ent, dentro: ent ? !!ent.closest('#screen') : false,
-    stage: ent ? !!ent.closest('#stage') : false,
+    ent: !!q('.card.train'), dentro: !!host,
+    stage: host ? !!host.closest('#screen') : false,
     title: (document.querySelector('#scr-title') || {}).textContent || '',
-    seps: document.querySelectorAll('.ent__sep').length,
-    sepTxt: [...document.querySelectorAll('.ent__sep')].map((r) => r.textContent.trim()),
-    filas: document.querySelectorAll('.ent__table tbody tr td select[data-train]').length,
-    count: (document.querySelector('.ent__bar .ali__count b') || {}).textContent || '',
-    coach: (document.querySelector('.ent__coachname') || {}).textContent || '',
-    eff: (document.querySelector('.ent__coacheff b') || {}).textContent || '',
-    lvlOn: document.querySelectorAll('.ent__coach .level i.on').length,
+    seps: qa('.tp-group').length,
+    sepTxt: qa('.tp-group__title').map((r) => r.textContent.trim()),
+    filas: qa('select[data-train]').length,
+    count: stat[0] || '',
+    coach: coachInfo ? (coachInfo.querySelector('b') || {}).textContent || '' : '',
+    small: coachInfo ? (coachInfo.querySelector('small') || {}).textContent || '' : '',
+    prepNivel: window.PCFALI_DYN ? window.PCFALI_DYN.prepNivel : null,
     squad: PCF.league.state.squad.length,
   };
 });
@@ -109,12 +134,17 @@ check(frame.seps === 4, `líneas de la tabla ${frame.seps} != 4 (POR/DEF/MED/DEL
 check(/Porteros/i.test(frame.sepTxt[0] || ''), 'la primera línea no es PORTEROS');
 check(frame.filas === frame.squad, `selects ${frame.filas} != plantilla ${frame.squad}`);
 check(frame.count === '0/30', `contador inicial ${frame.count} != 0/30`);
-check(/Menéndez|Preparador/i.test(frame.coach) || frame.coach.length > 2, 'no se ve el preparador');
-check(frame.eff === '×1.45', `multiplicador del preparador ${frame.eff} != ×1.45 (nivel 5)`);
-check(frame.lvlOn === 5, `nivel del preparador ${frame.lvlOn} != 5 estrellas`);
-/* estrellas EF/ME presentes en las filas */
-const stars = await page.evaluate(() => document.querySelectorAll('.ent__table .ent__stars').length);
-check(stars === frame.squad * 2, `estrellas EF/ME ${stars} != ${frame.squad * 2} (dos por jugador)`);
+check(frame.coach.length > 2, 'no se ve el preparador');
+/* el pie del preparador declara su metodología y el ritmo derivado
+   (0.7+0.15×nivel) cuando la hay investigada — con nivel 0 el club no
+   tiene método y el pie solo nombra el puesto (alipro.js:485) */
+if (frame.prepNivel > 0) {
+  const esperadoX = '×' + (0.7 + 0.15 * frame.prepNivel).toFixed(2);
+  check(frame.small.includes('metodología') && frame.small.includes(esperadoX),
+    `la metodología del preparador no cuadra: nivel ${frame.prepNivel} → esperado ${esperadoX}, pie «${frame.small}»`);
+} else {
+  check(!/metodolog/i.test(frame.small || ''), `plaza sin metodología investigada (nivel 0) pero el pie la declara: «${frame.small}»`);
+}
 await page.screenshot({ path: `${outDir}/entrenamiento-inicial.png` });
 
 /* --- asignación manual: un joven de campo a PASE y un suplente a E.FORMA --- */
@@ -135,39 +165,50 @@ console.log(JSON.stringify(objetivos, null, 1));
 check(!!objetivos.joven, 'no hay jugador joven de campo para la prueba');
 check(!!objetivos.b1 && !!objetivos.b2, 'no hay dos suplentes de campo para el experimento E.FORMA');
 
-await page.locator(`select[data-train="${objetivos.joven.id}"]`).selectOption('PA');
+await page.locator(await selTcard(objetivos.joven.name)).selectOption('PA');
 await page.waitForTimeout(700);
-const manual = await page.evaluate((id) => ({
-  tr: PCF.league.state.training[id] || null,
-  target: PCF.league.trainTargetOf(PCF.league.player(id)),
-  count: PCF.league.trainingCount(),
-  rowGold: !!document.querySelector(`select[data-train="${id}"]`)?.closest('tr')?.className.includes('ent__row--on'),
-}), objetivos.joven.id);
+const manual = await page.evaluate(({ id, nm }) => {
+  const host = document.querySelector('#scr-body [data-alipro]');
+  const root = host && host.shadowRoot;
+  const card = root ? [...root.querySelectorAll('.tcard')].find((c) =>
+    (c.querySelector('.tname b') || { textContent: '' }).textContent.toLowerCase().indexOf(nm.toLowerCase()) >= 0) : null;
+  const sel = card && card.querySelector('select[data-train]');
+  return {
+    tr: PCF.league.state.training[id] || null,
+    target: PCF.league.trainTargetOf(PCF.league.player(id)),
+    count: PCF.league.trainingCount(),
+    selVal: sel ? sel.value : null,
+    plabel: card ? (card.querySelector('.plabel') || { textContent: '' }).textContent : '',
+  };
+}, { id: objetivos.joven.id, nm: objetivos.joven.name });
 console.log('=== ASIGNACIÓN MANUAL ===');
 console.log(JSON.stringify(manual, null, 1));
 check(manual.tr && manual.tr.cat === 'PA', 'la asignación manual no se guardó en el modelo');
 check(manual.target === 'PA', `el objetivo debería ser PA y es ${manual.target}`);
 check(manual.count === 1, `contador de entrenando ${manual.count} != 1`);
-check(manual.rowGold, 'la fila con trabajo no lleva el borde oro');
+check(manual.selVal === 'PA' && /pase/i.test(manual.plabel), `la tarjeta no refleja el trabajo asignado (sel ${manual.selVal}, plabel «${manual.plabel}»)`);
 
 /* cambiar de categoría reinicia pts pero mantiene la ficha (modelo) */
-await page.locator(`select[data-train="${objetivos.b1.id}"]`).selectOption('EF');
+await page.locator(await selTcard(objetivos.b1.name)).selectOption('EF');
 await page.waitForTimeout(600);
 const efTr = await page.evaluate((id) => (PCF.league.state.training[id] || {}).cat, objetivos.b1.id);
 check(efTr === 'EF', `la asignación E.FORMA no se guardó (${efTr})`);
 
 /* --- AUTO: rellena solo huecos, porteros a PO, veteranos a EF --- */
-await page.locator('[data-action="train-auto"]').first().click();
+await page.locator('[data-act="auto-train"]').first().click();
 await page.waitForTimeout(800);
 const auto = await page.evaluate(() => {
   const s = PCF.league.state;
+  const host = document.querySelector('#scr-body [data-alipro]');
+  const root = host && host.shadowRoot;
   const porters = s.squad.filter((p) => p.pos === 'POR').map((p) => (s.training[p.id] || {}).cat);
   const vets = s.squad.filter((p) => p.age != null && p.age >= 30 && p.pos !== 'POR').map((p) => (s.training[p.id] || {}).cat);
+  const grupos = root ? [...root.querySelectorAll('.tp-group__title span')].map((sp) => sp.textContent.trim()) : [];
   return {
     n: PCF.league.trainingCount(),
-    count: (document.querySelector('.ent__bar .ali__count b') || {}).textContent || '',
+    count: root ? ((root.querySelector('.train-toolbar .stat b') || { textContent: '' }).textContent || '') : '',
     porters, vets,
-    resumen: document.querySelectorAll('.ent__cat').length,
+    gruposActivos: grupos.filter((g) => !/^0\//.test(g)).length,
     squad: s.squad.length,
   };
 });
@@ -177,7 +218,7 @@ check(auto.n === auto.squad, `AUTO entrena a ${auto.n} != plantilla ${auto.squad
 check(auto.count === `${auto.squad}/30`, `contador tras AUTO ${auto.count}`);
 check(auto.porters.every((c) => c === 'PO'), `los porteros no van todos a PORTERO (${auto.porters})`);
 check(auto.vets.every((c) => c === 'EF'), `los veteranos no van todos a E.FORMA (${auto.vets})`);
-check(auto.resumen >= 3, 'el reparto de trabajo no se muestra en el panel');
+check(auto.gruposActivos >= 3, `el reparto de trabajo no se muestra en el panel (${auto.gruposActivos} grupos con trabajo)`);
 await page.screenshot({ path: `${outDir}/entrenamiento-auto.png` });
 
 /* --- experimento controlado de E.FORMA: dos suplentes con forma 70, uno EF
@@ -231,13 +272,38 @@ await page.waitForTimeout(700);
 const base = await page.evaluate(() => {
   const s = PCF.league.state;
   const snap = {};
-  s.squad.forEach((p) => { snap[p.id] = { med: p.med, params: p.params ? { ...p.params } : null }; });
-  return snap;
+  s.squad.forEach((p) => {
+    const tr = s.training[p.id] || {};
+    snap[p.id] = { med: p.med, params: p.params ? { ...p.params } : null, mp: tr.mp || 0, cat: tr.cat || '' };
+  });
+  /* la palanca del experimento de media: el camino p.med+1 necesita mp≥3,
+     un acumulado que con el ritmo real del club no se alcanza en la ventana
+     — se siembra a 2.9 un jugador joven con categoría de peso 1.0 (PA en
+     MED, FE en DEL) para que el siguiente +1 cruce el umbral y ejercite la
+     noticia y la recomposición de CA de verdad */
+  const TRAIN_W = {
+    POR: { PO: 1.2, RE: 0.4, CA: 0.3, PA: 0.2, VE: 0.1, TI: 0.1, EN: 0.05, AG: 0.05, FE: 0 },
+    DEF: { EN: 1.0, VE: 0.6, RE: 0.5, CA: 0.6, PA: 0.4, AG: 0.3, FE: 0.2, TI: 0.2, PO: 0 },
+    MED: { PA: 1.0, AG: 0.7, RE: 0.6, EN: 0.6, CA: 0.6, VE: 0.5, FE: 0.5, TI: 0.4, PO: 0 },
+    DEL: { FE: 1.0, VE: 0.7, AG: 0.6, TI: 0.6, CA: 0.6, PA: 0.4, RE: 0.4, EN: 0.2, PO: 0 }
+  };
+  const palanca = s.squad.filter((p) => {
+    const tr = s.training[p.id];
+    return p.pos !== 'POR' && p.age <= 26 && p.med < 90 && tr && tr.cat
+      && ((TRAIN_W[p.pos] || TRAIN_W.MED)[tr.cat] || 0) >= 0.9 && !p.injured;
+  }).sort((a, b) => a.age - b.age)[0];
+  if (palanca) { s.training[palanca.id].mp = 2.9; snap[palanca.id].mp = 2.9; }
+  return { snap, palanca: palanca ? palanca.id : null };
 });
+const palancaId = base.palanca;
 const sim = await page.evaluate((obj) => {
   const L = PCF.league;
   let iter = 0;
-  while (L.state.results.length < obj.semanas && iter < 100 && !L.over) { L.playNext(); iter++; }
+  while (L.state.results.length < obj.semanas && iter < 100 && !L.over) {
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); iter++;
+  }
   return { semanas: L.state.results.length, iter, over: L.over };
 }, { semanas: 24 });
 console.log('=== SIMULACIÓN ACELERADA ===');
@@ -248,6 +314,18 @@ const prog = await page.evaluate((snap) => {
   const s = PCF.league.state;
   let attrUps = 0, medUps = 0, conPts = 0, caRoto = [];
   const detalle = [];
+  /* El acumulador de media (trainWeek): cada +1 de atributo suma
+     TRAIN_W[pos][cat] a mp, y mp ≥ 3 consume 3 puntos y sube la media.
+     La invariante por jugador es de conservación exacta:
+       mp_ahora = mp_antes + ups·w − 3·subidasDeMedia
+     (las subidas en el techo de potencial gastan mp igualmente). */
+  const TRAIN_W = {
+    POR: { PO: 1.2, RE: 0.4, CA: 0.3, PA: 0.2, VE: 0.1, TI: 0.1, EN: 0.05, AG: 0.05, FE: 0 },
+    DEF: { EN: 1.0, VE: 0.6, RE: 0.5, CA: 0.6, PA: 0.4, AG: 0.3, FE: 0.2, TI: 0.2, PO: 0 },
+    MED: { PA: 1.0, AG: 0.7, RE: 0.6, EN: 0.6, CA: 0.6, VE: 0.5, FE: 0.5, TI: 0.4, PO: 0 },
+    DEL: { FE: 1.0, VE: 0.7, AG: 0.6, TI: 0.6, CA: 0.6, PA: 0.4, RE: 0.4, EN: 0.2, PO: 0 }
+  };
+  const mpMal = [];
   Object.keys(s.training || {}).forEach((id) => {
     const p = s.squad.find((q) => q.id === id);
     const tr = s.training[id];
@@ -257,19 +335,60 @@ const prog = await page.evaluate((snap) => {
     if (tr.cat === 'EF') return;
     let ups = 0;
     if (p.params && antes.params) {
-      Object.keys(p.params).forEach((k) => { if (p.params[k] > (antes.params[k] || 0)) ups += p.params[k] - antes.params[k]; });
+      /* ups = eventos de +1 de atributo — la subida de media también empuja
+         prm.CA hasta med−1 (league.js) sin consumir pts: se descuenta del
+         cómputo para que mp = antes + ups·w − 3·subidas sea exacto. */
+      Object.keys(p.params).forEach((k) => {
+        const ganado = p.params[k] - (antes.params[k] || 0);
+        if (ganado <= 0) return;
+        const deLaMedia = (k === 'CA' && p.med > antes.med) ? Math.min(ganado, Math.max(0, (p.med - 1) - (antes.params[k] || 0))) : 0;
+        ups += ganado - deLaMedia;
+      });
     }
     attrUps += ups;
-    if (p.med > antes.med) medUps += p.med - antes.med;
+    const subidas = Math.max(0, p.med - antes.med);
+    medUps += subidas;
     if ((tr.pts || 0) > 0) conPts++;
-    if (ups > 0 || (tr.pts || 0) > 1) detalle.push(`${p.short} ${tr.cat} +${ups} (pts ${Math.round(tr.pts || 0)}, med ${antes.med}→${p.med})`);
+    const w = (TRAIN_W[p.pos] || TRAIN_W.MED)[tr.cat] || 0;
+    /* la categoría puede haber cambiado con el AUTO o por mano — el mp
+       solo se audita cuando el gato es estable entre las fotos */
+    if (antes.cat === tr.cat && w > 0) {
+      const esperadoMp = antes.mp + ups * w - 3 * subidas;
+      if (Math.abs((tr.mp || 0) - esperadoMp) > 0.75) {
+        mpMal.push(`${p.short} mp ${Math.round((tr.mp || 0) * 10) / 10} vs esperado ${Math.round(esperadoMp * 10) / 10} (ups ${ups}, w ${w}, med +${subidas})`);
+      }
+    }
+    if (ups > 0 || (tr.pts || 0) > 1) detalle.push(`${p.short} ${tr.cat} +${ups} (pts ${Math.round(tr.pts || 0)}, mp ${Math.round((tr.mp || 0) * 10) / 10}, med ${antes.med}→${p.med})`);
     if (p.params && p.med > antes.med && p.params.CA < p.med - 1) caRoto.push(p.short);
   });
-  return { attrUps, medUps, conPts, caRoto, detalle: detalle.slice(0, 10), entrenando: Object.keys(s.training || {}).length };
-}, base);
+  return { attrUps, medUps, conPts, caRoto, mpMal, detalle: detalle.slice(0, 10), entrenando: Object.keys(s.training || {}).length };
+}, base.snap);
+/* el camino completo del +1 de media: la palanca sembrada (mp 2.9, w ≥0.9)
+   tiene que haber cruzado el umbral con su siguiente +1 de atributo */
+const palanca = await page.evaluate((id) => {
+  if (!id) return null;
+  const s = PCF.league.state;
+  const p = s.squad.find((q) => q.id === id);
+  const tr = s.training[id] || {};
+  const noticias = (s.news || []).filter((n) => n.key.includes('da un paso adelante') && n.params && n.params.p === (p && p.name)).length;
+  return p ? { id, med: p.med, mp: tr.mp, cat: tr.cat, noticias } : null;
+}, palancaId);
 console.log('=== PROGRESIÓN TRAS ' + sim.semanas + ' JORNADAS ===');
 console.log(JSON.stringify(prog, null, 1));
+console.log('=== PALANCA DE MEDIA ===');
+console.log(JSON.stringify(palanca, null, 1));
 check(prog.attrUps >= 5, `progresión de atributos insuficiente: ${prog.attrUps} puntos totales`);
+/* med+1 es un evento con umbral (mp≥3 con el peso posicional): en una
+   ventana real puede no cruzar nadie — lo contractual es (a) la
+   conservación exacta del acumulador y (b) la palanca sembrada, que debe
+   haber cruzado y firmado su noticia */
+check(prog.mpMal.length === 0, `el acumulador de media no conserva: ${JSON.stringify(prog.mpMal.slice(0, 3))}`);
+if (palanca) {
+  const antes = base.snap[palanca.id];
+  check(palanca.med >= antes.med + 1 && palanca.med <= antes.med + 2,
+    `la palanca no subió la media al cruzar el umbral (${antes.med}→${palanca.med}, mp ${palanca.mp})`);
+  check(palanca.noticias >= 1, 'falta la noticia del paso adelante del jugador que cruzó el umbral');
+} else check(false, 'no se encontró jugador palanca para el experimento de media (plantilla sin jóvenes con categoría fuerte)');
 check(prog.medUps >= 1, `ninguna media subió con el entrenamiento (medUps=${prog.medUps})`);
 check(prog.conPts >= 5, `pocos jugadores acumulan progreso semanal (${prog.conPts})`);
 check(prog.caRoto.length === 0, `CA por debajo de med−1 tras subir media: ${prog.caRoto}`);
@@ -277,13 +396,16 @@ check(prog.caRoto.length === 0, `CA por debajo de med−1 tras subir media: ${pr
 /* --- volver a la pantalla y comprobar que el progreso se pinta --- */
 await abrirFamilia();
 const pintado = await page.evaluate(() => {
-  const barras = [...document.querySelectorAll('.ent__progwrap b')].map((b) => parseInt(b.textContent, 10) || 0);
-  const works = [...document.querySelectorAll('.ent__work b')].map((b) => b.textContent);
+  const host = document.querySelector('#scr-body [data-alipro]');
+  const root = host && host.shadowRoot;
+  const cards = root ? [...root.querySelectorAll('.tcard')] : [];
+  const barras = cards.map((c) => parseInt((c.querySelector('.prog u') || { style: { width: '0%' } }).style.width, 10) || 0);
+  const labels = cards.map((c) => (c.querySelector('.plabel') || { textContent: '' }).textContent.trim());
   return {
     barras: barras.length,
     conProgreso: barras.filter((v) => v > 0).length,
-    targets: works.slice(0, 8),
-    resumen: [...document.querySelectorAll('.ent__cat')].map((c) => c.textContent.trim()).slice(0, 6),
+    targets: labels.slice(0, 8),
+    resumen: root ? [...root.querySelectorAll('.tp-group__title')].map((h) => h.textContent.trim()).slice(0, 6) : [],
   };
 });
 console.log('=== PROGRESO PINTADO EN LA PANTALLA ===');

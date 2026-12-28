@@ -593,7 +593,11 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1 };
+  /* F-27 (spec estilo-pantallas, respuesta 13): las secciones principales
+     del desk son pantallas independientes con su cabecera y su «Volver»;
+     el modal queda para sub-flujos dentro de ellas (fichas, negociación,
+     crédito) y diálogos de utilidad (opciones, abandonar, partido). */
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1 };
   /* Marcador de auto-apertura de la pretemporada (F-18): cuántos
      amistosos jugados ya vio la pantalla en esta carga — efímero, cada
      recarga la muestra una vez. */
@@ -6386,6 +6390,7 @@
     mountTacG();
     mountAliPro();
     mountStadiumPhoto();
+    mountFicharMap();
   }
 
   /* Flush del vuelco 3c ANTES de destruir el iframe: refresh() y showScreen()
@@ -6547,6 +6552,7 @@
       mountTacG();
       mountAliPro();
       mountStadiumPhoto();
+      mountFicharMap();
     }
     if (!current || $('#modal').hidden) return;
     const body = $('#modal-body');
@@ -7341,7 +7347,7 @@
       }
     },
     'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
-    'view-week'(j) { S().view = Number(j); closeModal(); announceView(); },
+    'view-week'(j) { S().view = Number(j); closeModal(); closeScreen(); announceView(); },
     sign(id) {
       const res = L.sign(id);
       if (res === true) { Sound.save(); toast(t('¡Fichaje cerrado!')); }

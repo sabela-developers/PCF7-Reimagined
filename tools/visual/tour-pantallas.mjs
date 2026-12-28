@@ -177,11 +177,11 @@ for (const [key, name] of [
 
 /* plantilla → filial + ficha de jugador */
 await nav('plantilla'); await page.waitForTimeout(900);
-await page.locator('#modal [data-open="filial"]').first().click().catch(() => {});
+await page.locator('[data-open="filial"]:visible').first().click().catch(() => {});
 await page.waitForTimeout(800); await shot('20-filial');
 await blurAll(); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
 await nav('plantilla'); await page.waitForTimeout(900);
-const fichaBtn = page.locator('#modal [data-open="ficha"], #modal .tbl tbody tr').first();
+const fichaBtn = page.locator('#scr-body [data-open="ficha"], #scr-body .tbl tbody tr').first();
 if (await fichaBtn.count()) {
   await fichaBtn.click(); await page.waitForTimeout(800); await shot('29-ficha-jugador');
 }

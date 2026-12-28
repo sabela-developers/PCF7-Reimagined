@@ -18,7 +18,7 @@ if (!bad.length) console.log(' (ninguno)');
 await page.click('[data-open="plantilla"]').catch((e) => console.log('click plantilla falló:', e.message));
 await page.waitForTimeout(1200);
 const txt = await page.evaluate(() => {
-  const el = document.getElementById('modal-body');
+  const el = document.getElementById('scr-body') || document.getElementById('modal-body');
   return el ? el.textContent.slice(0, 500) : 'sin modal';
 });
 console.log('=== PLANTILLA ===');

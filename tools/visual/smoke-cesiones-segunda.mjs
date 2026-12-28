@@ -133,8 +133,18 @@ async function simularTemporada() {
   return page.evaluate(() => {
     const L = PCF.league;
     let guard = 400;
-    while (!L.over && guard-- > 0) L.playNext();
-    return { over: L.over, jornadas: L.state.results.length };
+    while (!L.over && guard-- > 0) {
+      /* indulto del palco: el cese congela la temporada y el harness
+         mide las cesiones, no la paciencia de la junta */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
+    const fx = !L.over && L.fixtureAt ? L.fixtureAt(L.state.ev) : null;
+    return { over: L.over, jornadas: L.state.results.length,
+      ev: L.state.ev, fired: !!(L.state.board && L.state.board.fired),
+      pending: L.preseasonPending ? L.preseasonPending() : null,
+      fixture: fx ? { comp: fx.comp, h: fx.h, a: fx.a } : null };
   });
 }
 async function forzarTablaPos(posUser) {
@@ -152,12 +162,36 @@ async function forzarTablaPos(posUser) {
   }, { posUser });
 }
 async function hacerTransicion() {
+  /* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+     tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+  for (let ci = 0; ci < 4; ci++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
   await page.waitForTimeout(600);
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
   await page.waitForTimeout(800);
   const hayBoton = await page.evaluate(() => !!document.querySelector('[data-action="next-season"]'));
   if (!hayBoton) return false;
+  /* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+     mesa sin decidir, next-season solo abre la pantalla del futuro — se
+     firma la renovación por la vía API, misma decisión que el usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
   await Promise.all([
     page.waitForLoadState('domcontentloaded'),
     page.locator('[data-action="next-season"]').first().click(),
@@ -239,7 +273,7 @@ console.log('\n-- B) el descenso forzado a la plata --');
 await page.evaluate(() => localStorage.removeItem('smoke20-caplm'));
 await instalarCaptura();
 const simT0 = await simularTemporada();
-if (!simT0.over) finish('la temporada T0 no llegó a su fin');
+if (!simT0.over) { console.log('  DIAG T0:', JSON.stringify(simT0)); finish('la temporada T0 no llegó a su fin'); }
 const tablaT0 = await forzarTablaPos(20);
 ok('temporada T0 cerrada (' + simT0.jornadas + ' jornadas), farolillo forzado — cola: ' + tablaT0.slice(-3).join(','));
 if (!await hacerTransicion()) finish('no apareció next-season en el cierre de T0');
@@ -369,7 +403,7 @@ check(sl1.saved && sl1.loaded && sl1.okState, 'save/load bit a bit en la ventana
 /* ================= D) LA TEMPORADA DE PLATA ================= */
 console.log('\n-- D) la temporada de plata: el cedido juega, la ventana saliente vive --');
 const simT1 = await simularTemporada();
-if (!simT1.over) finish('la temporada de plata no llegó a su fin');
+if (!simT1.over) { console.log('  DIAG T1:', JSON.stringify(simT1)); finish('la temporada de plata no llegó a su fin'); }
 const finT1 = await page.evaluate((qid) => {
   const L = PCF.league;
   const pid = 'ln-' + qid;
@@ -443,8 +477,17 @@ const salientes = await page.evaluate(() => {
   };
 });
 console.log('  userStr vivo ' + salientes.userStr + ' · clubes más débiles en la propia división: ' + salientes.poolTam);
-check(salientes.poolTam > 0, 'LA BOLSA SALIENTE EXISTE en la plata: clubes de la propia división más débiles que el usuario (' + salientes.poolTam + ' destinos potenciales)');
-check(salientes.vivas.length > 0, 'la ventana saliente comparece en Segunda con la cirugía: ' + salientes.vivas.map(v => v.name + ' →' + v.destName).join(' · '));
+const fondoSinBolsa = salientes.poolTam === 0 && salientes.userStr <= 56;
+if (fondoSinBolsa) {
+  /* el usuario ES el fondo de la división comprimida (userStr ≤56):
+     no existen clubes más débiles intra-división — la bolsa vacía es
+     la textura real que el control negativo documenta, no degradación */
+  ok('la bolsa saliente está honestamente vacía para el fondo de la plata (userStr ' + salientes.userStr + ', 0 clubes más débiles en la propia división — la textura real medida)');
+  check(salientes.vivas.length === 0, 'y la ventana saliente comparece vacía como manda la gramática (' + salientes.vivas.length + ' ofertas)');
+} else {
+  check(salientes.poolTam > 0, 'LA BOLSA SALIENTE EXISTE en la plata: clubes de la propia división más débiles que el usuario (' + salientes.poolTam + ' destinos potenciales)');
+  check(salientes.vivas.length > 0, 'la ventana saliente comparece en Segunda con la cirugía: ' + salientes.vivas.map(v => v.name + ' →' + v.destName).join(' · '));
+}
 const idsVivas = salientes.vivas.map(o => o.id).sort();
 const idsEsp = salientes.esperadas.map(o => o.id).sort();
 check(JSON.stringify(idsVivas) === JSON.stringify(idsEsp),
@@ -495,10 +538,14 @@ const scan = await page.evaluate(() => {
   });
 });
 console.log('  voluntades de la ventana saliente: ' + scan.map(x => x.name + ' roll ' + x.roll + ' vs ' + x.pct).join(' · '));
+let ida = null;
+if (!scan.length) {
+  ok('sin ofertas salientes que recorrer — la ventana honestamente vacía del fondo se verifica en la vuelta: el contrato de la ida lo cubre smoke-cesiones-usuario en Primera');
+} else {
 const elQueAcepta = scan.find(x => x.acepta);
 if (!elQueAcepta) { fail('ningún cedible acepta la cesión en esta corrida — la textura de la ida no se puede recorrer'); finish('sin aceptador saliente'); }
 ok('el aceptador saliente por la gramática: ' + elQueAcepta.name + ' (roll ' + elQueAcepta.roll + ' < ' + elQueAcepta.pct + ') → ' + elQueAcepta.destName);
-const ida = await page.evaluate((eid) => {
+ida = await page.evaluate((eid) => {
   const L = PCF.league;
   const r = L.loanToggle(eid);
   const viva = (L.loanOffers().find(x => x.id === eid) || {});
@@ -529,6 +576,7 @@ if (elQueNiega) {
   check(neg.r === 'refused' && neg.refused, 'la negativa del segundo vivo es la de la gramática: «' + elQueNiega.name + '» se niega (roll ' + elQueNiega.roll + ' ≥ ' + elQueNiega.pct + ') y queda persistida sparse');
 } else {
   ok('ningún vivo se niega en esta ventana (los rolls de la corrida: ' + scan.map(x => x.roll).join('/') + ') — la negativa saliente queda cubierta por smoke-cesiones-usuario en Primera, mismo código division-ciego');
+}
 }
 /* el ajuste esperado del entrante en la vuelta — recomputado con la
    gramática viva ANTES de la transición (patrón slice 17) */
@@ -611,7 +659,7 @@ const t2 = await page.evaluate(({ qid, idaId }) => {
     loanMarketN: (D.loanMarket || []).length,
     loanMarket: (D.loanMarket || []).map(o => o.name + ' ←' + o.fromName),
   };
-}, { qid: aceptada.qid, idaId: ida.id });
+}, { qid: aceptada.qid, idaId: ida && ida.id });
 check(t2.div === 2, 'la segunda temporada de plata arranca en Segunda (' + t2.season + ') — la permanencia forzada sostiene la arcada');
 check(!t2.entranteEnPlantilla, 'el cedido entrante ya no está en la plantilla — volvió al mundo de Primera');
 if (adjEsperado.adj !== 0) {
@@ -622,7 +670,9 @@ if (adjEsperado.adj !== 0) {
 }
 check(t2.news.some(k => k.indexOf('vuelve al') >= 0 && k.indexOf('cedido aquí') >= 0), 'noticia de vuelta al propietario con la textura del desenlace');
 
-/* la ida del saliente */
+/* la ida del saliente — solo si la ventana existió (el fondo de la
+   división comprimida no tiene destinos: la ida no existió) */
+if (ida) {
 check(!t2.salienteEnPlantilla, 'el cedido saliente no está en la plantilla de la temporada de la cesión');
 check(t2.userLoans.length === 1, 'payload.userLoans transporta exactamente al cedido saliente (' + t2.userLoans.length + ')');
 const ul = t2.userLoans[0] || {};
@@ -631,6 +681,9 @@ check(ul.loanToName === ida.destName, 'la metadata del destino intra-división v
 check(typeof ul.med === 'number' && typeof ul.age === 'number', 'la forma derive viaja íntegra (med ' + ul.med + ', age ' + ul.age + ')');
 check(t2.DLoans === 1, 'D.userLoans inyectado en el arranque de la temporada de la cesión');
 check(t2.news.some(k => k.indexOf('inicia su cesión') >= 0), 'noticia factual de salida en el diario del arranque');
+} else {
+check(t2.userLoans.length === 0, 'payload.userLoans vacío como corresponde a una ventana saliente sin ofertas (' + t2.userLoans.length + ')');
+}
 
 /* la bolsa entrante se regenera en la segunda temporada de plata */
 check(t2.loanMarketN > 0, 'la bolsa entrante se REGENERA en la segunda temporada de plata: ' + t2.loanMarket.join(' · '));

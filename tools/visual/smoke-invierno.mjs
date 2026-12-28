@@ -349,7 +349,14 @@ console.log('== C) cierre de temporada y composición anual con el mismo paquete
 await page.evaluate(() => {
   const L = PCF.league;
   let guard = 420;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
 });
 ok('temporada completa simulada sin fichajes del usuario');
 
@@ -408,8 +415,31 @@ check((oracle1.winterSeen || []).length >= boot.winter.filter(m => m.type === 'x
   'el registro derivable de externos entrados existe para la monotonía de la ventana siguiente (' + (oracle1.winterSeen || []).length + ')');
 
 /* transición — la página recarga sola */
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+await page.evaluate(async () => {
+  const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) L.boardSign(renov.id);
+  }
+});
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),

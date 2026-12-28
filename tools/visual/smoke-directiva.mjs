@@ -328,12 +328,12 @@ console.log('=== UI ===');
 await page.click('[data-open="decisiones"]');
 await page.waitForTimeout(600);
 const uiJunta = await page.evaluate(() => ({
-  bloque: !!document.querySelector('#modal-body [data-board]'),
-  titulo: [...document.querySelectorAll('#modal-body .field__label')].some(x => /La Junta/.test(x.textContent)),
-  objetivo: [...document.querySelectorAll('#modal-body [data-board] .card')].some(x => /Objetivo de la temporada/.test(x.textContent)),
-  barra: !!document.querySelector('#modal-body [data-board] .meter, #modal-body [data-board] [class*="meter"]'),
-  status: !!document.querySelector('#modal-body [data-boardstatus]'),
-  comunicados: !!document.querySelector('#modal-body [data-boardnotices]'),
+  bloque: !!document.querySelector('#scr-body [data-board]'),
+  titulo: [...document.querySelectorAll('#scr-body .field__label')].some(x => /La Junta/.test(x.textContent)),
+  objetivo: [...document.querySelectorAll('#scr-body [data-board] .card')].some(x => /Objetivo de la temporada/.test(x.textContent)),
+  barra: !!document.querySelector('#scr-body [data-board] .meter, #scr-body [data-board] [class*="meter"]'),
+  status: !!document.querySelector('#scr-body [data-boardstatus]'),
+  comunicados: !!document.querySelector('#scr-body [data-boardnotices]'),
   chip: (() => { const c = document.querySelector('#board-chip'); return c ? { hidden: c.hidden, txt: c.textContent.trim() } : null; })(),
 }));
 console.log('  ui:', JSON.stringify(uiJunta));
@@ -538,7 +538,7 @@ await page.evaluate(([resetSrc]) => {
 await page.click('[data-open="decisiones"]');
 await page.waitForTimeout(600);
 const uiUltim = await page.evaluate(() => ({
-  linea: (document.querySelector('#modal-body [data-boardult]') || {}).textContent || null,
+  linea: (document.querySelector('#scr-body [data-boardult]') || {}).textContent || null,
 }));
 console.log('  ultimátum en Decisiones:', JSON.stringify(uiUltim));
 check(uiUltim.linea && /Ultimátum/.test(uiUltim.linea), 'sin línea de ultimátum en el bloque de la junta');

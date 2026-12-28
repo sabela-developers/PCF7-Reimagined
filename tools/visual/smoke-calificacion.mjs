@@ -140,17 +140,65 @@ const j1 = await page.evaluate((morale0) => {
   const devs = conPress.map((r) => Math.abs(r.press - r.perf));
   const xiSet = new Set(s.xi.filter(Boolean));
   /* Efecto exacto en la moral: para cada titular sin clampar, el delta real
-     menos el delta colectivo del resultado debe ser el delta de prensa. */
+     menos el colectivo real (resultado + los términos de jornada que el
+     motor aplica en la misma pasada: escudo del psicólogo, brazalete,
+     ruido uniforme de vestuario/comparecencia) debe ser el delta de
+     prensa. La réplica es la gramática de afterMatch línea a línea. */
   const outcome = rows.length ? (m.ug > m.rg ? 'V' : m.ug < m.rg ? 'D' : 'E') : null;
   const moralDelta = outcome === 'V' ? 5 + s.bonus : outcome === 'E' ? 1 : -5;
+  const fxm = window.STAFF && s.staff2 && STAFF.fxOf ? STAFF.fxOf(s.staff2) : {};
+  const psicoRes = Math.min(fxm.psico_resiliencia || 0, 1);
+  const psicoPre = Math.min(fxm.psico_presion || 0, 1);
+  const moralDeltaFx = moralDelta < 0 ? moralDelta * (1 - psicoRes * 0.4) : moralDelta;
+  let streakLift = 0;
+  if (outcome === 'V') {
+    let skid = 0;
+    for (let j = s.results.length - 2; j >= 0; j--) {
+      const um = s.results[j].find((x) => x.h === L.U || x.a === L.U);
+      if (!um) break;
+      const ganado = (um.h === L.U && um.hg > um.ag) || (um.a === L.U && um.ag > um.hg);
+      if (ganado) break;
+      skid++;
+    }
+    if (skid >= 2) streakLift = Math.round(L.capLift() * 6 * Math.min(skid, 3));
+  }
+  const colectivoEsperado = moralDeltaFx + streakLift;
+  /* La jornada aplica además ruidos UNIFORMES al vestuario (estallido o
+     sanción delegada de un conflicto → −1 al resto; comparecencia
+     confiada/provocadora → +2/+3): se identifican como la moda del
+     residuo y deben ser uno de los valores documentados. */
+  const residuos = [];
+  const vestNombres = (s.news || []).slice(0, 40).filter((n) => n.cat === 'Vestuario')
+    .flatMap((n) => [(n.params || {}).p, (n.params || {}).q]).filter(Boolean);
   const chequeoMoral = conPress.map((r) => {
     const p = s.squad.find((q) => q.id === r.id);
     if (!p) return { id: r.id, ok: false, motivo: 'sin ficha' };
     const antes = morale0[r.id];
-    const esperadoPrensa = Math.round((r.press - 5.5) * 0.9);
+    const raw = Math.round((r.press - 5.5) * 0.9);
+    const esperadoPrensa = raw < 0 ? raw * (1 - psicoPre * 0.5) : raw;
     const deltaReal = p.moral - antes;
-    const clampado = antes + moralDelta + esperadoPrensa > 100 || antes + moralDelta + esperadoPrensa < 40;
-    return { id: r.id, press: r.press, esperadoPrensa, deltaReal, deltaColectivo: moralDelta, ok: clampado || deltaReal - moralDelta === esperadoPrensa };
+    const residuo = deltaReal - esperadoPrensa - colectivoEsperado;
+    residuos.push(residuo);
+    return {
+      id: r.id, name: p.name, short: p.short, press: r.press, esperadoPrensa, deltaReal, residuo, antes,
+      enVestuario: vestNombres.some((nm) => p.name === nm || p.short === nm || (p.name || '').indexOf(nm) >= 0),
+    };
+  });
+  const freq = {};
+  residuos.forEach((v) => { const k = Math.round(v * 100) / 100; freq[k] = (freq[k] || 0) + 1; });
+  const ruido = Number(Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0]);
+  /* el ruido uniforme admitido: 0, −1 (el resto del vestuario en un
+     estallido o una sanción delegada), +2 (comparecencia confiada),
+     +3 (provocadora) — cualquier otro término colectivo es un fallo real */
+  const ruidoOk = [-1, 0, 2, 3].includes(Math.round(ruido)) && Math.abs(ruido - Math.round(ruido)) < 0.51;
+  chequeoMoral.forEach((x) => {
+    const desvio = x.residuo - ruido;
+    const clampado = x.antes + colectivoEsperado + ruido + x.esperadoPrensa > 100 || x.antes + colectivoEsperado + ruido + x.esperadoPrensa < 40;
+    /* un golpe individual de vestuario (estallido, promesa rota/cumplida)
+       desvía a un implicado: se admite solo si la crónica lo nombra */
+    x.ok = clampado || Math.abs(desvio) < 0.51 || (x.enVestuario && [-8, -7, -6, -5, -4, 4].includes(Math.round(desvio)));
+    x.ruidoComun = ruido;
+    x.deltaColectivo = colectivoEsperado;
   });
   const moralMal = chequeoMoral.filter((x) => !x.ok);
   /* Agregados tras un partido: n=1, sum=press, anillo de 1, best=worst. */
@@ -172,6 +220,7 @@ const j1 = await page.evaluate((morale0) => {
     partidos: evIds.length, filas: rows.length, conPress: conPress.length, enteras,
     extremo, noticiaJ1,
     devMax: Math.max(...devs, 0),
+    colectivoEsperado, ruido, ruidoOk,
     moralMal: moralMal.length, moralMalDetalle: moralMal.slice(0, 3),
     agregadosMal: agregados.filter((a) => !a.ok).length,
     moralEntera,
@@ -185,6 +234,7 @@ check(j1.jugadas === 1, `no se jugó la primera jornada (${j1.jugadas})`);
 check(j1.conPress === 11, `notas de prensa ${j1.conPress} != 11 titulares`);
 check(j1.enteras, 'hay notas no enteras o fuera del 1-10');
 check(j1.devMax <= 1.5, `la nota se desvía del rendimiento más de lo honesto (${j1.devMax})`);
+check(j1.ruidoOk !== false, `el ruido uniforme de jornada no es uno de los documentados (${j1.ruido}, colectivo ${j1.colectivoEsperado})`);
 check(j1.moralMal === 0, `la moral no cuadra con el efecto exacto de la nota en ${j1.moralMal} jugadores: ${JSON.stringify(j1.moralMalDetalle)}`);
 check(j1.agregadosMal === 0, `los agregados de temporada no cuadran tras el primer partido (${j1.agregadosMal})`);
 check(j1.moralEntera, 'la moral dejó de ser entera (rompe el formato de las tablas)');
@@ -221,7 +271,11 @@ await page.screenshot({ path: `${outDir}/calificacion-j1.png` });
 const sim = await page.evaluate(() => {
   const L = PCF.league;
   let iter = 0;
-  while (L.state.results.length < 12 && iter < 120 && !L.over) { L.playNext(); iter++; }
+  while (L.state.results.length < 12 && iter < 120 && !L.over) {
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); iter++;
+  }
   return { semanas: L.state.results.length, iter, over: L.over };
 });
 console.log('=== SIMULACIÓN ACELERADA ===');

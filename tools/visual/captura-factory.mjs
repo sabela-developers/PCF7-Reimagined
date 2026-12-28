@@ -233,7 +233,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       if (plan) L.invMake(Math.min(50, Math.floor(s.money / 10)), plan.weeks);
     });
     await page.click('[data-open="caja"]');
-    await page.waitForSelector('#modal-body .tbl', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .tbl', { timeout: 10000 });
     await page.waitForTimeout(500);
   }
 
@@ -243,7 +243,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
        abierto al completo */
     await avanzarJornadas(page, 5, { seed: 11 });
     await page.click('[data-open="decisiones"]');
-    await page.waitForSelector('#modal-body [data-board]', { timeout: 10000 });
+    await page.waitForSelector('#scr-body [data-board]', { timeout: 10000 });
     await page.waitForTimeout(500);
   }
 
@@ -296,7 +296,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       L.stadium().pitch = 47;
     });
     await page.click('[data-open="estadio"]');
-    await page.waitForSelector('#modal-body .stadium-hero', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .stadium-hero', { timeout: 10000 });
     await page.waitForTimeout(500);
   }
 
@@ -308,7 +308,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       const L = PCF.league;
       const real = Math.random;
       Math.random = mulberry32(607);
-      try { let g = 0; while (L.playNext() && g++ < 200) { /* temporada */ } }
+      try { let g = 0; while (g++ < 200) {
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    } }
       finally { Math.random = real; }
     }, [PRNG_SRC]);
     await page.click('#btn-play');
@@ -358,7 +362,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       finally { Math.random = real; }
     }, [PRNG_SRC]);
     await page.click('[data-open="plantilla"]');
-    await page.waitForSelector('#modal-body .tag--int', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .tag--int', { timeout: 10000 });
     await page.waitForTimeout(500);
   }
 
@@ -581,11 +585,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       L.dilemmaSpawn('nominas');
     });
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
 
@@ -619,11 +623,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       L.dilemmaSpawn('pesca');
     });
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
 
@@ -650,11 +654,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       for (let i = 0; i < 120 && !L.dilemmaPending(); i++) L.dilemmaSpawn('conflicto', 'enfrentamiento');
     });
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
 
@@ -682,11 +686,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       L.dilemmaSpawn('prensa', true);
     });
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     await page.click('[data-open="bandeja"]');
-    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
 

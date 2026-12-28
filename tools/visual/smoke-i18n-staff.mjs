@@ -2219,6 +2219,11 @@ for (const lang of ['it', 'fr', 'de']) {
   await cerrarTodo();
   await clearMissing();
   await page.locator('.staff-card[data-staff="medico"]').first().click();
+  await page.waitForTimeout(500);
+  /* la tarjeta abre primero el popover del feed: el informe sale por su
+     botón de pie «Ficha», el camino real del usuario (F-27a) */
+  const fichaMed = page.locator('#feedpop [data-feedficha]:visible');
+  if (await fichaMed.count()) await fichaMed.first().click();
   await page.waitForTimeout(800);
   miss = await missingNow();
   txt = await textoModal();

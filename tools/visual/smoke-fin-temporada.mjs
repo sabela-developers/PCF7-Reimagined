@@ -57,7 +57,12 @@ const acel = await page.evaluate(() => {
   const L = PCF.league;
   let n = 0;
   const t0 = performance.now();
-  while (!L.over && n < 200) { L.playNext(); n++; }
+  while (!L.over && n < 200) {
+    /* indulto del palco: un cese a mitad simulación congela playNext */
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); n++;
+  }
   const rows = L.standings();
   const pich = L.pichichi();
   const zam = L.zamora();
@@ -100,7 +105,9 @@ const dom = await page.evaluate(() => {
     heroUser: !!document.querySelector('.fin__hero--user'),
     meta: q('.fin__hero__meta'),
     chips: [...document.querySelectorAll('.fin__chips .cls-chipstat')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()),
-    coparows: [...document.querySelectorAll('.fin__coparow')].map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
+    /* solo las filas de copa llevan el icono .fin__copaic — el resto de
+       .fin__coparow son premios, XI ideal, palmarés e historial */
+    coparows: [...document.querySelectorAll('.fin__coparow')].filter(r => r.querySelector('.fin__copaic')).map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
     pichFirst: (document.querySelector('.trofeo-cat--pich tbody tr td:nth-child(2)') || {}).textContent || null,
     zamFirst: (document.querySelector('.trofeo-cat--zam tbody tr td:nth-child(2)') || {}).textContent || null,
     acciones: [...document.querySelectorAll('.fin .match__actions .btn')].map((b) => b.textContent.trim()),

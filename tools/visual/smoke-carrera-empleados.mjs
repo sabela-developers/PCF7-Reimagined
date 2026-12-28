@@ -381,9 +381,9 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 await page.locator('[data-open="bandeja"]').first().click();
-await page.waitForSelector('#modal-body .item--dil', { timeout: 8000 });
+await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const uiCard = await page.evaluate(() => {
-  const card = document.querySelector('#modal-body .item--dil');
+  const card = document.querySelector('#scr-body .item--dil');
   return {
     titulo: card.querySelector('.item__title').textContent.trim(),
     sub: card.querySelector('.item__sub').textContent.trim(),

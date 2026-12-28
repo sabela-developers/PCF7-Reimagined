@@ -149,7 +149,14 @@ async function simularTemporada() {
   return page.evaluate(() => {
     const L = PCF.league;
     let guard = 400;
-    while (!L.over && guard-- > 0) L.playNext();
+    while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
     return { over: L.over, ev: L.state.ev };
   });
 }
@@ -200,6 +207,17 @@ async function instalarCaptura() {
   });
 }
 async function hacerTransicion() {
+  /* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+     tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+  for (let ci = 0; ci < 4; ci++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
   await page.waitForTimeout(600);
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
@@ -207,6 +225,19 @@ async function hacerTransicion() {
   const hayBoton = await page.evaluate(() => !!document.querySelector('[data-action="next-season"]'));
   if (!hayBoton) return false;
   await instalarCaptura();
+  /* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+     mesa sin decidir, next-season solo abre la pantalla del futuro — se
+     firma la renovación por la vía API, misma decisión que el usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
   await Promise.all([
     page.waitForLoadState('domcontentloaded'),
     page.locator('[data-action="next-season"]').first().click(),

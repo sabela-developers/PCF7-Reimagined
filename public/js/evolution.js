@@ -1484,17 +1484,42 @@ PCF.evolution.pack = (() => {
       const quedan = [];
       const usados = new Set(squad.map(p => p.shirt).filter(n => typeof n === 'number'));
       let dorsal = 26; // numeración alta, como los debutantes reales
+      const subePro = (y, precoz) => {
+        while (usados.has(dorsal)) dorsal++;
+        const pro = toProShape(y, dorsal);
+        usados.add(dorsal);
+        squad.push(pro);
+        debuts.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0, clubKey: key, clubName: c.club_name || '', early: precoz || undefined });
+      };
       youth.forEach(y => {
-        if (y.debut_year != null && year != null && y.debut_year <= year) {
-          while (usados.has(dorsal)) dorsal++;
-          const pro = toProShape(y, dorsal);
-          usados.add(dorsal);
-          squad.push(pro);
-          debuts.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0, clubKey: key, clubName: c.club_name || '' });
-        } else {
-          quedan.push(y);
-        }
+        if (y.debut_year != null && year != null && y.debut_year <= year) subePro(y);
+        else quedan.push(y);
       });
+      /* Suelo de plantilla (salud del mundo): el mercado ya prohíbe al
+         vendedor bajar de 14, pero las retiradas en racha sobre una
+         plantilla vieja pueden cruzar el suelo sin remedio de mercado.
+         La textura honesta del club en crisis es adelantar a sus
+         canteranos — el chaval más maduro de la hornada salta su
+         debut_year cuando no queda otra. Solo clubes IA: la plantilla
+         del usuario es su responsabilidad viva, no del compuesto. */
+      if (squad.length < 14) {
+        quedan.sort((a, b) => (a.debut_year || 99) - (b.debut_year || 99)
+          || (b.age_in_season || 0) - (a.age_in_season || 0));
+        while (squad.length < 14 && quedan.length) subePro(quedan.shift(), true);
+        /* y si la cantera también está vacía, el fondo real del mundo:
+           el club saca juveniles de su hornada sintética del año antes
+           de tiempo — la misma gramática de regen, anticipada */
+        let intentos = 0;
+        while (squad.length < 14 && intentos++ < 8 && ctx && ctx.pool) {
+          const mediaRef = squad.length
+            ? squad.reduce((a, p) => a + Math.round((p.pcf || {}).media || 60), 0) / squad.length
+            : 60;
+          const hornada = regenYouth(key, year, mediaRef, 0, ctx.pool, ctx.taken)
+            .sort((a, b) => (b.age_in_season || 0) - (a.age_in_season || 0));
+          if (!hornada.length) break;
+          hornada.forEach(y => { if (squad.length < 14) subePro(y, true); });
+        }
+      }
       return { ...c, squad, youth: repone(quedan) };
     });
     /* Devoluciones de cedidos (slice 13) — el orden cerrado del paso:

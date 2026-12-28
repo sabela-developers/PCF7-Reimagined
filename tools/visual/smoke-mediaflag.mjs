@@ -12,10 +12,10 @@
       (.db-stadium--foto cargada de verdad); la del Deportivo —club sin
       asset en el índice— conserva el arte SVG procedural (hueco, no
       fallo de carga).
-   3. Manager: el modal Estadio del Málaga sustituye el arte por la foto
+   3. Manager: la pantalla Estadio del Málaga sustituye el arte por la foto
       real (.stadium-hero__foto) vía mountStadiumPhoto.
    4. Flag apagado (localStorage '0' + recarga): activo() false,
-      resolver() null y el modal Estadio conserva el arte SVG — la
+      resolver() null y la pantalla Estadio conserva el arte SVG — la
       regla dura «nada cambia» sigue en pie.
    Capturas en artifacts/visual/mediaflag-*.png */
 import { mkdir } from 'node:fs/promises';
@@ -95,16 +95,16 @@ await page.screenshot({ path: `${outDir}/mediaflag-2-db-depor.png` });
 const boot = await bootPartida(page, { url, sink: { errors } });
 check(!!boot.booted, 'la partida del fixture no arrancó: ' + JSON.stringify(boot));
 await page.locator('[data-open="estadio"]').first().click();
-await page.waitForSelector('#modal-body .stadium-hero', { timeout: 10000 });
+await page.waitForSelector('#scr-body .stadium-hero', { timeout: 10000 });
 await page.waitForTimeout(1500);
 const fotoMgr = await page.evaluate(() => {
-  const img = document.querySelector('#modal-body .stadium-hero__foto');
+  const img = document.querySelector('#scr-body .stadium-hero__foto');
   return img ? { src: img.getAttribute('src'), cargada: img.complete && img.naturalWidth > 0 } : null;
 });
-check(fotoMgr !== null, 'el modal Estadio no sustituyó el arte por la foto real');
+check(fotoMgr !== null, 'la pantalla Estadio no sustituyó el arte por la foto real');
 if (fotoMgr) {
-  check(fotoMgr.cargada === true, 'la foto del modal Estadio no cargó: ' + fotoMgr.src);
-  check(/la-rosaleda/.test(fotoMgr.src), 'la foto del modal no es La Rosaleda: ' + fotoMgr.src);
+  check(fotoMgr.cargada === true, 'la foto dla pantalla Estadio no cargó: ' + fotoMgr.src);
+  check(/la-rosaleda/.test(fotoMgr.src), 'la foto de la pantalla no es La Rosaleda: ' + fotoMgr.src);
   console.log('Manager Estadio: foto real', fotoMgr.cargada ? 'cargada' : 'SIN CARGAR', '-', fotoMgr.src);
 }
 await page.screenshot({ path: `${outDir}/mediaflag-3-manager-estadio.png` });
@@ -123,11 +123,11 @@ check(apagado.url === null, 'resolver() devolvió url con el flag apagado: ' + a
 const boot2 = await bootPartida(page, { url, sink: { errors } });
 check(!!boot2.booted, 'la partida no arrancó con el flag apagado');
 await page.locator('[data-open="estadio"]').first().click();
-await page.waitForSelector('#modal-body .stadium-hero', { timeout: 10000 });
+await page.waitForSelector('#scr-body .stadium-hero', { timeout: 10000 });
 await page.waitForTimeout(1500);
 const arteOff = await page.evaluate(() => ({
-  svg: document.querySelectorAll('#modal-body .stadium-hero__art').length,
-  img: document.querySelectorAll('#modal-body .stadium-hero__foto').length,
+  svg: document.querySelectorAll('#scr-body .stadium-hero__art').length,
+  img: document.querySelectorAll('#scr-body .stadium-hero__foto').length,
 }));
 check(arteOff.img === 0, 'con el flag apagado se montó una foto — regla dura rota');
 check(arteOff.svg === 1, 'con el flag apagado faltó incluso el arte SVG');

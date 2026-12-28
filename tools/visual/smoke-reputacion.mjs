@@ -391,7 +391,7 @@ await page.waitForTimeout(700);
 const uiMercado = await page.evaluate((casos) => {
   const html = document.body.innerHTML;
   const items = [...document.querySelectorAll('.item')];
-  const itemRej = items.find(it => it.querySelector('[data-action="sign"][data-arg="' + casos.rejId + '"]'));
+  const itemRej = items.find(it => it.getAttribute('data-tr') === casos.rejId);
   return {
     hayNrqv: html.includes('no quiere venir'),
     itemRej: itemRej ? itemRej.textContent.replace(/\s+/g, ' ') : null,
@@ -403,10 +403,19 @@ check(uiMercado.itemRej && uiMercado.itemRej.includes('no quiere venir'),
 check(uiMercado.botonOff === true, 'el botón de la entrada rechazada queda deshabilitado — no hay re-intento infinito');
 
 await closeLayers();
-await page.locator('[data-open="club"]:visible').first().click();
+/* la pantalla Club no tiene fila propia en el desk (se llega desde el
+   «Ver el palmarés» del cierre de temporada): botón sintético, mismo
+   patrón que smoke-historia — el data-open es delegado al documento */
+await page.evaluate(() => {
+  const b = document.createElement('button');
+  b.setAttribute('data-open', 'club');
+  document.body.appendChild(b);
+  b.click();
+  b.remove();
+});
 await page.waitForTimeout(700);
 const uiClub = await page.evaluate(() => {
-  const m = document.querySelector('#modal');
+  const m = document.querySelector('#screen');
   const txt = m ? m.textContent.replace(/\s+/g, ' ') : '';
   const cards = m ? [...m.querySelectorAll('.card__k')].map(x => x.textContent.trim()) : [];
   return { visible: !!(m && !m.hidden), txt, cards };
@@ -418,7 +427,7 @@ check(uiClub.txt.includes('Primera temporada al mando'),
 check(uiClub.txt.includes('Aún no hay historial escrito'),
   'sin career todavía no hay historial que mostrar — la pantalla no inventa pasado');
 const repShown = await page.evaluate(() => {
-  const m = document.querySelector('#modal');
+  const m = document.querySelector('#screen');
   const v = m ? [...m.querySelectorAll('.card')].find(c => (c.querySelector('.card__k') || {}).textContent === 'Prestigio deportivo') : null;
   return {
     shown: v ? (v.querySelector('.card__v') || {}).textContent : null,

@@ -373,16 +373,16 @@ await page.evaluate(() => {
   if (!s.stadium.works.length) L.buyUpgrade('aforo1k');
 });
 await page.click('[data-open="estadio"]');
-await page.waitForSelector('#modal-body .stadium-hero', { timeout: 10000 });
+await page.waitForSelector('#scr-body .stadium-hero', { timeout: 10000 });
 await page.waitForTimeout(400);
 const ui = await page.evaluate(() => ({
-  aforo: [...document.querySelectorAll('#modal-body .card__k')].some(x => /Aforo actual/.test(x.textContent)),
-  cesped: [...document.querySelectorAll('#modal-body .card__k')].some(x => /Estado del césped/.test(x.textContent)),
-  enCurso: [...document.querySelectorAll('#modal-body .field__label')].some(x => /Obras en curso/.test(x.textContent)),
-  botones: [...document.querySelectorAll('#modal-body [data-action="build"]')].length,
-  plazos: [...document.querySelectorAll('#modal-body [data-action="build-terms"]')].length,
-  hechos: [...document.querySelectorAll('#modal-body .status')].length,
-  textos: document.querySelector('#modal-body').innerText,
+  aforo: [...document.querySelectorAll('#scr-body .card__k')].some(x => /Aforo actual/.test(x.textContent)),
+  cesped: [...document.querySelectorAll('#scr-body .card__k')].some(x => /Estado del césped/.test(x.textContent)),
+  enCurso: [...document.querySelectorAll('#scr-body .field__label')].some(x => /Obras en curso/.test(x.textContent)),
+  botones: [...document.querySelectorAll('#scr-body [data-action="build"]')].length,
+  plazos: [...document.querySelectorAll('#scr-body [data-action="build-terms"]')].length,
+  hechos: [...document.querySelectorAll('#scr-body .status')].length,
+  textos: document.querySelector('#scr-body').innerText,
 }));
 console.log('  ui:', JSON.stringify({ ...ui, textos: ui.textos.length }));
 check(ui.aforo === true, 'la tarjeta «Aforo actual» no está en la pantalla');
@@ -394,13 +394,13 @@ check(/semanas/.test(ui.textos), 'la pantalla no muestra los plazos en semanas')
 
 /* clic real en una obra asequible por la vía UI */
 const buildId = await page.evaluate(() => {
-  const b = [...document.querySelectorAll('#modal-body [data-action="build"]')]
+  const b = [...document.querySelectorAll('#scr-body [data-action="build"]')]
     .find(x => !x.disabled);
   return b ? b.dataset.arg : null;
 });
 if (buildId) {
   const antes = await page.evaluate(() => PCF.league.stadium().works.length);
-  await page.click(`#modal-body [data-action="build"][data-arg="${buildId}"]`);
+  await page.click(`#scr-body [data-action="build"][data-arg="${buildId}"]`);
   await page.waitForTimeout(500);
   const despues = await page.evaluate(() => PCF.league.stadium().works.length);
   check(despues === antes + 1, `el botón Construir no adjudicó la obra (${antes} → ${despues})`);

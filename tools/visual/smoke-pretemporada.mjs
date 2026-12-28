@@ -71,7 +71,14 @@ console.log('\n=== 2. TRANSICIÓN → T+1 ===');
 const sim = await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
   return { over: L.over, ev: L.state.ev };
 });
 check(sim.over, 'sim: la temporada 1 terminó');

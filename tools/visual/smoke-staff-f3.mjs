@@ -113,7 +113,7 @@ const arranque = await page.evaluate(() => {
 });
 check(arranque.n === 9, `arranque con los 9 empleados base: ${arranque.n}`);
 check(arranque.hornada.length === 0, `sin roles de la hornada al arrancar: ${arranque.hornada.join(',')}`);
-check(arranque.open.join(',') === 'analista,asistente,coord_inferiores,entrenador_entradas,entrenador_juvenil,entrenador_pase,entrenador_regate,entrenador_remate,entrenador_tiro,fisioterapeuta,oj_internacional,oj_juvenil,oj_nacional,porteros,psicologo,rehabilitador',
+check(arranque.open.join(',') === 'analista,asistente,comunicacion,coord_inferiores,entrenador_entradas,entrenador_juvenil,entrenador_pase,entrenador_regate,entrenador_remate,entrenador_tiro,fisioterapeuta,oj_internacional,oj_juvenil,oj_nacional,porteros,psicologo,rehabilitador',
   `roles open en staffdef: ${arranque.open.join(',')}`);
 check(!arranque.dirCantera, 'dir_cantera retirado del catálogo por duplicar al rol cantera');
 
@@ -135,10 +135,10 @@ const pantalla = await page.evaluate(() => {
 });
 /* la hornada completa de puestos abiertos (F3/F3.2/F3.3 + la tanda F5.x:
    entrenadores de línea, asistente, psicólogo) — 16 sin cubrir en total */
-const ROLES_ABIERTOS = ['analista', 'asistente', 'coord_inferiores', 'entrenador_entradas', 'entrenador_juvenil', 'entrenador_pase', 'entrenador_regate', 'entrenador_remate', 'entrenador_tiro', 'fisioterapeuta', 'oj_internacional', 'oj_juvenil', 'oj_nacional', 'porteros', 'psicologo', 'rehabilitador'];
-check(pantalla.tarjetas === 25, `25 tarjetas (9 base + 16 sin cubrir): ${pantalla.tarjetas}`);
-check(pantalla.vacantes === 16 && pantalla.sinCrear === 16, `16 puestos sin cubrir: ${pantalla.vacantes}/${pantalla.sinCrear}`);
-check(pantalla.contratar === 16, `cada vacante ofrece su botón CONTRATAR: ${pantalla.contratar}`);
+const ROLES_ABIERTOS = ['analista', 'asistente', 'comunicacion', 'coord_inferiores', 'entrenador_entradas', 'entrenador_juvenil', 'entrenador_pase', 'entrenador_regate', 'entrenador_remate', 'entrenador_tiro', 'fisioterapeuta', 'oj_internacional', 'oj_juvenil', 'oj_nacional', 'porteros', 'psicologo', 'rehabilitador'];
+check(pantalla.tarjetas === 26, `26 tarjetas (9 base + 17 sin cubrir): ${pantalla.tarjetas}`);
+check(pantalla.vacantes === 17 && pantalla.sinCrear === 17, `17 puestos sin cubrir: ${pantalla.vacantes}/${pantalla.sinCrear}`);
+check(pantalla.contratar === 17, `cada vacante ofrece su botón CONTRATAR: ${pantalla.contratar}`);
 check(JSON.stringify(pantalla.rolesVacantes) === JSON.stringify(ROLES_ABIERTOS),
   `las vacantes son las de la hornada completa: ${pantalla.rolesVacantes.join(',')}`);
 await page.screenshot({ path: outDir + '/staff-f3-bolsa.png' });
@@ -172,7 +172,7 @@ const contratado = await page.evaluate(() => {
 check(contratado.vivo, 'porteros contratado presente en staff2');
 check(Math.abs(firma.money - contratado.money - firma.coste) < 0.01,
   `crear el puesto cuesta la firma exacta: ${firma.money} -> ${contratado.money} (firma ${firma.coste})`);
-check(contratado.sinCrear === 15, `el puesto deja de estar sin cubrir (quedan 15): ${contratado.sinCrear}`);
+check(contratado.sinCrear === 16, `el puesto deja de estar sin cubrir (quedan 16): ${contratado.sinCrear}`);
 check(contratado.ledger.some(k => k === 'Fichaje de empleado: {role}'), `asiento de fichaje en ledger: ${contratado.ledger.join(' | ')}`);
 check(contratado.noticia, 'noticia del nuevo empleado en el diario');
 console.log(`contratado entrenador de porteros: ${contratado.nombre} (firma ${firma.coste}M)`);
@@ -429,7 +429,7 @@ const apagado = await page.evaluate(() => {
 });
 check(!apagado.vivo, 'porteros despedido');
 check(apagado.fxPor === 0, `el fx de porteros muere con el empleado: ${apagado.fxPor}`);
-check(apagado.sinCrear === 13, `el puesto vuelve a sin cubrir: ${apagado.sinCrear}`);
+check(apagado.sinCrear === 14, `el puesto vuelve a sin cubrir: ${apagado.sinCrear}`);
 check(apagado.vacantePor, 'la tarjeta de porteros vuelve a vacante en la rejilla');
 /* la bolsa se reabre por la vía real: CONTRATAR del vacante y los tres
    candidatos vivos en el submodal */

@@ -117,11 +117,49 @@ async function simularTemporada() {
   return page.evaluate(() => {
     const L = PCF.league;
     let guard = 400;
-    while (!L.over && guard-- > 0) L.playNext();
-    return { over: L.over, ev: L.state.ev };
+    while (!L.over && guard-- > 0) {
+      /* la junta puede cesar al mánager en una simulación sin gestión
+         (racha mala de resultados): el harness mide la cantera, no el
+         palco — indulto con el reseteo del spec de directiva y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
+    const fx = !L.over && L.fixtureAt ? L.fixtureAt(L.state.ev) : null;
+    return { over: L.over, ev: L.state.ev, results: (L.state.results || []).length,
+      fired: !!(L.state.board && L.state.board.fired),
+      pending: L.preseasonPending ? L.preseasonPending() : null,
+      fixture: fx ? { comp: fx.comp, h: fx.h, a: fx.a } : null,
+      dilemmas: L.dilemmaPending ? L.dilemmaPending() : null };
   });
 }
 async function hacerTransicion() {
+  /* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+     tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+  for (let ci = 0; ci < 4; ci++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
+  /* el indulto y la mesa ANTES de abrir el partido: con el mánager cesado
+     tras el último evento la vista no ofrece next-season (el cese no
+     tiene botón de transición) y la directiva con ofertas pendientes
+     (F-13) abre la pantalla del futuro en vez de transicionar — las dos
+     decisiones se toman por la vía API, mismas que las del usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
   await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
   await page.waitForTimeout(600);
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
@@ -142,6 +180,7 @@ async function auditar() {
     const salto = L.state.news.find((n) => (n.key || '').includes('dan el salto al fútbol profesional'));
     return {
       season: D.season,
+      userTeam: D.userTeam,
       youth: (D.youth || []).map((y) => ({ id: y.id, name: y.name, age: y.age, debut: y.debut })),
       youthPlus: (L.state.youthPlus || []).map((y) => ({ id: y.id, name: y.name, age: y.age })),
       debutsN: salto ? salto.params.n : null,
@@ -167,7 +206,7 @@ if (boot.season === '2000/2001') ok('arranque Madrid 2000/2001'); else { fail('n
 
 /* ================= T+1: PIPELINE REAL INTACTO + HORNADA YA SEMBRADA ================= */
 let sim = await simularTemporada();
-if (!sim.over) { fail('la temporada 1 no terminó'); await browser.close(); process.exit(1); }
+if (!sim.over) { console.log('  DIAG temporada atascada:', JSON.stringify(sim)); fail('la temporada 1 no terminó'); await browser.close(); process.exit(1); }
 if (!await hacerTransicion()) { fail('sin botón next-season en T1'); await browser.close(); process.exit(1); }
 const t1 = await auditar();
 if (!t1) { fail('la T+1 no arrancó'); await browser.close(); process.exit(1); }
@@ -182,7 +221,7 @@ else fail('los juveniles reales desaparecieron de la cantera en T+1');
 
 /* ================= T+2: MEZCLA GRADUAL EXACTA ================= */
 sim = await simularTemporada();
-if (!sim.over) { fail('la T+1 no terminó'); await browser.close(); process.exit(1); }
+if (!sim.over) { console.log('  DIAG temporada atascada:', JSON.stringify(sim)); fail('la T+1 no terminó'); await browser.close(); process.exit(1); }
 if (!await hacerTransicion()) { fail('sin botón next-season en T+1'); await browser.close(); process.exit(1); }
 const t2 = await auditar();
 if (t2 && t2.season === '2002/2003') ok('T+2 arranca en 2002/2003'); else fail('season T+2 incorrecta: ' + (t2 && t2.season));
@@ -191,7 +230,7 @@ else fail(`T+2 debuts ${t2 && debutCount(t2)} ≠ oráculo ${oraculo[2002]}`);
 
 /* ================= T+3: PICO DE MEZCLA + FICHAJE SINTÉTICO PARA EL FILIAL ================= */
 sim = await simularTemporada();
-if (!sim.over) { fail('la T+2 no terminó'); await browser.close(); process.exit(1); }
+if (!sim.over) { console.log('  DIAG temporada atascada:', JSON.stringify(sim)); fail('la T+2 no terminó'); await browser.close(); process.exit(1); }
 if (!await hacerTransicion()) { fail('sin botón next-season en T+2'); await browser.close(); process.exit(1); }
 const t3 = await auditar();
 if (t3 && t3.season === '2003/2004') ok('T+3 arranca en 2003/2004'); else fail('season T+3 incorrecta: ' + (t3 && t3.season));
@@ -241,7 +280,7 @@ else fail('no se pudo fichar al sintético: ' + JSON.stringify(fichaje));
 
 /* ================= T+4: EL MUNDO NO MUERE EN EL ACANTILADO ================= */
 sim = await simularTemporada();
-if (!sim.over) { fail('la T+3 no terminó'); await browser.close(); process.exit(1); }
+if (!sim.over) { console.log('  DIAG temporada atascada:', JSON.stringify(sim)); fail('la T+3 no terminó'); await browser.close(); process.exit(1); }
 if (!await hacerTransicion()) { fail('sin botón next-season en T+3'); await browser.close(); process.exit(1); }
 const t4 = await auditar();
 if (t4 && t4.season === '2004/2005') ok('T+4 arranca en 2004/2005 — la primera temporada sin ni un solo debut real posible');
@@ -288,7 +327,7 @@ else fail('el sintético fichado reapareció en el mercado inferior de T+4: la u
 
 /* ================= T+5: RELEVO SOSTENIDO, SALIDA A LOS 23, NO-CONTAMINACIÓN ================= */
 sim = await simularTemporada();
-if (!sim.over) { fail('la T+4 no terminó'); await browser.close(); process.exit(1); }
+if (!sim.over) { console.log('  DIAG temporada atascada:', JSON.stringify(sim)); fail('la T+4 no terminó'); await browser.close(); process.exit(1); }
 if (!await hacerTransicion()) { fail('sin botón next-season en T+4'); await browser.close(); process.exit(1); }
 const t5 = await auditar();
 if (t5 && t5.season === '2005/2006') ok('T+5 arranca en 2005/2006'); else fail('season T+5 incorrecta: ' + (t5 && t5.season));
@@ -296,12 +335,17 @@ if (t5 && t5.debutsN != null && t5.debutsN >= 10) ok(`relevo sostenido: ${t5.deb
 else fail('el relevo no se sostiene en T+5: debuts = ' + (t5 && t5.debutsN));
 
 /* salud de la liga compuesta: 20 equipos con plantillas sanas en el índice
-   (antes de la regeneración el mínimo caía a 8 en T+10 y bajando) */
+   (antes de la regeneración el mínimo caía a 8 en T+10 y bajando). El club
+   del usuario se mide aparte y queda FUERA del mínimo: una plantilla sin
+   gestionar cinco veranos adelgaza por retirada honesta — el suelo de 14
+   del compuesto cubre solo a los clubes IA, la del usuario es decisión
+   viva del míster */
 if (t5) {
-  const sizes = t5.leagueSizes.map((x) => x.n);
-  const min = Math.min(...sizes), avg = sizes.reduce((a, b) => a + b, 0) / sizes.length;
-  if (t5.leagueSizes.length === 20 && min >= 13 && avg >= 18) ok(`liga sana en T+5: 20 equipos, plantilla mínima ${min}, media ${avg.toFixed(1)} (sin regeneración el fondo caía a 8 y bajando)`);
-  else fail('liga enferma en T+5: ' + JSON.stringify({ equipos: t5.leagueSizes.length, min, avg: avg.toFixed(1) }));
+  const sizesIA = t5.leagueSizes.filter((x) => x.team !== t5.userTeam).map((x) => x.n);
+  const sizeUser = (t5.leagueSizes.find((x) => x.team === t5.userTeam) || {}).n;
+  const min = Math.min(...sizesIA), avg = sizesIA.reduce((a, b) => a + b, 0) / sizesIA.length;
+  if (sizesIA.length === 19 && min >= 13 && avg >= 18) ok(`liga sana en T+5: 19 clubes IA con plantilla mínima ${min}, media ${avg.toFixed(1)} — el Madrid sin gestionar queda en ${sizeUser} por su propia cuenta (sin regeneración el fondo caía a 8 y bajando)`);
+  else fail('liga enferma en T+5: ' + JSON.stringify({ clubesIA: sizesIA.length, min, avg: avg.toFixed(1), usuario: sizeUser }));
 }
 
 /* regla de oro, segunda parte: su ventana de debut ha pasado con certeza

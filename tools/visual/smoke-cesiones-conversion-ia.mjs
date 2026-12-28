@@ -122,17 +122,71 @@ async function simularTemporada() {
   return page.evaluate(() => {
     const L = PCF.league;
     let guard = 500;
-    while (!L.over && guard-- > 0) L.playNext();
+    while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
     return { over: L.over, jornadas: L.state.results.length };
   });
 }
 async function hacerTransicion() {
+  /* una pantalla auto-abierta (pretemporada del arranque, cese…) tapa el
+     escritorio: capas cerradas antes de buscar el botón del cierre */
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
   await page.waitForTimeout(600);
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
   await page.waitForTimeout(800);
   const hayBoton = await page.evaluate(() => !!document.querySelector('[data-action="next-season"]'));
-  if (!hayBoton) return false;
+  if (!hayBoton) {
+    const diag = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      const L = PCF.league;
+      return {
+        over: L.over, fired: L.boardFired && L.boardFired(),
+        pend: L.boardPending ? L.boardPending() : null,
+        scr: sc && !sc.hidden ? sc.innerText.slice(0, 90) : '',
+        mod: md && !md.hidden ? md.innerText.slice(0, 90) : '',
+      };
+    });
+    console.log('  DIAG transición sin botón:', JSON.stringify(diag));
+    return false;
+  }
+  /* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+     mesa sin decidir, next-season solo abre la pantalla del futuro — se
+     firma la renovación por la vía API, misma decisión que el usuario */
+  await page.evaluate(async () => {
+    const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    if (L.boardPending && L.boardPending()) {
+      const of = await L.boardOffersLoad();
+      const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+      if (renov) L.boardSign(renov.id);
+    }
+  });
   await Promise.all([
     page.waitForLoadState('domcontentloaded'),
     page.locator('[data-action="next-season"]').first().click(),
@@ -402,10 +456,25 @@ if (convSujeto && sortMoves(conversions2).slice(0, 2).some(m => (m.qid || m.name
 }
 
 /* superficie real del diario: no basta el estado — la línea tiene que
-   pintarse para el usuario con su count y su protagonista */
+   pintarse para el usuario con su count y su protagonista. «noticias» es
+   pantalla (F-27a): capas cerradas antes y lectura de la capa activa */
+for (let i = 0; i < 4; i++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.locator('[data-open="noticias"]:visible').first().click().catch(() => {});
 await page.waitForTimeout(700);
-const superficie = await page.evaluate(() => document.body.innerText || '');
+const superficie = await page.evaluate(() => {
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) return md.innerText || '';
+  const sc = document.querySelector('#screen');
+  return (sc && !sc.hidden) ? (sc.innerText || '') : '';
+});
 check(superficie.includes(String(conversions2.length) + ' cedidos se quedan en propiedad'), 'la agregada de conversiones está pintada en la superficie del diario');
 if (lcv && lcv.top && lcv.top.length) {
   const protagonista = String(lcv.top[0].name || '').toLowerCase();

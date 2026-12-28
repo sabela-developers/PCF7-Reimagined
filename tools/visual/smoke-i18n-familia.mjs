@@ -67,7 +67,11 @@ await page.waitForTimeout(1200);
 await page.evaluate(() => {
   const L = PCF.league;
   let iter = 0;
-  while (L.state.results.length < 4 && iter < 60 && !L.over) { L.playNext(); iter++; }
+  while (L.state.results.length < 4 && iter < 60 && !L.over) {
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); iter++;
+  }
 });
 
 /* siembra controlada de estados visibles (patrón smoke-lesionados):
@@ -206,9 +210,15 @@ for (const lang of ['it', 'fr', 'de']) {
     console.log(`  ${pant}: fallback=${delta.length} scrollPantalla=${m.pantalla} scrollLateral=${m.lateral ?? '-'}`);
     check(m.pantalla <= 0, `${lang}/${pant}: la pantalla scrollea como página (${m.pantalla}px)`);
     if (m.lateral != null) check(m.lateral <= 0, `${lang}/${pant}: el lateral rebose ${m.lateral}px (scroll único roto)`);
+    /* el contenido de la familia aliPro vive en un iframe: innerText del
+       shell no lo atraviesa, se suma el documento interior (F-27a) */
     textoVisible[pant] = await page.evaluate(() => {
       const sc = document.querySelector('#screen');
-      return sc ? sc.innerText : '';
+      let out = sc ? sc.innerText : '';
+      const host = sc && sc.querySelector('[data-alipro]');
+      const inner = host && (host.shadowRoot || host.contentDocument);
+      if (inner) out += '\n' + (inner.textContent || '');
+      return out;
     });
   }
 

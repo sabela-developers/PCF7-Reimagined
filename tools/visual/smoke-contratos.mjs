@@ -166,7 +166,14 @@ check(gestion.promocion && gestion.promocion.contractEnd >= 2001 && gestion.prom
 await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
 });
 ok('temporada T1 simulada completa');
 
@@ -231,8 +238,31 @@ if (!prep.congelado || !prep.migrado) done('faltan controles de congelado/migrac
 ok('cirugía lista: salida «' + prep.sale.name + '» (tirada ' + prep.sale.roll + '), renovación «' + prep.queda.name + '» (tirada ' + prep.queda.roll + '), congelado ' + prep.congelado.name + ', migrado ' + prep.migrado.name);
 
 /* ---- transición — la página recarga sola ---- */
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+await page.evaluate(async () => {
+  const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) L.boardSign(renov.id);
+  }
+});
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),
@@ -327,7 +357,14 @@ check(migLoad.contractEnd != null && migLoad.contractEnd > 2001,
 await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
 });
 ok('temporada T+1 simulada completa');
 const prep2 = await page.evaluate((prep) => {
@@ -345,8 +382,33 @@ const prep2 = await page.evaluate((prep) => {
   };
 }, prep);
 if (!prep2.congelado) done('el congelado no sobrevivió a T+1 (¿retirada inesperada? — revisar)');
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+const mesa2 = await page.evaluate(async () => {
+  const L = PCF.league;
+  let firmada = null;
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) { L.boardSign(renov.id); firmada = renov.id; }
+  }
+  return { pend: L.boardPending ? L.boardPending() : null, firmada,
+    hayBoton: !!document.querySelector('[data-action="next-season"]'),
+    pantalla: (document.querySelector('#screen:not([hidden]) #scr-title') || {}).textContent || null };
+});
+console.log('  DIAG transición 2:', JSON.stringify(mesa2));
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),

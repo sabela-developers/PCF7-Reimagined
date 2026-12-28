@@ -158,7 +158,12 @@ check(boot.season === '2000/2001', `temporada inesperada: ${boot.season}`);
 const acel = await page.evaluate(() => {
   const L = PCF.league;
   let n = 0;
-  while (!L.over && n < 200) { L.playNext(); n++; }
+  while (!L.over && n < 200) {
+    /* indulto del palco: un cese a mitad simulación congela playNext */
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); n++;
+  }
   return { partidos: n, over: L.over, posUser: L.positionOf(L.U) };
 });
 console.log('=== TEMPORADA ACELERADA ===');
@@ -264,7 +269,14 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, exp.tuTemporada), `${lang}/fin: no se ve la ficha «${exp.tuTemporada}»`);
   check(visibleIncludes(txt, exp.copas), `${lang}/fin: no se ve la sección «${exp.copas}»`);
   check(visibleIncludes(txt, exp.verClasif), `${lang}/fin: no se ve la acción «${exp.verClasif}»`);
-  check(visibleIncludes(txt, exp.nuevaTemporada), `${lang}/fin: no se ve la acción «${exp.nuevaTemporada}»`);
+  /* la acción de pasar de temporada es «Jugar la {season}» — se compara
+     con la misma interpolación que pinta el botón, no con un literal viejo */
+  const nueva = await page.evaluate(() => {
+    const btn = document.querySelector('#modal [data-action="next-season"]');
+    const D = PCF.DATA, label = (PCF.evolution ? PCF.evolution.pack.nextSeasonLabel(D.season) : D.season);
+    return { btn: btn ? btn.textContent.replace(/\s+/g, ' ').trim() : '', exp: PCF.i18n.t('Jugar la {season}', { season: label }) };
+  });
+  check(nueva.btn === nueva.exp, `${lang}/fin: la acción de nueva temporada dice «${nueva.btn}» ≠ «${nueva.exp}»`);
   check(visibleIncludes(txt, exp.pichichi), `${lang}/fin: no se ve «${exp.pichichi}»`);
   check(visibleIncludes(txt, exp.zamora), `${lang}/fin: no se ve «${exp.zamora}»`);
   for (const chipLabel of [exp.posicion, exp.puntos, exp.diferencia, exp.goles]) {
@@ -290,8 +302,13 @@ for (const lang of ['it', 'fr', 'de']) {
       return { k, estado: 'eliminadosSimple' };
     });
   });
+  /* solo las filas de copa: premios y XI ideal reusan .fin__coparow en su
+     propia sección — se excluye por la clase de bloque (F-27a: además el
+     scope es el modal, no el documento entero) */
   const coparows = await page.evaluate(() =>
-    [...document.querySelectorAll('.fin__coparow')].map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
+    [...document.querySelectorAll('#modal .fin__coparow')]
+      .filter((r) => !r.closest('.fin__sec--premios'))
+      .map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
   console.log('  copas:', JSON.stringify(copasInfo.map((c) => c.k + ':' + c.estado + (c.ronda ? '/' + c.ronda : ''))));
   check(coparows.length === copasInfo.length, `${lang}/fin: filas de copa pintadas (${coparows.length}) != copas del motor (${copasInfo.length})`);
   copasInfo.forEach((info, i) => {

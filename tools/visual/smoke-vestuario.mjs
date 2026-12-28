@@ -406,13 +406,14 @@ check(ficha.btn === 'Quitar el brazalete', `el capitán ofrece devolver el braza
 check(ficha.chips.some(c => /capitán/i.test(c)) && ficha.chips.some(c => /Liderazgo/.test(c)) && ficha.meters.some(m => /Confianza/.test(m)),
   `la ficha enseña rango, liderazgo y confianza (${JSON.stringify({ chips: ficha.chips.filter(c => /capitán|Liderazgo/i.test(c)) })})`);
 await page.keyboard.press('Escape');
+await page.locator('.scr__back').first().click().catch(() => {});
 await page.waitForTimeout(300);
 
 /* bandeja: la tarjeta del conflicto con sus 4 salidas */
 await page.locator('[data-open="bandeja"]').first().click();
-await page.waitForSelector('#modal-body .item--dil', { timeout: 8000 });
+await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const uiCard = await page.evaluate(() => {
-  const card = document.querySelector('#modal-body .item--dil');
+  const card = document.querySelector('#scr-body .item--dil');
   const opts = [...card.querySelectorAll('.dil__opt')].map(b => ({ adv: b.classList.contains('is-adv'), txt: b.textContent.trim().slice(0, 60) }));
   return { titulo: card.querySelector('.item__title').textContent.trim(), nOpts: opts.length, adv: opts.filter(o => o.adv).length, opts: opts.map(o => o.txt) };
 });
@@ -421,7 +422,7 @@ check(uiCard.nOpts === 4 && uiCard.adv === 1,
   `la tarjeta del conflicto trae sus 4 salidas con la recomendación marcada (${uiCard.nOpts}/${uiCard.adv})`);
 /* firmar 'sancionar' por la UI */
 const pickSanc = await page.evaluate(() => {
-  const btns = [...document.querySelectorAll('#modal-body .dil__opt')];
+  const btns = [...document.querySelectorAll('#scr-body .dil__opt')];
   const b = btns.find(x => x.dataset.arg && x.dataset.arg.endsWith(':sancionar'));
   if (b) b.click();
   return !!b;

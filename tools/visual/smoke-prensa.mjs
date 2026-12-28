@@ -301,9 +301,9 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 await page.locator('[data-open="bandeja"]').first().click();
-await page.waitForSelector('#modal-body .item--dil', { timeout: 8000 });
+await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const card = await page.evaluate(() => {
-  const c = document.querySelector('#modal-body .item--dil');
+  const c = document.querySelector('#scr-body .item--dil');
   const opts = [...c.querySelectorAll('.dil__opt')].map(b => b.textContent.trim().slice(0, 50));
   return {
     titulo: c.querySelector('.item__title').textContent.trim(),
@@ -326,9 +326,9 @@ await page.evaluate(() => {
   s.staff2.comunicacion = emp;
 });
 await page.locator('[data-open="bandeja"]').first().click();
-await page.waitForSelector('#modal-body .item--dil', { timeout: 8000 });
+await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const card2 = await page.evaluate(() =>
-  [...document.querySelectorAll('#modal-body .item--dil .dil__opt')].length);
+  [...document.querySelectorAll('#scr-body .item--dil .dil__opt')].length);
 check(card2 === 4, `con gabinete aparece 'delegar' (${card2} opciones)`);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);

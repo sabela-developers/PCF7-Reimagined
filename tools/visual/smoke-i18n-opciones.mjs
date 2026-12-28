@@ -138,7 +138,8 @@ async function abrirModal(nombre) {
     await page.waitForTimeout(750);
     const ok = await page.evaluate(() => {
       const md = document.querySelector('#modal');
-      return md && !md.hidden;
+      const sc = document.querySelector('#screen');
+      return (md && !md.hidden) || (sc && !sc.hidden);
     });
     if (ok) return;
   }
@@ -150,7 +151,7 @@ async function abrirModal(nombre) {
    partida del harness. */
 async function cancelarModal() {
   await page.locator('#modal [data-action="close"]').first().click({ timeout: 5000 });
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(1200);
   const cerrado = await page.evaluate(() => {
     const md = document.querySelector('#modal');
     return !md || md.hidden;
@@ -163,10 +164,26 @@ async function cancelarModal() {
 
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
-const textoModal = () => page.evaluate(() => document.querySelector('#modal')?.innerText || '');
+/* la superficie viva puede ser el modal o la pantalla (F-27a): se lee la
+   capa superior — el modal manda cuando está abierto, si no la pantalla */
+const textoModal = () => page.evaluate(() => {
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) return md.innerText || '';
+  const sc = document.querySelector('#screen');
+  return (sc && !sc.hidden) ? (sc.innerText || '') : '';
+});
 const medirXModal = () => page.evaluate(() => {
-  const el = document.querySelector('#modal-body');
-  return el ? el.scrollWidth - el.clientWidth : -999;
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) {
+    const el = document.querySelector('#modal-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  const sc = document.querySelector('#screen');
+  if (sc && !sc.hidden) {
+    const el = document.querySelector('#scr-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  return -999;
 });
 
 /* 1) Resolución directa del inventario completo en los siete idiomas. */
@@ -266,6 +283,11 @@ async function revisarStaff(lang) {
     try {
       await page.locator('.staff-card[data-staff="secretario"]:visible').first().click({ timeout: 6000 });
     } catch (e) { await page.waitForTimeout(700); continue; }
+    await page.waitForTimeout(500);
+    /* la tarjeta abre primero el popover del feed: la ficha sale por su
+       botón de pie (camino real del usuario) */
+    const fichaBtn = page.locator('#feedpop [data-feedficha]:visible');
+    if (await fichaBtn.count()) await fichaBtn.first().click();
     await page.waitForTimeout(750);
     abierto = await page.evaluate(() => {
       const md = document.querySelector('#modal');
@@ -307,7 +329,7 @@ async function revisarDiario(lang) {
     const item = PCF.league.state.news.find((n) => typeof n.key === 'string' && n.key.startsWith('La directiva'));
     if (!item) return { item: false };
     const esperado = PCF.i18n.t(item.key, item.params);
-    const visibles = [...document.querySelectorAll('#modal-body .news__item p')].map((p) => p.textContent.trim());
+    const visibles = [...document.querySelectorAll('#scr-body .news__item p')].map((p) => p.textContent.trim());
     return { item: true, esperado, visible: visibles.some((v) => v === esperado.trim()), unidad: PCF.i18n.t('pesetas') };
   });
   console.log(`  ${lang}/diario: fallback=${miss.length} overflowX=${ox}`);

@@ -120,7 +120,14 @@ const rawNames = await page.evaluate(() => {
 await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
 });
 /* cierre forzado a campeón (patrón del harness de ascensos): el azar de la
    simulación no decide qué ramas del palmarés se cubren — el usuario gana
@@ -153,12 +160,36 @@ else fail('el forzado de campeón no mordió: champion=' + fin.champion + ' copa
 await page.evaluate(() => PCF.i18n.setLang('de'));
 
 /* transición */
+/* una pantalla auto-abierta (pretemporada del arranque, cese, futuro…)
+   tapa el escritorio y el data-open no se alcanza: capas cerradas antes */
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
 await page.waitForTimeout(700);
 if (!await page.locator('[data-action="next-season"]').count()) {
   await page.locator('[data-open="partido"], [data-nav="partido"]').first().click().catch(() => {});
   await page.waitForTimeout(800);
 }
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+await page.evaluate(async () => {
+  const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) L.boardSign(renov.id);
+  }
+});
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),
@@ -221,22 +252,30 @@ if (t2.career.seasons === 1) ok('seasons=1 tras la primera transición'); else f
 
 /* palmarés coherente con lo ganado de verdad y con nombres CRUDOS */
 const pal = t2.career.palmares || [];
+/* F-15 regla 4: los premios del año del club cruzan al palmarés como
+   entradas comp:'award' agregadas por tipo — se esperan además de los
+   títulos; sus nombres son claves de interfaz (español crudo + tData),
+   no nombres del pack, y quedan fuera del control de crudeza */
+const palTitulos = pal.filter(w => w.comp !== 'award');
+const palPremios = pal.filter(w => w.comp === 'award');
 const esperados = (fin.champion ? 1 : 0) + fin.cupsWon.length;
-if (pal.length === esperados) ok('palmarés coherente: ' + pal.length + ' títulos (' + pal.map(w => w.name).join(', ') + ')');
-else fail('palmarés incoherente: ' + pal.length + ' vs esperados ' + esperados);
+if (palTitulos.length === esperados) ok('palmarés coherente: ' + palTitulos.length + ' títulos (' + palTitulos.map(w => w.name).join(', ') + ')' + (palPremios.length ? ' + ' + palPremios.length + ' galardones del año' : ''));
+else fail('palmarés incoherente: ' + palTitulos.length + ' títulos vs esperados ' + esperados + ' (total con premios ' + pal.length + ')');
 const rawEsperados = [];
 if (fin.champion) rawEsperados.push(rawNames.leagueName || 'Liga');
 fin.cupsWon.forEach(k => rawEsperados.push(rawNames[k]));
-const crudoMal = pal.filter(w => !rawEsperados.includes(w.name));
-if (!crudoMal.length && pal.length) ok('los nombres del palmarés son los CRUDOS del pack (captura en alemán superada)');
-else if (!pal.length) ok('sin títulos en la T1 — la crudeza no se puede medir (honesto)');
+const crudoMal = palTitulos.filter(w => !rawEsperados.includes(w.name));
+if (!crudoMal.length && palTitulos.length) ok('los nombres del palmarés son los CRUDOS del pack (captura en alemán superada)');
+else if (!palTitulos.length) ok('sin títulos en la T1 — la crudeza no se puede medir (honesto)');
 else fail('nombres no crudos en el palmarés: ' + crudoMal.map(w => w.name).join(',') + ' — esperados [' + rawEsperados.join(',') + ']');
 
 /* --- save/load positivo: progreso y carrera intactos tras recarga --- */
 await page.evaluate(() => {
   const L = PCF.league;
-  let n = 3;
-  while (n-- > 0 && !L.over) L.playNext();
+  /* los primeros playNext de la temporada son amistosos de pretemporada
+     (no tocan S.ev): jugar hasta tres eventos de calendario reales */
+  let guard = 20;
+  while (!L.over && L.state.ev < 3 && guard-- > 0) L.playNext();
   L.save();
 });
 const preSave = await page.evaluate(() => ({ ev: PCF.league.state.ev, key: PCF.DATA.saveKey }));
@@ -300,13 +339,31 @@ if (enDesk) ok('reentrada al escritorio tras la recarga'); else fail('no se reen
 const fin2 = await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
   return { over: L.over, money: L.state.money };
 });
 if (fin2.over) ok('segunda temporada tambien completa');
 /* el idioma vive en runtime y no cruza recargas: se repone el alemán
    aquí, antes de pintar — la captura en alemán ya se midió en la T1 */
 await page.evaluate(() => PCF.i18n.setLang('de'));
+/* el cierre puede quedar ya pintado tras la simulación o tapado por otra
+   pantalla auto-abierta: capas cerradas primero y luego la vía real */
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
 await page.locator('[data-open="partido"]').first().click().catch(() => {});
 await page.waitForTimeout(900);
 if (!await page.locator('.fin').count()) {

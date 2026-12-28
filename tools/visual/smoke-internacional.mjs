@@ -342,9 +342,9 @@ const ui = await page.evaluate(() => ({
 console.log('  ui:', JSON.stringify(ui));
 check(ui.chips >= 3, `UI: chips INT en Plantilla (${ui.chips})`);
 check(ui.estados >= 3, `UI: estado «Con la selección» en Plantilla (${ui.estados})`);
-/* Vuelta al desk: Plantilla es modal — se cierra por su botón. */
-await page.click('#modal-close');
-await page.waitForSelector('#modal', { state: 'hidden', timeout: 8000 }).catch(() => {});
+/* Vuelta al desk: Plantilla es pantalla — se cierra por su botón Volver. */
+await page.click('.scr__back');
+await page.waitForSelector('#screen', { state: 'hidden', timeout: 8000 }).catch(() => {});
 await page.waitForTimeout(400);
 
 /* ---------- 9. PERSISTENCIA ---------- */

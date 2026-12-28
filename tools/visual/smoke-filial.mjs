@@ -102,11 +102,9 @@ if (await row.count()) {
     check(tras.quedanEnFilial === boot.youth.length - 1, 'el juvenil no desapareció de la lista del filial');
     check(tras.noticia, 'no se generó noticia de cantera');
 
-    /* --- plantilla con el juvenil --- */
+    /* --- plantilla con el juvenil: cerrar el modal FILIAL, la pantalla sigue abierta --- */
     await page.locator('[data-action="close"], #modal-close').first().click().catch(() => {});
     await page.waitForTimeout(600);
-    await page.locator('[data-open="plantilla"]').first().click();
-    await page.waitForTimeout(900);
     await page.screenshot({ path: `${outDir}/filial-plantilla.png` });
 
     /* --- forzarlo al once y jugar un partido --- */
@@ -122,7 +120,7 @@ if (await row.count()) {
       return { slot: idx, jugador: j.name };
     });
     check(xi, 'no se pudo meter al juvenil en el once');
-    await page.locator('[data-action="close"], #modal-close').first().click().catch(() => {});
+    await page.locator('.scr__back').first().click().catch(() => {});
     await page.waitForTimeout(500);
     await page.locator('#btn-play').first().click();
     await page.waitForTimeout(1500);

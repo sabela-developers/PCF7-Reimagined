@@ -97,7 +97,7 @@ if (step === 'desk') {
     await pl.click({ timeout: 5000 }).catch(() => errors.push('no se pudo abrir plantilla'));
     await page.waitForTimeout(1000);
     const squadTxt = await page.evaluate(() => {
-      const el = document.getElementById('modal-body');
+      const el = document.getElementById('scr-body');
       return el ? el.textContent.replace(/\s+/g, ' ').slice(0, 400) : '';
     });
     console.log('=== PLANTILLA (texto) ===');

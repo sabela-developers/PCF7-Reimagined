@@ -1,8 +1,73 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 32, F-24 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 34, F-27a POR APROBAR).
 
 ## Estado
+
+**F-27a POR APROBAR** — pantallas de gestión del desk como pantallas
+independientes (respuesta 13): calendario, plantilla, rival, caja,
+decisiones, bandeja, estadio, noticias y club pasan de modal a
+`SCREEN_VIEWS` con cabecera y «Volver»; el modal queda para los
+sub-flujos interiores. Spec nueva: `specs/estilo-pantallas.md` (tabla
+de destinos F-27a/F-27b).
+
+- **app.js**: `SCREEN_VIEWS` ampliado con las nueve secciones;
+  `view-week` (clasificación→resultados) cierra la capa de pantalla;
+  `mountFicharMap` reenganchado tras `refresh()`/`showScreen()`.
+- **evolution.js**: suelo de plantilla 14 para clubes IA — las
+  retiradas en racha cruzaban el suelo (plantillas de 10 medidas en
+  cantera-regen T+5); el club en crisis adelanta debuts de su hornada
+  real y, si no queda, de la sintética del año. El usuario queda
+  excluido por diseño (su plantilla es su responsabilidad viva).
+- **Regresión del motor reparada en masa** (~100 archivos de harness):
+  las cuatro roturas sistémicas del ciclo y su arreglo estándar —
+  (a) `next-season` abre `futuro` cuando la directiva tiene ofertas
+  pendientes → firma de la mesa antes del clic; (b) pantallas
+  autoabiertas (cese/pretemporada/premios) tapando el desk → cierre
+  de capas antes de `[data-open="partido"]`; (c) cese del mánager en
+  simulación sin gestión → indulto `b.fired` dentro de cada bucle
+  `playNext`/`avanzarJornada`; (d) lecturas de DOM migradas a la
+  realidad nueva (shadow DOM `[data-alipro]`, `#screen` vs
+  `#modal-body`, `data-train` ids internos → resolver por nombre,
+  `data-open="negociar"` en mercado F-07, `.fin__coparow` acotado a
+  filas de copa, `Gioca la {season}`).
+- **Gramáticas replicadas honestas** (nunca relajar la aserción):
+  taquilla con contrafactual `gateDemand=1` a igual `pressFans`
+  (economia-segunda); conservación `mp = antes + ups·w − 3·subidas`
+  con el bump de `prm.CA` de la subida de media descontado
+  (entrenamiento — `med+1` ejercitado con palanca mp=2.9); moral de
+  partido con `streakLift` del capitán (V rompiendo skid≥2, entero en
+  toda la plantilla) + ruido uniforme de vestuario como MODA del
+  residuo ∈ {−1,0,+2,+3} y excepción nominada en crónica Vestuario
+  (calificacion y staff-tree X2); debutante que sale cedido el mismo
+  verano (loanPass solo protege convertidos — Iniesta medido al
+  Numancia).
+- **staff-tree**: blindaje de staff en origen (`retireAt=99`,
+  contrato 9a) para las secciones que no miden salidas; laboratorios
+  con resiliencia de plantilla (promoción juvenil si el verano dejó
+  <4 DEL, sujetos sin `positionTraining` viva — la conversión cambia
+  `p.pos` a mitad de jornada medida); Y2/P1 con once reconstruido por
+  `autoPick` cuando el XI post-verano queda fantasma.
+- **Verificado**: `smoke-staff-tree` OK end-to-end; verdes todos los
+  tocados: entrenamiento, entretemporada-multiple (28/0),
+  economia-segunda (25/0), cantera-regen (24/0), carrera (30/0),
+  calificacion, mercado (51/0), economia-comercial (24/0),
+  cesiones-segunda (61/0), cesiones/usuario/entrantes/compra,
+  contratos, i18n-{zonas,fin,familia,staff,opciones,economia},
+  staff-{f3,f35,tree}, renovaciones (64/0), alineacion-ds, reputacion
+  (51/0), fin-temporada, entretemporada-cantera,
+  cesiones-conversion-ia, continuidad, fuerza-jugada. `npm test`
+  171/171.
+- **Siguiente: F-27b** (mercado como pantalla — depende de esta) y
+  luego F-26/F-28/F-29/F-30 en orden.
+
+## Avisos
+
+- Dev server de la sesión: `http://localhost:5173/` (los vite zombis
+  de 5187-5194 están muertos — el puerto correcto es el que imprima
+  Vite al arrancar).
+
+## Estado anterior
 
 **F-24 POR APROBAR** — fotos de estadio activadas en Estadio y Base de
 datos (respuesta 5: «sí»). STOP borrado por el usuario y las 13

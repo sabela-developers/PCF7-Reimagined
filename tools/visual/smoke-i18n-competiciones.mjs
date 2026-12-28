@@ -287,11 +287,11 @@ for (const lang of ['it', 'fr', 'de']) {
 
   /* plantilla: botón Ver filial y chip del sancionado sembrado */
   await clearMissing();
-  await abrirModal('plantilla');
+  await abrirPantalla('plantilla');
   missAll = await missingNow();
   miss = missSinWhite(missAll);
-  txt = await textoModal();
-  ox = await medirXModal();
+  txt = await textoPantalla();
+  ox = await medirX();
   console.log(`  plantilla: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/plantilla: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(visibleIncludes(txt, exp.verFilial), `${lang}/plantilla: no se ve «${exp.verFilial}»`);
@@ -301,11 +301,11 @@ for (const lang of ['it', 'fr', 'de']) {
 
   /* empleados: el sueldo por año lleva la unidad traducida */
   await clearMissing();
-  await abrirModal('empleados');
+  await abrirPantalla('empleados');
   missAll = await missingNow();
   miss = missSinWhite(missAll);
-  txt = await textoModal();
-  ox = await medirXModal();
+  txt = await textoPantalla();
+  ox = await medirX();
   console.log(`  empleados: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/empleados: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(txt.includes(exp.ano), `${lang}/empleados: no se ve la unidad «${exp.ano}» en los sueldos`);

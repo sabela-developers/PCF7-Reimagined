@@ -241,7 +241,7 @@ await page.waitForTimeout(400);
 await page.locator('[data-open="fichar"]:visible').first().click();
 await page.waitForTimeout(900);
 const uiMercado = await page.evaluate(() => {
-  const sc = ['#screen', '#modal'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
+  const sc = ['#modal', '#screen'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
   const txt = sc ? sc.innerText : '';
   return {
     items: document.querySelectorAll('.item--scouted').length,
@@ -307,10 +307,10 @@ await page.waitForTimeout(500);
 /* acceso real del juego: plantilla -> botón «Ver filial» dentro del modal */
 await page.locator('[data-open="plantilla"]:visible').first().click();
 await page.waitForTimeout(900);
-await page.locator('#modal [data-open="filial"]').first().click();
+await page.locator('[data-open="filial"]:visible').first().click();
 await page.waitForTimeout(900);
 const uiFilial = await page.evaluate((nombre) => {
-  const sc = ['#screen', '#modal'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
+  const sc = ['#modal', '#screen'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
   const txt = sc ? sc.innerText : '';
   return { txt, aparece: txt.includes(nombre) };
 }, fichaje.nombre);

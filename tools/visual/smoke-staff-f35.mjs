@@ -98,7 +98,7 @@ console.log('transporte:', JSON.stringify(datos));
 const ciego = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA;
   for (const rol of ['ojeador', 'secretario']) {
-    if (L.state.staff2[rol]) { L.state.staff2[rol].spec = null; L.state.staff2[rol].spec2 = null; }
+    if (L.state.staff2[rol]) { const e = L.state.staff2[rol]; e.spec = null; e.spec2 = null; e.knowledge = []; }
   }
   const joven = (D.transfers || []).find(t => t.scout === 'joven' && t.potential != null);
   const perla = L.youthPool()[0];
@@ -141,6 +141,7 @@ const precoz = await page.evaluate(() => {
   const nJov = pool.filter(t => t.scout === 'joven').length;
   const medir = (val) => {
     emp.spec = 'precoz'; emp.spec2 = null;
+    emp.knowledge = [STAFFTREE.legacyMap['oj_juvenil.precoz']];
     for (const a of Object.values(emp.attrs)) a.v = 0;
     emp.attrs.deteccion.v = val;
     const fx = val / 100;
@@ -182,6 +183,7 @@ const territorios = await page.evaluate(() => {
   const perla = L.youthPool().find(y => y.potential != null);
   const medir = (spec, attr, val) => {
     emp.spec = spec; emp.spec2 = null;
+    emp.knowledge = spec ? [STAFFTREE.legacyMap['oj_juvenil.' + spec]] : [];
     for (const a of Object.values(emp.attrs)) a.v = 0;
     if (attr) emp.attrs[attr].v = val;
     return { mercado: L.potReadEntry(joven), filial: L.potReadYouth(perla) };
@@ -215,6 +217,7 @@ console.log(`territorios: tecnica→mercado exacto ${territorios.realJoven}, pot
 const determinismo = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, emp = L.state.staff2.oj_juvenil;
   emp.spec = 'tecnica'; emp.spec2 = null;
+  emp.knowledge = [STAFFTREE.legacyMap['oj_juvenil.tecnica']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.proyeccion.v = 50;
   const joven = (D.transfers || []).find(t => t.scout === 'joven' && t.potential != null);
@@ -238,6 +241,7 @@ console.log(`determinismo OK; internacional joven sin lectura: ${determinismo.ha
 await page.evaluate(() => {
   const emp = PCF.league.state.staff2.oj_juvenil;
   emp.spec = 'tecnica'; emp.spec2 = 'precoz';
+  emp.knowledge = [STAFFTREE.legacyMap['oj_juvenil.tecnica'], STAFFTREE.legacyMap['oj_juvenil.precoz']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.proyeccion.v = 90;
   emp.attrs.deteccion.v = 90;
@@ -265,8 +269,17 @@ console.log(`UI mercado: ${uiMercado.nPot} menciones de potencial con tecnica 0.
 /* 8) UI del filial: el número junto a las estrellas solo con el beat de
    filial; con el beat de mercado puesto (paso anterior) no sale nada */
 async function abrirFilial() {
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
+  /* puede quedar cualquier capa abierta (modal de mercado, pantalla de
+     pretemporada…): soltar Escape hasta que ni modal ni pantalla queden */
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   await page.locator('[data-open="plantilla"]:visible').first().click();
   await page.waitForTimeout(900);
   await page.locator('[data-open="filial"]:visible').first().click();
@@ -286,6 +299,7 @@ check(nPotAntes === 0, `UI filial: con el beat de mercado puesto no sale lectura
 await page.evaluate(() => {
   const emp = PCF.league.state.staff2.oj_juvenil;
   emp.spec = 'potencial'; emp.spec2 = null;
+  emp.knowledge = [STAFFTREE.legacyMap['oj_juvenil.potencial']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.evaluacion_potencial.v = 90;
 });
@@ -339,6 +353,7 @@ await page.evaluate(() => {
   PCF.league.hireStaff('oj_juvenil', 0);
   const emp = PCF.league.state.staff2.oj_juvenil;
   emp.spec = 'tecnica'; emp.spec2 = null;
+  emp.knowledge = [STAFFTREE.legacyMap['oj_juvenil.tecnica']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.proyeccion.v = 50;
 });

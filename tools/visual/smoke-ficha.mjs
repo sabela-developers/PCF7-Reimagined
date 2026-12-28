@@ -67,7 +67,7 @@ await page.locator('[data-open="plantilla"]').first().click();
 await page.waitForTimeout(900);
 await page.screenshot({ path: `${outDir}/ficha-plantilla.png` });
 
-const rowRaul = page.locator('#modal-body tr', { hasText: 'Raúl' }).first();
+const rowRaul = page.locator('#scr-body tr', { hasText: 'Raúl' }).first();
 if (!(await rowRaul.count())) errors.push('no aparece la fila de Raúl en la plantilla');
 else {
   await rowRaul.click();
@@ -109,9 +109,7 @@ if (/\{[a-z]+\}/.test(joined)) errors.push('la bio contiene huecos de plantilla 
 // Figo: llegó en 2000 procedente del Barcelona (nombre oficial)
 await page.locator('#modal-close').first().click().catch(() => {});
 await page.waitForTimeout(400);
-await page.locator('[data-open="plantilla"]').first().click();
-await page.waitForTimeout(600);
-const rowFigo = page.locator('#modal-body tr', { hasText: 'Figo' }).first();
+const rowFigo = page.locator('#scr-body tr', { hasText: 'Figo' }).first();
 if (!(await rowFigo.count())) errors.push('no aparece la fila de Figo en la plantilla');
 else {
   await rowFigo.click();
@@ -130,10 +128,11 @@ await page.screenshot({ path: `${outDir}/ficha-figo.png` });
 // Cambio de idioma: regenerar la descripción en alemán
 await page.evaluate(() => PCF.i18n.setLang('de'));
 await page.locator('#modal-close').first().click().catch(() => {});
+await page.locator('.scr__back').first().click().catch(() => {});
 await page.waitForTimeout(400);
 await page.locator('[data-open="plantilla"]').first().click();
 await page.waitForTimeout(600);
-const rowRaulDe = page.locator('#modal-body tr', { hasText: 'Raúl' }).first();
+const rowRaulDe = page.locator('#scr-body tr', { hasText: 'Raúl' }).first();
 if (await rowRaulDe.count()) {
   await rowRaulDe.click();
   await page.waitForTimeout(700);

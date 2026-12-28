@@ -54,7 +54,7 @@ async function openPlantilla() {
 async function openEmpleados() {
   await closeLayers();
   await page.locator('[data-open="empleados"]:visible').first().click();
-  await page.waitForSelector('.emp', { timeout: 8000 });
+  await page.waitForSelector('.empcard', { timeout: 8000 });
   await page.waitForTimeout(250);
 }
 async function openFicha(id) {
@@ -309,14 +309,36 @@ check(Math.abs(postRej.weekly - preRejWeekly) < 0.001, 'la nómina no se mueve c
 check(postRej.refusedBox && !postRej.previewButton, 'la ficha muestra «no quiere renovar» y retira la oferta');
 check(postRej.news.includes('no quiere renovar: se marchará libre al terminar contrato'), 'noticia del rechazo en el diario');
 
-/* ---- empleados: vista previa, manual, toggle reversible ---- */
+/* ---- empleados: vista previa, manual, toggle reversible ----
+   Las acciones de renovación manual viven en la FICHA del empleado
+   (modal por pestañas), no en la tarjeta de la rejilla. */
 await openEmpleados();
-check(await page.locator('[data-action="renew-staff"][data-arg="secretario"]').count() === 1,
-  'empleado en último año: acción «Renovar» presente');
-check(await page.locator('[data-action="toggle-norenew-staff"][data-arg="financiero"]').count() === 1,
+await page.locator('.empcard[data-role="financiero"] [data-open="empleado"]').first().click();
+await page.waitForSelector('#modal .emp', { timeout: 8000 });
+check(await page.locator('#modal [data-action="toggle-norenew-staff"][data-arg="financiero"]').count() === 1,
   'empleado en último año: acción «No renovar» presente');
+
+await page.locator('#modal [data-action="toggle-norenew-staff"][data-arg="financiero"]').first().click();
+await page.waitForTimeout(450);
+let nr = await page.evaluate(() => !!(PCF.league.state.staff2.financiero || {}).noRenew);
+check(nr === true, '«No renovar» queda marcado tras el primer clic');
+await page.locator('#modal [data-action="toggle-norenew-staff"][data-arg="financiero"]').first().click();
+await page.waitForTimeout(450);
+nr = await page.evaluate(() => !!(PCF.league.state.staff2.financiero || {}).noRenew);
+check(nr === false, '«No renovar» es reversible: segundo clic lo desmarca');
+await page.locator('#modal [data-action="toggle-norenew-staff"][data-arg="financiero"]').first().click();
+await page.waitForTimeout(450);
+nr = await page.evaluate(() => !!(PCF.league.state.staff2.financiero || {}).noRenew);
+check(nr === true, '«No renovar» vuelve a quedar activo para el verano');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+
+await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
+await page.waitForSelector('#modal .emp', { timeout: 8000 });
+check(await page.locator('#modal [data-action="renew-staff"][data-arg="secretario"]').count() === 1,
+  'empleado en último año: acción «Renovar» presente');
 const empPv = await page.evaluate(() => {
-  const btn = document.querySelector('[data-action="renew-staff"][data-arg="secretario"]');
+  const btn = document.querySelector('#modal [data-action="renew-staff"][data-arg="secretario"]');
   const box = btn && btn.closest('.emp__renew');
   return box ? box.textContent.replace(/\s+/g, ' ') : '';
 });
@@ -331,20 +353,9 @@ const empMoney = await page.evaluate(n => {
 check(empPv.includes(prep.manualInfo.years + ' años') && empPv.includes(empMoney),
   'la tarjeta del empleado muestra duración y coste exactos antes de firmar (' + prep.manualInfo.years + ' años, ' + empMoney + ')');
 
-await page.locator('[data-action="toggle-norenew-staff"][data-arg="financiero"]').first().click();
-await page.waitForTimeout(450);
-let nr = await page.evaluate(() => !!(PCF.league.state.staff2.financiero || {}).noRenew);
-check(nr === true, '«No renovar» queda marcado tras el primer clic');
-await page.locator('[data-action="toggle-norenew-staff"][data-arg="financiero"]').first().click();
-await page.waitForTimeout(450);
-nr = await page.evaluate(() => !!(PCF.league.state.staff2.financiero || {}).noRenew);
-check(nr === false, '«No renovar» es reversible: segundo clic lo desmarca');
-await page.locator('[data-action="toggle-norenew-staff"][data-arg="financiero"]').first().click();
-await page.waitForTimeout(450);
-nr = await page.evaluate(() => !!(PCF.league.state.staff2.financiero || {}).noRenew);
-check(nr === true, '«No renovar» vuelve a quedar activo para el verano');
-
-await page.locator('[data-action="renew-staff"][data-arg="secretario"]').first().click();
+await page.locator('#modal [data-action="renew-staff"][data-arg="secretario"]').first().click();
+await page.waitForTimeout(400);
+await page.locator('#modal [data-action="renew-staff"][data-arg="secretario"]').first().click();
 await page.waitForTimeout(550);
 const postEmp = await page.evaluate(() => {
   const emp = PCF.league.state.staff2.secretario;
@@ -387,12 +398,42 @@ await closeLayers();
 await page.evaluate(() => {
   const L = PCF.league;
   let guard = 400;
-  while (!L.over && guard-- > 0) L.playNext();
+  while (!L.over && guard-- > 0) {
+      /* indulto del palco (spec directiva): en una simulación sin gestión
+         la junta puede cesar al mánager y la temporada se congela — el
+         harness mide otra cosa, reseteo del cese y a seguir */
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+      if (!L.playNext()) break;
+    }
 });
 ok('temporada T1 simulada completa con las decisiones ya tomadas');
 await closeLayers();
+for (let ci = 0; ci < 4; ci++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+
 await page.locator('[data-open="partido"]:visible').first().click().catch(() => {});
 await page.waitForTimeout(800);
+/* la directiva pregunta por el banquillo antes de viajar (F-13): con la
+   mesa sin decidir, next-season solo abre la pantalla del futuro — se
+   firma la renovación por la vía API, misma decisión que el usuario */
+await page.evaluate(async () => {
+  const L = PCF.league;
+      const b = L.board && L.board();
+      if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+  if (L.boardPending && L.boardPending()) {
+    const of = await L.boardOffersLoad();
+    const renov = (of.list || []).find((o) => o.kind === 'renew') || (of.list || [])[0];
+    if (renov) L.boardSign(renov.id);
+  }
+});
 await Promise.all([
   page.waitForLoadState('domcontentloaded'),
   page.locator('[data-action="next-season"]').first().click(),
@@ -462,7 +503,7 @@ check(!t2.ledger.includes('Indemnización:'), 'salida por «no renovar»: cero i
 
 /* la vacante responde con mercado de candidatos en la superficie */
 await openEmpleados();
-const vacantes = await page.evaluate(() => document.querySelectorAll('.emp--vacant').length);
+const vacantes = await page.evaluate(() => document.querySelectorAll('.empcard--vacant').length);
 check(vacantes >= 1, 'la vacante del empleado se muestra con su mercado de candidatos');
 
 /* ---- i18n vivo de todas las cadenas nuevas ---- */

@@ -249,7 +249,7 @@ await page.waitForTimeout(400);
 await page.locator('[data-open="fichar"]:visible').first().click();
 await page.waitForTimeout(900);
 const uiMercado = await page.evaluate(() => {
-  const sc = ['#screen', '#modal'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
+  const sc = ['#modal', '#screen'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
   const txt = sc ? sc.innerText : '';
   return {
     items: document.querySelectorAll('.item--scouted[data-scout^="intl_"]').length,
@@ -328,10 +328,10 @@ await page.waitForTimeout(500);
 await page.locator('[data-open="plantilla"]:visible').first().click();
 await page.waitForTimeout(900);
 const antesError = errors.length;
-await page.locator(`#modal tr[data-action="open-ficha"][data-arg="f${fichaje.id}"]`).first().click().catch(() => {});
+await page.locator(`#scr-body tr[data-action="open-ficha"][data-arg="f${fichaje.id}"]`).first().click().catch(() => {});
 await page.waitForTimeout(900);
 const fichaIntl = await page.evaluate((nombre) => {
-  const sc = ['#screen', '#modal'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
+  const sc = ['#modal', '#screen'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
   const txt = sc ? sc.innerText : '';
   /* la cabecera de la ficha pinta el nombre en mayúsculas (comparación
      insensible a caso, mismo patrón que smoke-entrenador) */

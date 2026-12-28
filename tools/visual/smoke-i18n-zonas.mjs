@@ -124,7 +124,11 @@ check(boot.season === '2000/2001', `temporada inesperada: ${boot.season}`);
 await page.evaluate(() => {
   const L = PCF.league;
   let iter = 0;
-  while (L.state.results.length < 3 && iter < 40 && !L.over) { L.playNext(); iter++; }
+  while (L.state.results.length < 3 && iter < 40 && !L.over) {
+    const b = L.board && L.board();
+    if (b && b.fired) { b.fired = null; b.ultimatum = null; b.sackWarn = {}; b.confidence = 55; b.prev = 55; b.offTrack = 0; }
+    L.playNext(); iter++;
+  }
 });
 await page.waitForTimeout(600);
 
@@ -146,14 +150,16 @@ async function cerrarTodo() {
   }, { timeout: 8000 });
 }
 
-/* Todas las zonas de este harness son modales. */
+/* F-27a: las zonas de este harness son pantallas (calendario, decisiones,
+   estadio, rival, noticias) — se acepta cualquiera de las dos capas. */
 async function abrirZona(zona) {
   for (let intento = 0; intento < 3; intento++) {
     try {
       await page.locator(`[data-open="${zona}"]:visible`).first().click({ timeout: 5000 });
       await page.waitForFunction(() => {
         const md = document.querySelector('#modal');
-        return md && !md.hidden;
+        const sc = document.querySelector('#screen');
+        return (md && !md.hidden) || (sc && !sc.hidden);
       }, { timeout: 5000 });
       return true;
     } catch (e) { await page.waitForTimeout(500); }
@@ -163,10 +169,26 @@ async function abrirZona(zona) {
 
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
-const textoModal = () => page.evaluate(() => document.querySelector('#modal')?.innerText || '');
+/* la lectura honesta es la capa superior: modal si está abierto, si no la
+   pantalla (F-27a) */
+const textoModal = () => page.evaluate(() => {
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) return md.innerText || '';
+  const sc = document.querySelector('#screen');
+  return (sc && !sc.hidden) ? (sc.innerText || '') : '';
+});
 const medirXModal = () => page.evaluate(() => {
-  const el = document.querySelector('#modal-body');
-  return el ? el.scrollWidth - el.clientWidth : -999;
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) {
+    const el = document.querySelector('#modal-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  const sc = document.querySelector('#screen');
+  if (sc && !sc.hidden) {
+    const el = document.querySelector('#scr-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  return -999;
 });
 const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k));
 const visibleIncludes = (txt, needle) => txt.toLowerCase().includes(needle.toLowerCase());
@@ -250,10 +272,10 @@ for (const lang of ['it', 'fr', 'de']) {
   check(ox <= 0, `${lang}/calendario: rebosado lateral de ${ox}px`);
   /* resultados reales V/E/D pintados con la letra del idioma (t('V')…) */
   const letraV = await page.evaluate(() => PCF.i18n.t('V'));
-  const hayResultado = await page.evaluate(() => !!document.querySelector('#modal .tbl .st'));
+  const hayResultado = await page.evaluate(() => !!document.querySelector('#screen .tbl .st'));
   check(hayResultado, `${lang}/calendario: no hay ningún resultado pintado tras 3 jornadas`);
   /* interacción real: pulsar un partido de la tabla cambia la cabecera */
-  const filaEv = page.locator('#modal tr.is-click').first();
+  const filaEv = page.locator('#screen tr.is-click').first();
   if (await filaEv.count()) {
     await clearMissing();
     await filaEv.click().catch(() => {});
@@ -277,7 +299,7 @@ for (const lang of ['it', 'fr', 'de']) {
   check(sinHuecos(txt), `${lang}/decisiones: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/decisiones: rebosado lateral de ${ox}px`);
   /* interacción real: cambiar la prima repinta la nota con el coste nuevo */
-  const btnPrima = page.locator('#modal [data-action="bonus"][data-arg="2"]').first();
+  const btnPrima = page.locator('#screen [data-action="bonus"][data-arg="2"]').first();
   if (await btnPrima.count()) {
     await clearMissing();
     await btnPrima.click();
@@ -289,11 +311,11 @@ for (const lang of ['it', 'fr', 'de']) {
     check(visibleIncludes(txt, notaPrima), `${lang}/decisiones: la nota de primas no se repintó traducida («${notaPrima}»)`);
     check(sinHuecos(txt), `${lang}/decisiones: huecos sin rellenar tras cambiar prima`);
     /* devolver la prima a 0 para no ensuciar la economía del resto del harness */
-    const btnCero = page.locator('#modal [data-action="bonus"][data-arg="0"]').first();
+    const btnCero = page.locator('#screen [data-action="bonus"][data-arg="0"]').first();
     if (await btnCero.count()) { await btnCero.click(); await page.waitForTimeout(400); }
   } else check(false, `${lang}/decisiones: no está el botón de prima 2M`);
   /* interacción real: mover el slider del precio actualiza asistencia/taquilla */
-  const rng = page.locator('#modal #rng-ticket').first();
+  const rng = page.locator('#screen #rng-ticket').first();
   if (await rng.count()) {
     await clearMissing();
     await rng.evaluate((el) => { el.value = '4000'; el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -315,7 +337,7 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, exp.aforoActual), `${lang}/estadio: no se ve «${exp.aforoActual}»`);
   /* botón de obrar: según el estado de cada mejora sale Construir o Hecho,
      ambos traducidos — se exige que al menos uno de los dos aparezca */
-  const btnsObras = await page.evaluate(() => [...document.querySelectorAll('#modal .item .btn')].map((b) => b.textContent.trim()));
+  const btnsObras = await page.evaluate(() => [...document.querySelectorAll('#screen .item .btn')].map((b) => b.textContent.trim()));
   const tConst = await page.evaluate(() => [PCF.i18n.t('Construir'), PCF.i18n.t('Hecho')]);
   check(btnsObras.length > 0, `${lang}/estadio: no hay botones de obras`);
   check(btnsObras.some((b) => tConst.includes(b)), `${lang}/estadio: ningún botón de obra traducido (${btnsObras.slice(0, 3).join('/')})`);
