@@ -1,7 +1,8 @@
 /* smoke-partido-visual.mjs — e2e del PARTIDO VISUAL (factory F-21 V1 +
-   F-22 V2, spec partido-visual): el visor 2D reproduce sobre el campo lo
-   que el partido abierto decide por tramos — en vivo, con cambios en la
-   pausa que pesan en el tramo restante.
+   F-22 V2 + F-23 V3, spec partido-visual): el visor 2D reproduce sobre el
+   campo lo que el partido abierto decide por tramos — en vivo, con
+   cambios en la pausa que pesan en el tramo restante y las jugadas
+   firmadas recreadas por canal.
 
    Verifica sobre el fixture canónico (Málaga CF, La Liga 2000/2001, J1):
 
@@ -25,7 +26,16 @@
       lastMatch.events post-commit y el marcador dibuja hg-ag.
    10. CIERRE A MITAD: un segundo partido visual abandonado a mitad se
       compromete igual (liveCommit): lastMatch cerrado, sin LIVE.
-   11. i18n ×7 de las claves nuevas y 0 errores JS.
+   12. V3 FLECHAS + JUGADAS FIRMADAS: cirugía tactics.pro (desmarques,
+      repliegues, patrón encadenado, presión máxima) + barrido de
+      semillas → partido visual con gol por canal + intervención: los
+      puntos llevan el cheurón .mviz__vec y recorren el vector, cada
+      suceso firmado se recrea (state().plays con moved real y globo del
+      canal) y su marcador de la línea temporal lleva is-signed.
+   13. V3 RUPTURA: desacople geométrico (presión máxima + bloque hundido
+      SIN flechas) + barrido → tactic sin canal se recrea como ruptura
+      a solas; control negativo vecs=0.
+   14. i18n ×7 de las claves nuevas y 0 errores JS.
 
    Uso: node tools/visual/smoke-partido-visual.mjs [url] [seed] */
 
@@ -352,13 +362,321 @@ check(afterClose.lastMatch && afterClose.lastMatch.i >= 0,
   'cierre a mitad: lastMatch cerrado con el partido decidido');
 check(afterClose.modalHidden, 'cierre a mitad: el modal quedó cerrado');
 
-/* ---------- 12. i18n ×7 ---------- */
-console.log('\n=== 12. i18n ===');
+/* ---------- 12. V3: flechas PRO + jugadas firmadas ----------
+   Cirugía del dibujo (desmarques máximos, repliegue total, presión alta
+   y un patrón encadenado run→pass→shot) y barridos de semillas por
+   save/load. Un partido con gol firmado + intervención a la vez es
+   estadísticamente raro, así que se siembran DOS partidos visuales:
+   A) uno con gol por canal (se prefiere la jugada ensayada) y
+   B) otro con intervención defensiva firmada. */
+console.log('\n=== 12. V3: FLECHAS PRO + JUGADAS FIRMADAS ===');
+const dibujo = await page.evaluate(() => {
+  const L = PCF.league;
+  const pos = L.proFactoryPositions(L.state.formation);
+  if (!pos) return { factory: false };
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  const fslots = PCF.DATA.formations[L.state.formation] || [];
+  const xiPos = L.state.xi.map((id, i) => { const p = L.player(id); return p ? { i, pos: p.pos } : null; });
+  const medI = xiPos.findIndex(x => x && x.pos === 'MED');
+  const delI = xiPos.findIndex(x => x && x.pos === 'DEL');
+  const arrows = [];
+  fslots.forEach((sl, i) => {
+    if (i === 0) return;
+    if (sl.pos === 'DEL') arrows.push({ slot: i, type: 'arrow_run', toX: cx(pos.attackPos[i].x + 0.24), toY: pos.attackPos[i].y });
+    else arrows.push({ slot: i, type: 'arrow_back', toX: cx(pos.defensePos[i].x - 0.24), toY: pos.defensePos[i].y });
+  });
+  /* La jugada ensayada por dentro: el nueve desmarca al punto dibujado
+     y el medio filtra el pase con remate (mismo patrón del smoke-tactica). */
+  if (medI >= 0 && delI >= 0) {
+    const delP = pos.attackPos[delI];
+    const zone = { x: cx(delP.x + 0.18), y: 0.5 };
+    arrows.push({ slot: delI, type: 'arrow_run', toX: zone.x, toY: zone.y });
+    arrows.push({ slot: medI, type: 'arrow_cut', toX: zone.x, toY: zone.y, toSlot: delI, shotX: 0.96, shotY: 0.5 });
+  }
+  const mkSlot = () => ({
+    formation: L.state.formation,
+    attackPos: pos.attackPos.map(p => ({ x: p.x, y: p.y })),
+    defensePos: pos.defensePos.map(p => ({ x: p.x, y: p.y })),
+    pressureLineX: 0.72, attackLanes: [true, false, true],
+    arrows: arrows.map(a => ({ ...a })),
+  });
+  const s0 = mkSlot();
+  L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+  const r = L.tacticalReport();
+  return {
+    factory: true, atkMul: r.atkMul, concedeMul: r.concedeMul, cohesion: r.cohesion,
+    channels: r._influence.attackChannels, patterns: r._influence.patterns.length,
+  };
+});
+console.log(JSON.stringify(dibujo, null, 1));
+check(dibujo.factory && dibujo.atkMul > 1.02, `V3: el dibujo de estrés carga el informe (atk ${dibujo.atkMul})`);
+check(dibujo.patterns >= 1, 'V3: la jugada ensayada encadenada quedó dibujada');
+
+/* Barrido A: partido con gol firmado (preferido: de jugada ensayada). */
+const scan = await page.evaluate((prng) => {
+  eval(prng);
+  const L = PCF.league;
+  L.save();
+  const realRandom = Math.random;
+  const out = { seeds: 3000, firstGoal: null, firstPattern: null, sample: null };
+  for (let seed = 1; seed <= out.seeds; seed++) {
+    L.load();
+    Math.random = mulberry32(seed);
+    const m = L.playNext();
+    const ev = m ? m.events : [];
+    const tg = ev.filter(e => e.type === 'goal' && e.user && e.tactical);
+    if (!tg.length) continue;
+    const sample = { score: `${m.hg}-${m.ag}`, goals: tg.map(e => ({ ch: e.tactical, pat: !!e.pattern })) };
+    if (out.firstGoal == null) { out.firstGoal = seed; out.sample = sample; }
+    if (tg.some(e => e.pattern)) { out.firstPattern = seed; out.sample = sample; break; }
+  }
+  L.load();
+  Math.random = realRandom;
+  return out;
+}, PRNG_SRC);
+console.log(JSON.stringify(scan, null, 1));
+check(scan.firstGoal != null, `V3: ninguna semilla de ${scan.seeds} produce gol firmado`);
+const v3seed = scan.firstPattern != null ? scan.firstPattern : scan.firstGoal;
+
+await page.locator('#btn-play').first().click();
+await page.waitForTimeout(900);
+/* La semilla queda instalada TODO el partido: en modo visual los tramos
+   se sortean perezosos (liveEnsure por demanda), así que restaurar tras
+   el clic rompería la paridad con el barrido. El visor usa su propia
+   mulberry32 (model.seed) y app.js no consume Math.random: el stream
+   del motor es idéntico al de playNext. */
+await page.evaluate(([seed, prng]) => {
+  eval(prng);
+  window.__seededRR = Math.random;
+  Math.random = mulberry32(seed);
+  document.querySelector('[data-action="viz"]').click();
+}, [v3seed, PRNG_SRC]);
+await page.waitForTimeout(600);
+
+const v3mount = await page.evaluate(() => {
+  const st = PCF.matchviz.active().state();
+  return { vecs: st.vecs, domVecs: document.querySelectorAll('.mviz__vec').length,
+           userVecs: document.querySelectorAll('.mviz__pl.is-user .mviz__vec').length };
+});
+console.log(JSON.stringify(v3mount, null, 1));
+check(v3mount.vecs >= 6 && v3mount.domVecs === v3mount.vecs,
+  `V3: las flechas del dibujo van pegadas a los puntos del usuario (${v3mount.domVecs} DOM / ${v3mount.vecs} estado)`);
+
+/* Los puntos instruidos RECORREN su flecha: en ~900 ms de reloj real
+   (×1 ≈ 12' de partido, ~1.5 ciclos del vaivén de la ruta) al menos un
+   punto con cheurón cubre un rango claro sobre su vector. */
+const recorrido = await page.evaluate(async () => {
+  const grab = () => [...document.querySelectorAll('.mviz__pl')].map(g => {
+    const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute('transform') || '');
+    return m ? { x: +m[1], y: +m[2], vec: !!g.querySelector('.mviz__vec') } : null;
+  });
+  const t0 = grab();
+  await new Promise(r => setTimeout(r, 450));
+  const t1 = grab();
+  await new Promise(r => setTimeout(r, 450));
+  const t2 = grab();
+  let maxR = 0;
+  t0.forEach((a, i) => {
+    if (!a || !a.vec || !t1[i] || !t2[i]) return;
+    const xs = [a.x, t1[i].x, t2[i].x], ys = [a.y, t1[i].y, t2[i].y];
+    maxR = Math.max(maxR, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+  });
+  return { maxR };
+});
+console.log(JSON.stringify(recorrido));
+check(recorrido.maxR > 4, `V3: los puntos recorren la flecha dibujada (rango ${recorrido.maxR.toFixed(1)})`);
+
+/* ×4 para bajar el runtime: la coreografía va ligada al minuto de juego,
+   no al reloj real, así que la verificación no cambia. */
+await page.locator('[data-action="viz-speed"][data-arg="4"]').click();
+await page.waitForFunction(() => {
+  const v = PCF.matchviz.active();
+  return v && v.state().finished;
+}, { timeout: 30000 });
+await page.waitForTimeout(400);
+const v3 = await page.evaluate(() => {
+  const L = PCF.league, m = L.state.lastMatch;
+  if (window.__seededRR) { Math.random = window.__seededRR; delete window.__seededRR; }
+  const signed = (m ? m.events : []).filter(e => e.user && (
+    (e.type === 'goal' && (e.tactical || e.pattern)) ||
+    (e.type === 'tactic' && e.min < 90 && !/^Informe/.test(e.key || ''))));
+  const st = PCF.matchviz.active() ? PCF.matchviz.active().state() : null;
+  return {
+    score: m ? `${m.hg}-${m.ag}` : null,
+    signed: signed.map(e => ({ min: e.min, type: e.type, ch: e.tactical || null, pat: !!e.pattern })),
+    plays: st ? st.plays : [],
+    signedMarks: document.querySelectorAll('.mviz__tl-ev.is-signed').length,
+  };
+});
+console.log(JSON.stringify(v3, null, 1));
+check(v3.score === scan.sample.score,
+  `V3: paridad con el barrido — el visor reprodujo el mismo partido (${v3.score} vs ${scan.sample.score})`);
+check(v3.signed.length > 0, 'V3: el partido sembrado trajo sucesos firmados');
+check(v3.plays.length >= 1 && v3.plays.length <= v3.signed.length,
+  `V3: los sucesos firmados se recrearon (${v3.plays.length}/${v3.signed.length})`);
+check(v3.signedMarks === v3.signed.length,
+  `V3: marcadores firmados en la línea temporal (${v3.signedMarks}/${v3.signed.length})`);
+check(v3.plays.every(p => p.moved > 2),
+  `V3: los actores recorrieron la jugada de verdad (${v3.plays.map(p => p.moved).join(', ')})`);
+check(v3.plays.every(p => p.call && p.call.length > 0), 'V3: el globo del canal apareció en cada jugada');
+check(v3.plays.some(p => p.kind === 'pattern' || /^gol-/.test(p.kind)), 'V3: gol firmado recreado');
+if (scan.firstPattern != null)
+  check(v3.plays.some(p => p.kind === 'pattern' && p.pattern), 'V3: la jugada ensayada se recreó con su pase del habilitador');
+await page.locator('#match-actions [data-action="close"]').first().click();
+await page.waitForTimeout(900);
+
+/* Barrido B: partido con intervención defensiva firmada (rareza honesta,
+   por eso va en partido propio en vez de exigirse junto al gol). */
+const scanB = await page.evaluate((prng) => {
+  eval(prng);
+  const L = PCF.league;
+  L.save();
+  const realRandom = Math.random;
+  const out = { seeds: 3000, found: null, sample: null };
+  for (let seed = 1; seed <= out.seeds; seed++) {
+    L.load();
+    Math.random = mulberry32(seed);
+    const m = L.playNext();
+    const ev = m ? m.events : [];
+    const st = ev.filter(e => e.type === 'tactic' && e.user && e.tactical);
+    if (st.length) {
+      out.found = seed;
+      out.sample = { score: `${m.hg}-${m.ag}`, stops: st.map(e => e.tactical) };
+      break;
+    }
+  }
+  L.load();
+  Math.random = realRandom;
+  return out;
+}, PRNG_SRC);
+console.log(JSON.stringify(scanB, null, 1));
+check(scanB.found != null, `V3: ninguna semilla de ${scanB.seeds} produce intervención defensiva`);
+
+if (scanB.found != null) {
+  await page.locator('#btn-play').first().click();
+  await page.waitForTimeout(900);
+  await page.evaluate(([seed, prng]) => {
+    eval(prng);
+    window.__seededRR = Math.random;
+    Math.random = mulberry32(seed);
+    document.querySelector('[data-action="viz"]').click();
+  }, [scanB.found, PRNG_SRC]);
+  await page.locator('[data-action="viz-speed"][data-arg="4"]').click();
+  await page.waitForFunction(() => {
+    const v = PCF.matchviz.active();
+    return v && v.state().finished;
+  }, { timeout: 30000 });
+  await page.waitForTimeout(300);
+  const v3b = await page.evaluate(() => {
+    const m = PCF.league.state.lastMatch;
+    if (window.__seededRR) { Math.random = window.__seededRR; delete window.__seededRR; }
+    const st = PCF.matchviz.active() ? PCF.matchviz.active().state() : null;
+    return {
+      score: m ? `${m.hg}-${m.ag}` : null,
+      plays: st ? st.plays : [],
+      signedMarks: document.querySelectorAll('.mviz__tl-ev.is-signed').length,
+    };
+  });
+  console.log(JSON.stringify(v3b, null, 1));
+  check(v3b.score === scanB.sample.score,
+    `V3 intervención: paridad con el barrido (${v3b.score} vs ${scanB.sample.score})`);
+  const stops = v3b.plays.filter(p => /^stop-/.test(p.kind));
+  check(stops.length > 0, `V3: intervención defensiva recreada (${stops.map(p => p.kind).join(',') || 'ninguna'})`);
+  check(stops.every(p => p.moved > 2), `V3: el defensor llegó al corte (${stops.map(p => p.moved).join(',')})`);
+  await page.locator('#match-actions [data-action="close"]').first().click();
+  await page.waitForTimeout(900);
+}
+
+/* ---------- 13. V3: ruptura por desacople ----------
+   Presión máxima con el bloque hundido y SIN una sola flecha: la jugada
+   pautada se rompe por cohesión — el actor arranca solo. Control
+   negativo: sin flechas no hay cheurones. */
+console.log('\n=== 13. V3: RUPTURA A SOLAS ===');
+const geo = await page.evaluate(() => {
+  const L = PCF.league;
+  const pos = L.proFactoryPositions(L.state.formation);
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  const mkSlot = () => ({
+    formation: L.state.formation,
+    attackPos: pos.attackPos.map(p => ({ x: p.x, y: p.y })),
+    defensePos: pos.defensePos.map((p, i) => i === 0 ? { x: p.x, y: p.y } : { x: cx(Math.max(0.14, p.x - 0.12)), y: p.y }),
+    pressureLineX: 0.72,
+    attackLanes: [true, true, true],
+    arrows: [],
+  });
+  const s0 = mkSlot();
+  L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+  const r = L.tacticalReport();
+  return { exec: r.exec, cohesion: r.cohesion };
+});
+console.log(JSON.stringify(geo, null, 1));
+check(geo.exec < 1, `V3 ruptura: el desacople erosiona la ejecución (${geo.exec})`);
+
+const rupScan = await page.evaluate((prng) => {
+  eval(prng);
+  const L = PCF.league;
+  L.save();
+  const realRandom = Math.random;
+  const out = { seeds: 2500, found: null, min: null };
+  for (let seed = 1; seed <= out.seeds; seed++) {
+    L.load();
+    Math.random = mulberry32(seed);
+    const m = L.playNext();
+    const rup = (m ? m.events : []).find(e => e.type === 'tactic' && e.user && !e.tactical
+      && e.min < 90 && /arranca la jugada pautada/.test(e.key || ''));
+    if (rup) { out.found = seed; out.min = rup.min; break; }
+  }
+  L.load();
+  Math.random = realRandom;
+  return out;
+}, PRNG_SRC);
+console.log(JSON.stringify(rupScan, null, 1));
+check(rupScan.found != null, `V3 ruptura: ninguna semilla de ${rupScan.seeds} produce ruptura geométrica`);
+
+if (rupScan.found != null) {
+  await page.locator('#btn-play').first().click();
+  await page.waitForTimeout(900);
+  await page.evaluate(([seed, prng]) => {
+    eval(prng);
+    window.__seededRR = Math.random;
+    Math.random = mulberry32(seed);
+    document.querySelector('[data-action="viz"]').click();
+  }, [rupScan.found, PRNG_SRC]);
+  await page.waitForTimeout(400);
+  const rupVecs = await page.evaluate(() => PCF.matchviz.active().state().vecs);
+  check(rupVecs === 0, `V3 ruptura: control negativo — sin flechas no hay cheurones (${rupVecs})`);
+  await page.waitForFunction(() => {
+    const v = PCF.matchviz.active();
+    return v && v.state().finished;
+  }, { timeout: 30000 });
+  await page.waitForTimeout(300);
+  const rup = await page.evaluate(() => {
+    const st = PCF.matchviz.active() ? PCF.matchviz.active().state() : null;
+    const m = PCF.league.state.lastMatch;
+    if (window.__seededRR) { Math.random = window.__seededRR; delete window.__seededRR; }
+    const nRup = (m ? m.events : []).filter(e => e.type === 'tactic' && e.user && !e.tactical
+      && e.min < 90 && /arranca la jugada pautada/.test(e.key || '')).length;
+    return { plays: st ? st.plays : [], nRup };
+  });
+  console.log(JSON.stringify(rup, null, 1));
+  const rupturas = rup.plays.filter(p => p.kind === 'ruptura');
+  check(rupturas.length === rup.nRup && rupturas.length > 0,
+    `V3 ruptura: la ruptura se recreó a solas (${rupturas.length}/${rup.nRup})`);
+  check(rupturas.every(p => p.moved > 4), `V3 ruptura: el actor arrancó su carrera en soledad (${rupturas.map(p => p.moved).join(',')})`);
+  check(rupturas.every(p => p.call === 'El equipo no se entiende'), 'V3 ruptura: el globo dice «El equipo no se entiende»');
+  await page.locator('#match-actions [data-action="close"]').first().click();
+  await page.waitForTimeout(900);
+}
+
+/* ---------- 14. i18n ×7 ---------- */
+console.log('\n=== 14. i18n ===');
 const i18n = await page.evaluate(() => {
   const keys = ['Partido visual', 'Siguiente evento', 'Cambios', 'Cambios en directo',
     'Sale::campo', 'Entra::campo', 'Cambio: sale {o} y entra {e}.',
     'Ya hiciste los {n} cambios', 'El jugador que salió no puede volver',
-    'El segundo señala a {p}: está fundido, un cambio le vendría bien.'];
+    'El segundo señala a {p}: está fundido, un cambio le vendría bien.',
+    'Jugada ensayada', 'Estructura', 'Intervención', 'El equipo no se entiende',
+    'Desmarque', 'Presión', 'Amplitud'];
   const langs = ['it', 'fr', 'de', 'pl', 'ru', 'ja', 'zh'];
   const strict = {};
   langs.forEach(lg => {

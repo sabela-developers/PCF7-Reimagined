@@ -1670,11 +1670,30 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 /* ---------- Partido visual 2D (F-21) ---------- */
 .mviz { margin: 12px auto 0; max-width: 660px; }
 .mviz__stage {
+  position: relative;
   border-radius: 10px; overflow: hidden;
   border: 1px solid var(--line);
   box-shadow: 0 6px 22px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .35);
 }
 .mviz__svg { display: block; width: 100%; height: auto; }
+/* V3: flecha dibujada del plan, pegada al punto (spec partido-visual r.4) */
+.mviz__vec { stroke: var(--gold); stroke-width: .32; fill: none; opacity: .62; stroke-linecap: round; }
+.mviz__vec--back { stroke: #38bdf8; }
+.mviz__vec--mark { stroke: #f472b6; stroke-dasharray: .7 .55; }
+/* V3: ruta de la jugada firmada mientras se recrea */
+.mviz__play { fill: none; stroke: #e8f5e9; stroke-width: .5; opacity: .65; stroke-dasharray: 1.5 .9; }
+.mviz__play--main { stroke: var(--gold); stroke-width: .7; opacity: .9; }
+/* V3: globo que nombra el canal de la jugada recreada */
+.mviz__call {
+  position: absolute; top: 7px; left: 9px; z-index: 2;
+  padding: 3px 10px; border-radius: 8px;
+  background: rgba(10, 16, 30, .82); border: 1px solid rgba(var(--th4-rgb) / .55);
+  color: var(--gold); font-size: 11.5px; font-weight: 700; letter-spacing: .3px;
+  pointer-events: none; transition: opacity .5s ease;
+}
+.mviz__call--stop, .mviz__call--ruptura { color: #7dd3fc; border-color: rgba(125, 211, 252, .45); }
+.mviz__call.is-done { opacity: 0; }
+.mviz__tl-ev.is-signed { box-shadow: 0 0 0 1px rgba(253, 224, 71, .8), 0 0 5px rgba(253, 224, 71, .55); }
 .mviz__mark { fill: #e8f5e9; }
 .mviz__pl circle { filter: drop-shadow(0 .4px .8px rgba(0, 0, 0, .6)); }
 .mviz__pl.is-user circle { filter: drop-shadow(0 0 1.4px rgba(253, 224, 71, .9)); }

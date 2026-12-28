@@ -1,8 +1,57 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 22, F-22 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 23, F-23 POR APROBAR).
 
 ## Estado
+
+**F-23 POR APROBAR** — partido visual V3: el dibujo de la pizarra se
+firma en el campo (spec `specs/partido-visual.md` regla 4, slice V3;
+dep. F-22 POR APROBAR). Verde en el intento 1/3:
+`smoke-partido-visual.mjs` V3 0 fallos / 0 errores JS (14 secciones),
+`npm test` 170/170, `npm run build` OK, `smoke-tactica-real` verde.
+Capturas para tu OK en `docs/factory/capturas/f23-partido-visual-
+{1920,1440}.png` (pausa a mitad de la jugada ensayada: cheurones en los
+puntos, polilínea de la jugada y el globo del canal).
+
+- **Flechas del dibujo** (`model.pro` en `app.js::vizModelLive`):
+  `proAdvancedView()` devuelve las flechas rotadas a pizarra; aquí se
+  desrotan a deltas normalizados por slot y el visor los pinta como
+  cheurón `.mviz__vec` dentro del punto — cada punto instruido recorre
+  su vector en un vaivén de ~7-9' con fase por jugador.
+- **Recreación** (`matchviz.js`): `livePeekAll(upto)` (nuevo export de
+  `league.js`, eventos pendientes ya sorteados del buffer, retractables)
+  deja mirar ~2.4' por delante (`PLAY_LEAD`); cuando entra un suceso
+  firmado en ventana arranca la coreografía de su canal:
+  gol-desmarque/presión/banda/estructura, jugada ensayada (patrón con
+  `pid2` = pasador), intervención defensiva y ruptura a solas
+  («El equipo no se entiende»). Polilínea `.mviz__play` con la ruta,
+  balón guionizado, globo `.mviz__call` con la clave i18n del canal
+  (`opts.playLabel`) y destello del marcador (`is-signed` en la
+  timeline). Si el actor sale en un cambio, la jugada aborta.
+  `state().plays` registra {kind,min,pid,channel,pattern,call,moved}
+  para el harness.
+- **OJO sembrar un partido VISUAL**: la semilla mulberry32 debe quedar
+  instalada TODO el partido — en viz los tramos se sortean perezosos
+  vía `liveEnsure` y restaurar tras el clic solo siembra `playOpen`.
+  El visor usa su propia mulberry32 (`model.seed`) y `app.js` no
+  consume `Math.random`: el stream del motor reproduce `playNext`
+  exacto (verificado por paridad de marcador en el smoke). audio.js
+  solo consume `Math.random` en el PRIMER `ensure()` (noiseBuf) —
+  con el audio ya desbloqueado no desincroniza.
+- **OJO rareza estadística**: gol firmado + intervención en el MISMO
+  partido puede no aparecer ni en 1500 semillas según el estado del
+  equipo — el harness siembra dos partidos distintos (uno por suceso).
+- i18n: 4 claves nuevas ×7 (Jugada ensayada, Estructura, Intervención,
+  El equipo no se entiende); gol/parada reusan Desmarque, Presión,
+  Amplitud y «Marcaje».
+
+## Siguiente
+
+**F2-1a** — ojeadores: media como rango por calidad/tiempo (spec
+`specs/f2-ojeadores.md`; dep. F-19 POR APROBAR). Fase 1 cerrada salvo
+las bloqueadas por respuesta del usuario (F-24, F-25, F-26).
+
+## Estado anterior
 
 **F-22 POR APROBAR** — partido visual V2: cambios en vivo durante la
 pausa con efecto en el sim restante (spec `specs/partido-visual.md`,

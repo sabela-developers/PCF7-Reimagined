@@ -60,7 +60,13 @@
          'viz' = partido visual corriendo y pausa a media parte (F-21).
          'viz2' = partido visual con el panel de cambios abierto y una
          sustitución real ya ejecutada (la captura de F-22: cambios en
-         vivo durante la pausa). */
+         vivo durante la pausa).
+         'viz3' = dibujo PRO extremo por cirugía (desmarques, repliegues
+         y la jugada ensayada) + barrido de semillas in-page: partido
+         visual sembrado con gol firmado y pausa DURANTE la recreación —
+         la captura enseña los cheurones de la pizarra en los puntos, la
+         polilínea de la jugada y el globo del canal (la captura de
+         F-23). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -394,6 +400,83 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(200);
     await page.locator('.mviz__panel [data-action="viz-in"]').first().click();
     await page.waitForTimeout(400);
+  }
+
+  if (prep === 'viz3') {
+    /* F-23: firma del dibujo en el visor. Cirugía PRO extrema + patrón
+       encadenado (mismo dibujo del smoke V3), barrido de semillas para
+       localizar un partido con gol firmado —preferiblemente el
+       ensayado— y el partido visual pausado a mitad de la coreografía:
+       cheurones, polilínea y globo congelados en el fotograma. */
+    const found = await page.evaluate((src) => {
+      eval(src);
+      const L = PCF.league;
+      const pos = L.proFactoryPositions(L.state.formation);
+      const cx = v => Math.max(0.03, Math.min(0.97, v));
+      const fslots = PCF.DATA.formations[L.state.formation] || [];
+      const xiPos = L.state.xi.map((id, i) => { const p = L.player(id); return p ? { i, pos: p.pos } : null; });
+      const medI = xiPos.findIndex(x => x && x.pos === 'MED');
+      const delI = xiPos.findIndex(x => x && x.pos === 'DEL');
+      const arrows = [];
+      fslots.forEach((sl, i) => {
+        if (i === 0) return;
+        if (sl.pos === 'DEL') arrows.push({ slot: i, type: 'arrow_run', toX: cx(pos.attackPos[i].x + 0.24), toY: pos.attackPos[i].y });
+        else arrows.push({ slot: i, type: 'arrow_back', toX: cx(pos.defensePos[i].x - 0.24), toY: pos.defensePos[i].y });
+      });
+      if (medI >= 0 && delI >= 0) {
+        const delP = pos.attackPos[delI];
+        const zone = { x: cx(delP.x + 0.18), y: 0.5 };
+        arrows.push({ slot: delI, type: 'arrow_run', toX: zone.x, toY: zone.y });
+        arrows.push({ slot: medI, type: 'arrow_cut', toX: zone.x, toY: zone.y, toSlot: delI, shotX: 0.96, shotY: 0.5 });
+      }
+      const mkSlot = () => ({
+        formation: L.state.formation,
+        attackPos: pos.attackPos.map(p => ({ x: p.x, y: p.y })),
+        defensePos: pos.defensePos.map(p => ({ x: p.x, y: p.y })),
+        pressureLineX: 0.72, attackLanes: [true, false, true],
+        arrows: arrows.map(a => ({ ...a })),
+      });
+      const s0 = mkSlot();
+      L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+      L.save();
+      const real = Math.random;
+      let hit = null;
+      for (let seed = 1; seed <= 3000 && !hit; seed++) {
+        L.load();
+        Math.random = mulberry32(seed);
+        const m = L.playNext();
+        const tg = (m ? m.events : []).find(e => e.type === 'goal' && e.user && e.tactical);
+        if (tg && tg.pattern) hit = { seed, min: tg.min };
+      }
+      if (!hit) for (let seed = 1; seed <= 3000 && !hit; seed++) {
+        L.load();
+        Math.random = mulberry32(seed);
+        const m = L.playNext();
+        const tg = (m ? m.events : []).find(e => e.type === 'goal' && e.user && e.tactical);
+        if (tg) hit = { seed, min: tg.min };
+      }
+      L.load();
+      Math.random = real;
+      return hit;
+    }, PRNG_SRC);
+    console.log(`[${tag}] viz3 seed=${found ? found.seed : '—'} min=${found ? found.min : '—'}`);
+    if (found) {
+      await page.locator('#btn-play').first().click();
+      await page.waitForTimeout(900);
+      await page.evaluate(([src, s]) => {
+        eval(src);
+        Math.random = mulberry32(s); /* queda instalada todo el partido */
+        document.querySelector('[data-action="viz"]').click();
+      }, [PRNG_SRC, found.seed]);
+      /* Pausa a mitad de la jugada (la coreografía arranca ~2.4' antes
+         del minuto del gol y vive hasta que el evento emite). */
+      await page.waitForFunction((edge) => {
+        const v = PCF.matchviz.active();
+        return v && v.state().play && v.state().min >= edge;
+      }, found.min - 1.9, { timeout: 30000 }).catch(() => {});
+      await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+      await page.waitForTimeout(350);
+    }
   }
 
   if (prep === 'pretemporada') {

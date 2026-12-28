@@ -1,5 +1,42 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-23 partido visual V3: las jugadas firmadas se recrean (sesión 23)
+
+**Hecho**: la pizarra se firma en el campo. Los puntos del usuario
+llevan ahora el cheurón `.mviz__vec` de cada flecha dibujada (deltas
+desrotados de `proAdvancedView` en `model.pro`) y recorren su vector en
+un vaivén de ~7-9' con fase propia. La recreación: `livePeekAll`
+(nuevo export, los eventos pendientes ya sorteados del buffer)
+anticipa ~2.4' cada suceso firmado y el visor lo coreografía por
+canal — el desmarque rompe líneas con la diagonal dibujada, el gol de
+presión nace del robo colectivo, el de banda sube por el carril
+pintado, el de estructura sale del repliegue ordenado, la jugada
+ensayada repite la ruta pizarra-pizarra con el pase del habilitador
+(`pid2` nuevo en el evento de patrón), la intervención defensiva
+muestra el corte y la ruptura de cohesión arranca en soledad
+(«El equipo no se entiende»). Polilínea `.mviz__play` con la ruta,
+balón guionizado, globo `.mviz__call` con la clave del canal y
+marcador `is-signed` en la línea temporal; si el actor sale en un
+cambio, la jugada aborta. `state().plays` deja el registro verificable
+{kind,min,pid,channel,moved,call}. 4 claves i18n nuevas ×7.
+**Lección del harness**: en modo visual la semilla mulberry32 debe
+quedar instalada TODO el partido — los tramos se sortean perezosos
+(`liveEnsure`), no como en `playNext` donde todo corre dentro de la
+llamada sembrada. Paridad comprobada por marcador contra el barrido.
+
+**Verificado**: `smoke-partido-visual.mjs` ampliado a V3 (14
+secciones), verde 0 fallos / 0 errores JS — cirugía `tactics.pro`
+extrema + patrón encadenado, barridos por save/load: gol ensayado
+recreado (moved 12.1, globo «Jugada ensayada», paridad 3-0),
+intervención `stop-pressure` (paridad 2-3) y ruptura geométrica a
+solas (moved 8.7) — más flechas 10/10 en DOM, recorrido del vector,
+control negativo vecs=0 sin dibujo, sustitución aborta, i18n ×7.
+`npm test` 170/170, `npm run build` OK, `smoke-tactica-real` verde.
+**Capturas**: `capturas/f23-partido-visual-{1920,1440}.png` — pausa a
+mitad de la jugada ensayada (56'): cheurones, polilínea y globo.
+**Siguiente**: F2-1a (ojeadores: media como rango por calidad/tiempo)
+— fase 1 cerrada salvo las bloqueadas por respuesta (F-24/25/26).
+
 ## 2026-12-28 — F-22 partido visual V2: cambios en vivo (sesión 22)
 
 **Hecho**: el partido del usuario deja de sortearse de golpe — nace el

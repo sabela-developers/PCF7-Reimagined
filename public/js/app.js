@@ -6235,8 +6235,40 @@
     const seedStr = `${open.h}|${open.a}|${open.e ? S().ev : 'p'}`;
     let seed = 0;
     for (const ch of seedStr) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
-    return { seed, userHome: open.userHome, events: [], ...vizTeams(open.h, open.a) };
+    const model = { seed, userHome: open.userHome, events: [], ...vizTeams(open.h, open.a) };
+    /* V3 (spec partido-visual regla 4): las flechas del plan activo
+       viajan con el modelo — el visor las pinta pegadas a los puntos y
+       les hace recorrer su vector. proAdvancedView las agrega rotadas a
+       la orientación de la pizarra (dxh = -dy/100, dyh = dx/100); aquí
+       se desrotan a deltas normalizados (x = profundidad hacia el ataque,
+       y = anchura) y el visor aplica el espejo del lado del usuario. */
+    const av = L.proAdvancedView && L.proAdvancedView();
+    if (av) {
+      const arrows = {};
+      const add = (slot, r, kind) => {
+        const a = arrows[slot] || (arrows[slot] = { x: 0, y: 0, kind });
+        a.x += -(r.dy || 0) / 100; a.y += (r.dx || 0) / 100;
+      };
+      Object.entries((av.runs && av.runs.attack) || {}).forEach(([s, r]) => add(s, r, 'run'));
+      Object.entries((av.runs && av.runs.defense) || {}).forEach(([s, r]) => add(s, r, 'back'));
+      Object.keys(av.marking || {}).forEach(s => { arrows[s] = { x: -0.05, y: 0, kind: 'mark' }; });
+      model.pro = { arrows, lanes: av.lanes || [true, true, true] };
+    }
+    return model;
   }
+
+  /* V3: el globo que nombra la jugada firmada mientras se recrea —
+     los canales ya tienen clave propia en i18n. */
+  const VIZ_PLAY_LABEL = e => {
+    if (!e || !e.user) return null;
+    if (e.type === 'goal') {
+      if (e.pattern) return 'Jugada ensayada';
+      return { run: 'Desmarque', pressure: 'Presión', lane: 'Amplitud', shape: 'Estructura' }[e.tactical] || null;
+    }
+    if (e.type === 'tactic' && e.min < 90 && !/^Informe/.test(e.key || ''))
+      return e.tactical ? 'Intervención' : 'El equipo no se entiende';
+    return null;
+  };
 
   /* Panel de cambios en vivo (F-22): dentro del .mviz — abrirlo pone el
      partido en pausa y cada cambio re-sortea en el motor lo dibujado no
@@ -6353,6 +6385,8 @@
         onFinish: finish,
         feed: upto => L.liveFeed(upto),
         peek: upto => L.livePeek(upto),
+        peekAll: upto => L.livePeekAll(upto),
+        playLabel: e => { const k = VIZ_PLAY_LABEL(e); return k ? t(k) : null; },
       });
       return;
     }

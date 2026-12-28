@@ -2703,6 +2703,10 @@ PCF.i18n = (() => {
     // ----- Pizarra y simulador 2D de jugada -----
     "Mover": ["Muovi", "Déplacer", "Bewegen", "Przesuń", "Двигать", "移動", "移动"],
     "Desmarque": ["Smarcamento", "Démarquage", "Ablösen", "Zejście z krycia", "Открывание", "抜け出し", "摆脱"],
+    "Jugada ensayada": ["Giocata provata", "Combinaison travaillée", "Eintrainierter Spielzug", "Zagrany schemat", "Отработанная комбинация", "練習済みの連携", "演练配合"],
+    "Estructura": ["Struttura", "Structure", "Struktur", "Struktura", "Структура", "組織", "结构"],
+    "Intervención": ["Intervento", "Intervention", "Eingriff", "Interwencja", "Перехват", "インターセプト", "拦截"],
+    "El equipo no se entiende": ["La squadra non si capisce", "L'équipe ne se comprend pas", "Das Team versteht sich nicht", "Zespół się nie rozumie", "Команда не понимает друг друга", "チームが噛み合わない", "全队配合失灵"],
     "Diagonal": ["Diagonale", "Diagonale", "Diagonale", "Przekątna", "Диагональ", "ダイアゴナル", "斜线"],
     "Repliegue": ["Ripiegatura", "Repli", "Rückzug", "Wycofanie", "Отход", "撤退", "回撤"],
     "Marcaje": ["Marcatura", "Marquage", "Deckung", "Krycie", "Опека", "マーク", "盯人"],

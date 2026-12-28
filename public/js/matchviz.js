@@ -1,5 +1,5 @@
 /* matchviz.js — visor 2D del partido (factory F-21, spec partido-visual V1;
-   feed perezoso F-22 V2).
+   feed perezoso F-22 V2; recreación de jugadas firmadas F-23 V3).
 
    No simula nada: REPRODUCE sobre un campo SVG los eventos que league.js
    decide. Dos vías de eventos:
@@ -22,10 +22,20 @@
    El RNG es propio (mulberry32 sobre model.seed): el dibujo de cada
    partido es determinista y el harness puede verificarlo.
 
+   V3 (spec regla 4): las flechas del plan activo viajan en model.pro
+   (deltas normalizados por slot) y se pintan pegadas a los puntos —
+   cada jugador instruido recorre periódicamente su vector dibujado.
+   Además los sucesos firmados (gol por canal, intervención defensiva,
+   ruptura de la jugada pautada) se RECREAN: ~2.4' antes de su minuto la
+   jugada se coreografía (actor, apoyos, secuencia del balón) con su
+   polilínea y el globo del canal. En el partido abierto el espejo es
+   opts.peekAll(upto) — el sorteo por delante sigue siendo retractil.
+
    API: ctl = PCF.matchviz.mount(host, model,
-          { onMinute, onEvent, onFinish, feed?, peek? })
+          { onMinute, onEvent, onFinish, feed?, peek?, peekAll?, playLabel? })
    ctl.state() → { min, speed, paused, finished, eventsDone, eventsTotal,
-                   nextEventMin, tickMs }  — para la barra y el harness.
+                   nextEventMin, tickMs, vecs, play, plays }
+                   — para la barra y el harness.
    ctl.addEvents(list) — narra eventos externos al momento (cambios).
    ctl.fork(min) — descarta lo pendiente tras un re-sorteio del motor.
    ctl.subDot(outId, inP) — el punto del saliente pasa al entrante. */
@@ -46,6 +56,21 @@ PCF.matchviz = (() => {
   };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, k) => a + (b - a) * k;
+  const PLAY_LEAD = 2.4;            // ventana de recreación antes del suceso
+
+  /* V3: ¿el suceso lleva firma recreable? Gol por canal, gol de jugada
+     ensayada (pattern), intervención defensiva (tactic con canal) y
+     ruptura por cohesión (tactic sin canal — nunca el informe del 90'). */
+  const signedKind = e => {
+    if (!e || !e.user) return null;
+    if (e.type === 'goal') {
+      if (e.pattern) return 'pattern';
+      return e.tactical ? 'gol-' + e.tactical : null;
+    }
+    if (e.type === 'tactic' && e.min < 90 && !/^Informe/.test(e.key || ''))
+      return e.tactical ? 'stop-' + e.tactical : 'ruptura';
+    return null;
+  };
 
   /* Once en líneas: agrupa por posición gruesa y reparte cada línea en
      vertical alrededor del eje. El local ataca hacia la derecha (x→100)
@@ -54,27 +79,30 @@ PCF.matchviz = (() => {
     const xi = (team.xi && team.xi.length ? team.xi : FALLBACK_XI.map(pos => ({ pos })))
       .slice(0, 11);
     const lines = { POR: [], DEF: [], MED: [], DEL: [] };
-    xi.forEach(p => { (lines[p.pos] || lines.MED).push(p); });
+    /* El slot es el índice en el once — la clave con la que la pizarra
+       PRO refiere a cada jugador (sus flechas viven por slot). */
+    xi.forEach((p, i) => { (lines[p.pos] || lines.MED).push({ p, slot: i }); });
     /* Un solo portero dibujado: los POR sobrantes del roster caen a la
        línea de defensa. */
     while (lines.POR.length > 1) lines.DEF.unshift(lines.POR.pop());
     /* Si la plantilla no trae líneas reconocibles, cae al 4-4-2 honesto. */
     if (!lines.POR.length || (!lines.DEF.length && !lines.DEL.length)) {
-      const flat = FALLBACK_XI.map((pos, i) => ({ pos, name: xi[i] && xi[i].name }));
-      lines.POR = flat.filter(p => p.pos === 'POR');
-      lines.DEF = flat.filter(p => p.pos === 'DEF');
-      lines.MED = flat.filter(p => p.pos === 'MED');
-      lines.DEL = flat.filter(p => p.pos === 'DEL');
+      const flat = FALLBACK_XI.map((pos, i) => ({ p: { pos, name: xi[i] && xi[i].name }, slot: i }));
+      lines.POR = flat.filter(g => g.p.pos === 'POR');
+      lines.DEF = flat.filter(g => g.p.pos === 'DEF');
+      lines.MED = flat.filter(g => g.p.pos === 'MED');
+      lines.DEL = flat.filter(g => g.p.pos === 'DEL');
     }
     const dots = [];
     LINE_ORDER.forEach(line => {
       const players = lines[line];
       const n = players.length;
-      players.forEach((p, i) => {
+      players.forEach((g, i) => {
+        const p = g.p;
         const bx = POS_X[line];
         const by = line === 'POR' ? 31 : 31 + (i - (n - 1) / 2) * (POS_SPREAD[line] || 11);
         dots.push({
-          p, line, side,
+          p, slot: g.slot, line, side,
           bx, by,                       // posición base (coordenadas del local)
           x: 0, y: 0,                   // posición viva
           w1: 1.4 + rnd() * 1.6,        // amplitud del vaivén
@@ -130,7 +158,7 @@ PCF.matchviz = (() => {
     const rnd = mulberry32((model.seed >>> 0) || 1);
     host.innerHTML = pitchSvg() +
       `<div class="mviz__tl"><div class="mviz__tl-fill"></div>${(model.events || [])
-        .map(e => `<span class="mviz__tl-ev ev--${e.type}${e.user ? ' is-user' : ''}" style="left:${clamp(e.min, 0, 90) / 90 * 100}%" title="${e.min}'"></span>`)
+        .map(e => `<span class="mviz__tl-ev ev--${e.type}${e.user ? ' is-user' : ''}${signedKind(e) ? ' is-signed' : ''}" style="left:${clamp(e.min, 0, 90) / 90 * 100}%" title="${e.min}'"></span>`)
         .join('')}</div>`;
     const svg = host.querySelector('.mviz__svg');
     const gDots = host.querySelector('.mviz__dots');
@@ -168,6 +196,35 @@ PCF.matchviz = (() => {
     const pidMap = new Map();
     dots.forEach(d => { if (d.p && d.p.id != null) pidMap.set(String(d.p.id), d); });
 
+    /* V3 (spec regla 4): las flechas del plan activo, pegadas a los
+       puntos del usuario — cada jugador instruido lleva su cheurón en la
+       dirección dibujada y recorre el vector periódicamente (en frame).
+       Los deltas llegan normalizados (x profundidad al ataque, y anchura)
+       y se escalan al campo con el espejo del lado del usuario. */
+    const userSide = model.userHome ? 'h' : 'a';
+    const mir = userSide === 'h' ? 1 : -1;
+    const proArrows = (model.pro && model.pro.arrows) || {};
+    dots.forEach(d => {
+      if (d.side !== userSide || d.slot == null) return;
+      const a = proArrows[String(d.slot)];
+      if (!a) return;
+      const vx = (a.x || 0) * 100 * mir, vy = (a.y || 0) * 62;
+      const len = Math.hypot(vx, vy);
+      if (len < 1.5) return;
+      const cap = Math.min(len, 14) / len;
+      d.vec = { x: vx * cap, y: vy * cap, kind: a.kind || 'run' };
+      d.rp = rnd();                            // fase propia del recorrido
+      const ux = vx / len, uy = vy / len, nl = Math.min(4.2, len * 0.5);
+      const tx = ux * nl, ty = uy * nl, px = -uy * 0.9, py = ux * 0.9;
+      const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pth.setAttribute('d',
+        `M 0 0 L ${tx.toFixed(2)} ${ty.toFixed(2)}` +
+        ` M ${tx.toFixed(2)} ${ty.toFixed(2)} L ${(tx - ux * 1.3 + px).toFixed(2)} ${(ty - uy * 1.3 + py).toFixed(2)}` +
+        ` M ${tx.toFixed(2)} ${ty.toFixed(2)} L ${(tx - ux * 1.3 - px).toFixed(2)} ${(ty - uy * 1.3 - py).toFixed(2)}`);
+      pth.setAttribute('class', `mviz__vec mviz__vec--${d.vec.kind}`);
+      d.el.insertBefore(pth, d.el.firstChild);
+    });
+
     /* Partido abierto (F-22): con opts.feed los eventos llegan perezosos
        según el reloj — evs solo archiva lo ya narrado y la línea de
        tiempo crece con cada evento emitido. */
@@ -187,7 +244,7 @@ PCF.matchviz = (() => {
     const addMarker = e => {
       if (!tlHost) return;
       const s = document.createElement('span');
-      s.className = `mviz__tl-ev ev--${e.type}${e.user ? ' is-user' : ''}`;
+      s.className = `mviz__tl-ev ev--${e.type}${e.user ? ' is-user' : ''}${signedKind(e) ? ' is-signed' : ''}`;
       s.style.left = (clamp(e.min, 0, 90) / 90 * 100) + '%';
       s.title = `${e.min}'`;
       tlHost.appendChild(s);
@@ -201,6 +258,7 @@ PCF.matchviz = (() => {
       else if (e.type === 'tactic') pulse(e, '#38bdf8');
       else if (e.type === 'sub') pulse(e, '#4ade80');
       else if (e.type === 'info') spawnFx(50, 31, '#6ee7b7', 1.5, 6, 1.4);
+      if (play && e === play.ev) endPlay(true);   // V3: la jugada concluye al narrarse
       if (opts.onEvent) opts.onEvent(e);
     };
     const emitDue = () => {
@@ -227,6 +285,166 @@ PCF.matchviz = (() => {
       const d = e.pid != null ? pidMap.get(String(e.pid)) : null;
       if (d) spawnFx(d.x, d.y, color, 1.7, 5, 1.4);
       else spawnFx(ball.x, ball.y, color, 1.4, 4, 1.2);
+    };
+
+    /* ---------- V3: recreación de jugadas firmadas ----------
+       PLAY_LEAD minutos antes del suceso la jugada se coreografía: los
+       puntos con guion siguen su ruta interpolada, el balón su secuencia
+       y una polilínea dibuja el camino — gol de canal, patrón ensayado,
+       intervención defensiva o ruptura a solas. La pausa la congela
+       (deriva de min) y un cambio en pausa la aborta sin registrarla:
+       el motor resorteó su suceso. */
+    let play = null;
+    const playsDone = [];
+
+    const interpPts = (pts, tm) => {
+      if (tm <= pts[0].t) return pts[0];
+      const last = pts[pts.length - 1];
+      if (tm >= last.t) return last;
+      for (let i = 1; i < pts.length; i++) {
+        if (tm <= pts[i].t) {
+          const a = pts[i - 1], b = pts[i];
+          const k = clamp((tm - a.t) / Math.max(0.001, b.t - a.t), 0, 1);
+          const e = k * k * (3 - 2 * k);
+          return { x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e) };
+        }
+      }
+      return last;
+    };
+
+    const endPlay = done => {
+      if (!play) return;
+      if (done) playsDone.push({
+        kind: play.kind, min: play.ev.min,
+        pid: play.ev.pid != null ? play.ev.pid : null,
+        channel: play.ev.tactical || null, pattern: !!play.ev.pattern,
+        call: play.call ? play.call.textContent : null,
+        moved: Math.round(play.moved * 10) / 10,
+      });
+      (play.polys || []).forEach(pl => pl.remove());
+      if (play.call) {
+        const c = play.call;
+        c.classList.add('is-done');
+        setTimeout(() => c.remove(), 1600);
+      }
+      play = null;
+      wpT = 0;                                   // el balón vuelve a su juego
+    };
+
+    const buildPlay = e => {
+      const kind = signedKind(e);
+      if (!kind) return;
+      const side = e.side || userSide;
+      const dir = side === 'h' ? 1 : -1;
+      const gx = goalX(side);                            // portería atacada
+      const ownGx = side === 'h' ? 1.2 : FW - 1.2;       // portería propia
+      const t0 = Math.max(min, e.min - PLAY_LEAD);
+      play = { ev: e, kind, moves: new Map(), ball: null, surge: 0, actor: null, polys: null, call: null, moved: 0, lastXY: null };
+      const actor = e.pid != null ? pidMap.get(String(e.pid)) : null;
+      play.actor = actor;
+      const M = (d, pts) => { if (d) play.moves.set(d, [{ t: t0, x: d.x, y: d.y }].concat(pts)); };
+      const own = () => dots.filter(d => d.side === side && d.line !== 'POR');
+      const nearestRival = (x, y) => {
+        let rob = null, rd = 1e9;
+        dots.forEach(d => {
+          if (d.side === side || d.line === 'POR') return;
+          const dd = Math.hypot(d.x - x, d.y - y);
+          if (dd < rd) { rd = dd; rob = d; }
+        });
+        return rob;
+      };
+      if (kind === 'gol-run' || kind === 'pattern') {
+        /* Desmarque (o jugada ensayada): el finalizador arranca la
+           carrera dibujada; en patrón el balón pasa por el habilitador. */
+        const passer = e.pid2 != null ? pidMap.get(String(e.pid2)) : null;
+        const to = { x: gx - dir * 8, y: actor ? clamp(actor.y + (rnd() - 0.5) * 8, 13, 49) : 31 };
+        M(actor, [{ t: e.min - 0.15, x: to.x, y: to.y }]);
+        play.ball = passer
+          ? [{ t: t0, x: ball.x, y: ball.y }, { t: e.min - 1.5, x: passer.x, y: passer.y }, { t: e.min - 0.2, x: to.x - dir * 4, y: to.y }, { t: e.min, x: gx, y: 31 }]
+          : [{ t: t0, x: ball.x, y: ball.y }, { t: e.min - 1.1, x: gx - dir * 34, y: 26 + rnd() * 10 }, { t: e.min - 0.15, x: to.x, y: to.y }, { t: e.min, x: gx, y: 31 }];
+      } else if (kind === 'gol-pressure') {
+        /* Presión pautada: los dos más próximos acosan al portador, el
+           balón se roba y el actor define a la contra. */
+        const rob = nearestRival(ball.x, ball.y);
+        const rp = rob ? { x: rob.x, y: rob.y } : { x: ball.x, y: ball.y };
+        own().filter(d => d !== actor)
+          .sort((a, b) => Math.hypot(a.x - rp.x, a.y - rp.y) - Math.hypot(b.x - rp.x, b.y - rp.y))
+          .slice(0, 2)
+          .forEach((m, i) => M(m, [{ t: e.min - 0.9, x: rp.x + (i ? 1.7 : -1.7), y: rp.y + (i ? -1.5 : 1.5) }]));
+        const to = { x: gx - dir * 10, y: 31 + (rnd() - 0.5) * 14 };
+        M(actor, [{ t: e.min - 0.85, x: rp.x, y: rp.y }, { t: e.min - 0.15, x: to.x, y: to.y }]);
+        play.ball = [{ t: t0, x: ball.x, y: ball.y }, { t: e.min - 0.9, x: rp.x, y: rp.y }, { t: e.min - 0.55, x: to.x - dir * 12, y: to.y }, { t: e.min, x: gx, y: 31 }];
+      } else if (kind === 'gol-lane') {
+        /* Amplitud: el extremo llega a la cal y centra al rematador. */
+        let wing = null, wd = -1;
+        own().forEach(d => { const w = Math.abs(d.by - 31); if (w > wd) { wd = w; wing = d; } });
+        const flank = wing && wing.by < 31 ? 8 : 54;
+        const wingTo = { x: gx - dir * 14, y: flank };
+        M(wing, [{ t: e.min - 0.8, x: wingTo.x, y: wingTo.y }]);
+        const to = { x: gx - dir * 7, y: 31 + (flank < 31 ? 7 : -7) };
+        M(actor, [{ t: e.min - 0.2, x: to.x, y: to.y }]);
+        play.ball = [{ t: t0, x: ball.x, y: ball.y }, { t: e.min - 1.2, x: wingTo.x, y: wingTo.y }, { t: e.min - 0.25, x: to.x, y: to.y }, { t: e.min, x: gx, y: 31 }];
+      } else if (kind === 'gol-shape') {
+        /* Estructura: el bloque entero empuja y el balón progresa. */
+        play.surge = dir * 9;
+        const to = { x: gx - dir * 8, y: 31 + (rnd() - 0.5) * 8 };
+        M(actor, [{ t: e.min - 0.2, x: to.x, y: to.y }]);
+        play.ball = [{ t: t0, x: ball.x, y: ball.y }, { t: e.min - 0.9, x: 50 + dir * 16, y: 28 + rnd() * 6 }, { t: e.min - 0.2, x: to.x, y: to.y }, { t: e.min, x: gx, y: 31 }];
+      } else if (kind === 'stop-run') {
+        M(actor, [{ t: e.min - 0.1, x: ownGx + dir * 12, y: actor ? actor.y : 31 }]);
+      } else if (kind === 'stop-pressure') {
+        const rp = { x: ball.x, y: ball.y };
+        M(actor, [{ t: e.min - 0.4, x: rp.x, y: rp.y }]);
+        play.ball = [{ t: t0, x: ball.x, y: ball.y }, { t: e.min - 0.3, x: rp.x - dir * 5, y: rp.y + (rnd() - 0.5) * 8 }, { t: e.min, x: rp.x - dir * 13, y: rp.y + (rnd() - 0.5) * 10 }];
+      } else if (kind === 'stop-marking') {
+        /* Marcaje individual: el defensor se pega al delantero rival más
+           cercano a la zona de peligro. */
+        const rob = nearestRival(gx - dir * 24, 31);
+        M(actor, rob ? [{ t: e.min - 0.3, x: rob.x - dir * 1.4, y: rob.y }] : []);
+      } else if (kind === 'ruptura') {
+        /* El actor arranca la jugada pautada SOLO — nadie le acompaña
+           (ni apoyos ni balón) y acaba dándose la vuelta. */
+        if (actor) M(actor, [
+          { t: e.min - 1.1, x: actor.x + dir * 16, y: actor.y },
+          { t: e.min - 0.1, x: actor.x, y: actor.y },
+        ]);
+      }
+      /* La polilínea de la ruta (máx. 4 guionistas; la del actor, más
+         gruesa) y el globo con el nombre del canal. */
+      play.polys = [...play.moves.entries()].slice(0, 4).map(([d, pts]) => {
+        const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        pl.setAttribute('points', pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+        pl.setAttribute('class', 'mviz__play' + (d === actor ? ' mviz__play--main' : ''));
+        gFx.appendChild(pl);
+        return pl;
+      });
+      if (opts.playLabel) {
+        const txt = opts.playLabel(e);
+        if (txt) {
+          const c = document.createElement('div');
+          c.className = 'mviz__call mviz__call--' + kind.split('-')[0];
+          c.textContent = txt;
+          host.appendChild(c);
+          play.call = c;
+        }
+      }
+    };
+
+    /* El suceso firmado más próximo dentro de la ventana — el espejo del
+       partido abierto es peekAll (sorteo por delante, retractable). */
+    const scanPlay = () => {
+      let best = null;
+      const cand = e => { if (signedKind(e) && e.min > min && e.min - min <= PLAY_LEAD && (!best || e.min < best.min)) best = e; };
+      if (liveFeed) { if (opts.peekAll) opts.peekAll(min + PLAY_LEAD + 0.05).forEach(cand); }
+      else { for (let i = idx; i < evs.length && evs[i].min <= min + PLAY_LEAD; i++) cand(evs[i]); }
+      if (best && (!play || play.ev !== best)) { if (play) endPlay(false); buildPlay(best); }
+    };
+    /* ¿Sigue el suceso de la jugada en el buffer del motor? Si un cambio
+       en pausa lo resorteó, la recreación aborta sin registrarla. */
+    const playAlive = () => {
+      if (!play) return false;
+      if (liveFeed) return !opts.peekAll || opts.peekAll(min + PLAY_LEAD + 0.05).includes(play.ev);
+      return evs.includes(play.ev);
     };
 
     /* Punto de mira del balón: si el próximo evento está cerca el balón
@@ -270,11 +488,22 @@ PCF.matchviz = (() => {
         const target = ph.side === s ? 1 : 0;
         sideShift[s] = lerp(sideShift[s], target, clamp(dt / 600, 0, 1));
       });
-      /* Balón hacia el punto de mira. */
-      const bdx = wp.x - ball.x, bdy = wp.y - ball.y;
-      const bdist = Math.hypot(bdx, bdy);
-      const bstep = 30 * dmin;                               // la pausa congela también el balón
-      if (bdist > 0.01) { const k = Math.min(1, bstep / bdist); ball.x += bdx * k; ball.y += bdy * k; }
+      /* V3: vida de la jugada recreada — abortar si el motor retractó
+         el suceso (cambio en pausa) o arrancar la próxima firmada que
+         entra en la ventana. */
+      if (play && !playAlive()) endPlay(false);
+      scanPlay();
+      /* Balón: en jugada recreada sigue la secuencia guionizada; si no,
+         hacia el punto de mira. */
+      if (play && play.ball) {
+        const bp = interpPts(play.ball, min);
+        ball.x = bp.x; ball.y = bp.y;
+      } else {
+        const bdx = wp.x - ball.x, bdy = wp.y - ball.y;
+        const bdist = Math.hypot(bdx, bdy);
+        const bstep = 30 * dmin;                             // la pausa congela también el balón
+        if (bdist > 0.01) { const k = Math.min(1, bstep / bdist); ball.x += bdx * k; ball.y += bdy * k; }
+      }
       ballEl.setAttribute('cx', ball.x.toFixed(2));
       ballEl.setAttribute('cy', ball.y.toFixed(2));
       /* Puntos: vaivén lento + empuje de la posesión + acercamiento al
@@ -283,14 +512,31 @@ PCF.matchviz = (() => {
       dots.forEach(d => {
         const amp = anim ? 1 : 0;
         const push = sideShift[d.side] * d.m * (d.line === 'POR' ? 1 : d.line === 'DEF' ? 4 : d.line === 'MED' ? 8 : 11);
-        const tx = (d.side === 'h' ? d.bx : FW - d.bx) + push + amp * d.w1 * Math.cos(min * d.f1 + d.p1);
-        const ty = d.by + amp * d.w2 * Math.sin(min * d.f2 + d.p2);
-        d.x = lerp(d.x, tx, clamp(dt / 240, 0, 1));
-        d.y = lerp(d.y, ty, clamp(dt / 240, 0, 1));
+        /* V3: el punto recorre periódicamente el vector de su flecha
+           dibujada (vaivén largo derivado de min — la pausa lo congela). */
+        let ox = 0, oy = 0;
+        if (d.vec) {
+          const ph = (min * (0.11 + d.rp * 0.06) + d.rp) % 1;
+          const tri = ph < 0.5 ? ph * 2 : (1 - ph) * 2;
+          ox = d.vec.x * tri * 0.85; oy = d.vec.y * tri * 0.85;
+        }
+        let tx = (d.side === 'h' ? d.bx : FW - d.bx) + push + amp * d.w1 * Math.cos(min * d.f1 + d.p1) + ox;
+        let ty = d.by + amp * d.w2 * Math.sin(min * d.f2 + d.p2) + oy;
+        const mv = play && play.moves.get(d);
+        /* El empuje de bloque de la jugada de estructura. */
+        if (play && play.surge && !mv && d.line !== 'POR' && d.side === (play.ev.side || userSide)) tx += play.surge;
+        if (mv) { const sp = interpPts(mv, min); tx = sp.x; ty = sp.y; }
+        const sm = clamp(dt / (mv ? 120 : 240), 0, 1);       // la jugada pide carrera
+        d.x = lerp(d.x, tx, sm);
+        d.y = lerp(d.y, ty, sm);
         const distBall = d.side === ph.side ? Math.hypot(d.x - ball.x, d.y - ball.y) : 99;
         if (distBall < carrierD) { carrierD = distBall; carrier = d; }
         d.el.setAttribute('transform', `translate(${d.x.toFixed(2)} ${d.y.toFixed(2)})`);
       });
+      if (play && play.actor) {                              // camino real del protagonista
+        if (play.lastXY) play.moved += Math.hypot(play.actor.x - play.lastXY.x, play.actor.y - play.lastXY.y);
+        play.lastXY = { x: play.actor.x, y: play.actor.y };
+      }
       if (carrier) {                                         // el portador se pega al balón
         carrier.x = lerp(carrier.x, ball.x, 0.5);
         carrier.y = lerp(carrier.y, ball.y, 0.5);
@@ -340,6 +586,10 @@ PCF.matchviz = (() => {
       subDot(outId, inP) {
         const d = outId != null ? pidMap.get(String(outId)) : null;
         if (!d) return false;
+        /* V3: si el punto guionizado sale del campo, la jugada recreada
+           queda sin protagonista — se aborta (el motor además resorteó
+           el resto del partido con liveRetract). */
+        if (play && play.moves.has(d)) endPlay(false);
         pidMap.delete(String(outId));
         d.p = inP || { id: null, name: null };
         if (inP && inP.id != null) pidMap.set(String(inP.id), d);
@@ -360,6 +610,11 @@ PCF.matchviz = (() => {
           nextEventMin: liveFeed
             ? (opts.peek ? opts.peek(min) : null)
             : (idx < evs.length ? evs[idx].min : null),
+          /* V3: flechas dibujadas y registro de jugadas recreadas —
+             la evidencia verificable del harness. */
+          vecs: dots.reduce((n, d) => n + (d.vec ? 1 : 0), 0),
+          play: play ? { kind: play.kind, min: play.ev.min, pid: play.ev.pid != null ? play.ev.pid : null } : null,
+          plays: playsDone.slice(),
         };
       },
       el: host,

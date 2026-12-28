@@ -7001,7 +7001,10 @@ PCF.league = (() => {
         : channel === 'lane' ? '¡Gol de {p}! La amplitud por bandas abre la defensa.'
         : '¡Gol de {p}! La estructura del dibujo abre la defensa.';
       const evt = { min: randInt(min0, min1), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, tactical: channel, key, params: { p: p.short, q: passer ? passer.short : '' } };
-      if (pat) evt.pattern = true;
+      /* El patrón lleva además el pid del que habilita (V3: la recreación
+         visual de la jugada ensayada lo necesita para dibujar el pase —
+         es dato honesto del evento, asistencia del gol). */
+      if (pat) { evt.pattern = true; evt.pid2 = pat.passerId; }
       ev.push(evt);
     }
     for (let i = 0; i < rg; i++) {
@@ -8183,6 +8186,20 @@ PCF.league = (() => {
     return m;
   }
 
+  /* Los eventos pendientes ya sorteados, en orden (F-23 V3): el visor
+     los espía ~2' antes para RECREAR la jugada firmada — el desmarque,
+     el robo de la presión, el centro de la banda… — sin marcarlos como
+     narrados. Lo sorteado por delante sigue siendo retractil (un cambio
+     en pausa lo resortea, igual que con livePeek). */
+  function livePeekAll(upto) {
+    const L = LIVE;
+    if (!L) return [];
+    liveEnsure(upto);
+    let guard = 0;
+    while (!L.buffer.length && L.drawnEnd <= 90 && guard++ < 40) liveEnsure(L.drawnEnd);
+    return L.buffer.slice().sort((x, y) => x.min - y.min);
+  }
+
   /* Un cambio en pausa: retira del buffer los eventos de juego dibujados
      pero aún no narrados y vuelve a sortear el resto de lo dibujado con
      el once/plan ya cambiados. La capa fija (disciplina, descanso) no se
@@ -9096,7 +9113,7 @@ PCF.league = (() => {
     lanesForFocus, focusForLanes, tacticalReport,
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
-    playNext, playOpen, liveFeed, livePeek, liveSub, liveBench, livePlan, liveAdvice,
+    playNext, playOpen, liveFeed, livePeek, livePeekAll, liveSub, liveBench, livePlan, liveAdvice,
     liveCommit, liveMaxSubs: MAX_SUBS,
     liveMatch() { return LIVE; },
     gateEstimate, weeklyWages,
