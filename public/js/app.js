@@ -731,7 +731,7 @@
      interactivo juega sobre el visor 2D con las teclas redefinibles. */
   function matchActionBtns() {
     const mc = L.matchCfg();
-    const modes = [['cronica', 'kickoff', 'Jugar partido'], ['quick', 'quick', 'Resultado rápido'], ['viz', 'viz', 'Partido visual'], ['interactive', 'interactive', 'Partido interactivo']]
+    const modes = [['interactive', 'interactive', 'Partido interactivo'], ['viz', 'viz', 'Partido visual'], ['cronica', 'kickoff', 'Jugar partido'], ['quick', 'quick', 'Resultado rápido']]
       .map(([m, a, lab]) => `<button class="btn${mc.mode === m ? ' btn--go' : ''}" data-action="${a}">${t(lab)}</button>`).join('');
     return modes;
   }
@@ -8348,6 +8348,105 @@
             <p class="fin__next">${t('El mundo seguirá girando: tu plantilla envejece un año, los veteranos cuelgan las botas y el mercado se regenera.')}</p></div>`
         };
       }
+      /* PV-20 — la previa calcada al «PANEL DE CONTROL MANAGER» de PCF5
+         (~/pcf5-work/panelo.png): el careo de los dos equipos con su
+         controlador (ORDENADOR / TECLADO + teclas reales) y, dentro del
+         registro que se borra al arrancar, los onces completos con fotos
+         como enseñaba el PREVIO del original. */
+      const mc = L.matchCfg();
+      const kshort = c => ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: '␣' })[c] || keyLabel(c);
+      /* Cara del jugador (regla transversal: nada de muñecotes) — foto
+         real del índice o no_player.jpg dentro del marco .mkt-face. */
+      const panFace = (qid, pos) => {
+        const foto = (qid && aliPhotoIdx && aliPhotoIdx.has(qid))
+          ? `<img class="mkt-face__img" src="media/jugadores/${qid}.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='img/no_player.jpg'">`
+          : `<img class="mkt-face__img" src="img/no_player.jpg" alt="" loading="lazy">`;
+        const chip = pos ? `<span class="tag tag--sm pos-${pos} mkt-face__pos">${t(POS_SHORT[pos] || pos)}</span>` : '';
+        return `<span class="mkt-face mkt-face--pan">${foto}${chip}</span>`;
+      };
+      /* Columna del careo: banda navy con escudo+nombre, campo biselado
+         «n · entrenador» y el controlador — ORDENADOR para la CPU,
+         TECLADO para el míster con la pista de sus teclas. */
+      const panCol = (tm, num, isUser) => {
+        const who = isUser ? D.userManager : (tm.coach || t('Ordenador'));
+        const keys = isUser ? `<div class="p5pan__keys">
+            <span class="p5pan__kpad"><kbd>${kshort(mc.keys.up)}</kbd><kbd>${kshort(mc.keys.left)}</kbd><kbd>${kshort(mc.keys.down)}</kbd><kbd>${kshort(mc.keys.right)}</kbd></span>
+            <span class="p5pan__key"><small>${t('Pase')}</small><kbd>${kshort(mc.keys.pass)}</kbd></span>
+            <span class="p5pan__key"><small>${t('Tiro')}</small><kbd>${kshort(mc.keys.shoot)}</kbd></span>
+          </div>` : '';
+        return `<div class="p5pan__col${isUser ? ' p5pan__col--user' : ''}">
+          <div class="p5pan__tband">${G.crest(tm, 'mini-crest')}<b>${esc(tm.name)}</b></div>
+          <div class="p5pan__body">
+            <span class="p5pan__crest">${G.crest(tm)}</span>
+            <div class="p5pan__mgr">
+              <span class="p5pan__field"><i>${num}</i><b>${esc(who)}</b></span>
+              <span class="p5pan__ctl">${t(isUser ? 'Teclado' : 'Ordenador')}</span>
+              ${keys}
+            </div>
+          </div>
+        </div>`;
+      };
+      /* Once por líneas: foto|nombre|chip de demarcación — el real del
+         míster (S.xi sobre los slots de su sistema) o el probable del
+         rival (L.rivalXI). Sin datos, nota honesta. */
+      const POS_ORD = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const panXi = (titulo, rows, vacio) => `<div class="p5pan__xi">
+        <div class="p5pan__xiband">${esc(titulo)}</div>
+        ${rows.length ? rows.join('') : `<div class="p5pan__xinote">${esc(vacio)}</div>`}
+      </div>`;
+      const panRow = (face, nombre, pos, extra = '') =>
+        `<div class="p5pan__row">${face}<span class="p5pan__name">${esc(nombre)}</span>${extra}<span class="p5pan__rpos">${t(POS_SHORT[pos] || pos || 'MED')}</span></div>`;
+      const userXiHtml = () => {
+        const slots = D.formations[s.formation] || [];
+        const rows = slots.map((sl, i) => {
+          const p = s.squad.find(pl => pl.id === s.xi[i]);
+          const pos = sl.pos || (p && p.pos) || 'MED';
+          return p ? { pos, o: i, html: panRow(panFace(mktQid(p.id), null), p.name, pos) }
+                   : { pos, o: i, html: `<div class="p5pan__row p5pan__row--void"><span class="p5pan__name">${t('Sin asignar')}</span><span class="p5pan__rpos">${t(POS_SHORT[pos] || pos)}</span></div>` };
+        }).sort((a, b) => (POS_ORD[a.pos] - POS_ORD[b.pos]) || (a.o - b.o));
+        return panXi(`${t('Once inicial')} · ${esc(fName(s.formation))}`, rows.map(r => r.html), t('Once no disponible'));
+      };
+      const rivalXiHtml = rTeam => {
+        const rows = (L.rivalXI ? L.rivalXI(rTeam) : []).slice()
+          .sort((a, b) => (POS_ORD[a.pos] - POS_ORD[b.pos]) || (b.med - a.med))
+          .map(p => panRow(panFace(p.q || mktQid(p.id), null), p.s || p.name, p.pos));
+        return panXi(t('Once probable'), rows, t('Once no disponible'));
+      };
+      const previoHtml = (hh, aa, metaLine) => {
+        const userHome = hh.id === U;
+        const cols = [panCol(hh, 1, userHome), panCol(aa, 2, !userHome)];
+        const xis = [userHome ? userXiHtml() : rivalXiHtml(hh), userHome ? rivalXiHtml(aa) : userXiHtml()];
+        return `<div class="match p5pan">
+          <div class="match__board p5pan__careo">
+            ${cols[0]}
+            <div class="match__center p5pan__mid">
+              <div class="match__score" id="m-score">0 - 0</div>
+              <div class="match__clock" id="m-clock">${t('Previa')}</div>
+            </div>
+            ${cols[1]}
+          </div>
+          <div class="match__venue p5pan__meta">${metaLine}</div>
+          <ol class="match__log" id="match-log"><li class="p5pan__pre">
+            <p class="p5pan__saltan">${t('Los equipos saltan al terreno de juego…')}</p>
+            <div class="p5pan__xis">${xis.join('')}</div>
+          </li></ol>
+          <div class="match__actions" id="match-actions">
+            <div class="p5pan__modebox">
+              <span class="p5pan__band">${t('Opciones de juego')}</span>
+              <div class="p5pan__modes">${matchActionBtns()}</div>
+            </div>
+            <div class="p5pan__optbox">
+              <span class="p5pan__band p5pan__band--opts">${t('Opciones')}</span>
+              <div class="p5pan__opts">
+                <button data-open="alineacion">${t('Revisar alineación')}</button>
+                <button data-open="tacticas">${t('Tácticas')}</button>
+                <button data-open="partidocfg">${t('Configurar partido')}</button>
+                <button data-open="rival">${t('Ver rival')}</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      };
       /* Pretemporada (F-18): SEGUIR con la fase viva juega el amistoso
          que toca — previa con el marcador a cero como cualquier partido,
          sin jornada ni competición que nombrar. */
@@ -8359,16 +8458,9 @@
         const aa = f.home ? L.team(f.rid) : L.team(U);
         const kind = f.pres ? t('Presentación') : t('Amistoso');
         return {
-          tag: t('Pretemporada'), title: `${t('Pretemporada')} · ${kind}`,
-          html: `<div class="match">
-            <div class="match__venue">${esc(hh.stadium || '')} · ${t(f.home ? 'en casa' : 'fuera')} · ${kind} ${pn.played + 1}/${pn.total}</div>
-            ${scoreboard(hh, aa, '0 - 0', t('Previa'))}
-            <ol class="match__log" id="match-log"><li class="muted">${t('Los equipos saltan al terreno de juego…')}</li></ol>
-            <div class="match__actions" id="match-actions">
-              ${matchActionBtns()}
-              <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
-              <button class="btn btn--ghost" data-open="partidocfg">${t('Configurar partido')}</button>
-            </div></div>`
+          tag: t('Pretemporada'), title: t('Panel de control'), cls: 'modal--panel5',
+          html: previoHtml(hh, aa,
+            `${esc(hh.stadium || '')} · ${t(f.home ? 'en casa' : 'fuera')} · ${kind} ${pn.played + 1}/${pn.total}`)
         };
       }
       s.ev = L.nextPlayable(s.ev);
@@ -8378,18 +8470,10 @@
       const comp = compOf(s.ev);
       const H = L.team(fx.h), A = L.team(fx.a);
       const tie = fx.comp !== 'liga' && fx.event.leg === 1 ? s.cups[fx.comp].ties[fx.event.round] : null;
-      const first = tie && tie.legs[0] ? `<div class="match__agg">${t('Ida')}: ${L.team(tie.legs[0].h).short} ${tie.legs[0].hg}-${tie.legs[0].ag} ${L.team(tie.legs[0].a).short}</div>` : '';
+      const first = tie && tie.legs[0] ? ` · <span class="match__agg">${t('Ida')}: ${L.team(tie.legs[0].h).short} ${tie.legs[0].hg}-${tie.legs[0].ag} ${L.team(tie.legs[0].a).short}</span>` : '';
       return {
-        tag: compShort(comp), title: `${compName(comp)} · ${fxLabel(fx)}`,
-        html: `<div class="match">
-          <div class="match__venue">${esc(fx.venue)} · ${dateHtml(s.ev)}</div>${first}
-          ${scoreboard(H, A, '0 - 0', t('Previa'))}
-          <ol class="match__log" id="match-log"><li class="muted">${t('Los equipos saltan al terreno de juego…')}</li></ol>
-          <div class="match__actions" id="match-actions">
-            ${matchActionBtns()}
-            <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
-            <button class="btn btn--ghost" data-open="partidocfg">${t('Configurar partido')}</button>
-          </div></div>`
+        tag: compShort(comp), title: t('Panel de control'), cls: 'modal--panel5',
+        html: previoHtml(H, A, `${esc(compName(comp))} · ${esc(fxLabel(fx))} · ${esc(fx.venue)} · ${dateHtml(s.ev)}${first}`)
       };
     },
 

@@ -1,9 +1,71 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 69 — fase PV: **PV-19 POR APROBAR**).
-Siguiente en cola: **PV-20 — Previa del partido** (cromo PCF5).
+Actualizado: 2026-12-29 (sesión 70 — fase PV: **PV-20 POR APROBAR**).
+Siguiente en cola: **PV-21 — Partido (visor 2D)**.
 
 ## Estado
+
+**PV-20 POR APROBAR** — PREVIA DEL PARTIDO (`partido()` en
+`public/js/app.js` ~l.8351-8478, sigue MODAL — los harnesses cierran por
+`#modal-close` y los modos lanzan directo). Referencia:
+`~/pcf5-work/panelo.png` (captura real «PANEL DE CONTROL MANAGER»,
+Barcelona/ORDENADOR vs At. Madrid/TECLADO) + PCF5-log: el PREVIO de PCF5
+enseñaba «las alineaciones completas y fotos» de los dos equipos.
+
+**Hecho** (intento 1/3):
+- `partido()` reescrito con el constructor compartido `previoHtml()` +
+  helpers `panCol`/`panXi`/`panRow`/`panFace`/`kshort` — `cls:'modal--
+  panel5'`, título «Panel de control» en ambas ramas (pretemporada y
+  oficial; la rama `L.over` de fin de temporada queda intacta, es
+  PV-29). Careo `.p5pan__careo`: columna con banda navy del equipo +
+  escudo grande + campo biselado «n · nombre» (mánager `D.userManager`
+  con TECLADO y pista de teclas reales de `L.matchCfg()` — cruceta +
+  Pase/Tiro con `kshort` (↑↓←→/Z/X); rival con `tm.coach` + ORDENADOR);
+  centro `.p5pan__mid` con `#m-score`/`#m-clock` negro-oro. Tira meta
+  `.p5pan__meta` (comp·jornada·estadio·fecha, `match__agg` de ida en
+  rojo). Dentro de `#match-log` (se borra al arrancar): línea «Los
+  equipos saltan al terreno de juego…» + los dos onces `.p5pan__xi`
+  (usuario = `S.xi` real por líneas POR→DEL sobre los slots de
+  `D.formations`, rival = `L.rivalXI` probable; filas `.mkt-face--
+  pan` con foto real vía `mktQid`+`aliPhotoIdx` o `no_player.jpg` —
+  nada de muñecotes — + nombre + chip de demarcación; «Sin asignar» /
+  «Once no disponible» honestos). `#match-actions`: «OPCIONES DE
+  JUEGO» (4 modos en fila, negro con texto coloreado — interactivo/
+  resultado verde, visual rojo, jugar oro; `btn--go` mantiene el modo
+  por defecto de `mcfg`) + columna «OPCIONES» navy-naranja
+  (alineación/tácticas/`partidocfg`/rival — `data-open` con retorno
+  por `screenReturn`). Orden de modos en `matchActionBtns()`:
+  interactivo → visual → crónica → rápido (como panelo.png).
+- `styles.css`: bloque `.modal--panel5`+`.p5pan*` al final (~l.10594)
+  — acero cepillado, bandas navy, campos biselados, negro/oro;
+  eventos del partido en vivo retintados sobre la bandeja clara;
+  media query 760px apila onces y acciones. FIX colateral: el EOF de
+  styles.css venía con `.p5cmp .p5status{flex:none;margin-top`
+  truncado del commit PV-19 → cerrado a `auto}` (regla viva, no
+  muerta — antes todo lo añadido después habría quedado dentro del
+  bloque sin cerrar).
+- `i18n.js`: +5 claves ×7 tras «Previa» (Panel de control, Opciones
+  de juego, Once inicial, Once no disponible, Sin asignar).
+- `captura-factory.mjs`: prep `partido` (~l.1260) — `#btn-play` +
+  espera `.p5pan` y las caras.
+- Contratos preservados y verificados: `#match-log`/`#m-score`/
+  `#m-clock`/`#match-actions`, acciones `kickoff/quick/viz/
+  interactive`, `data-open` intactos, `.match__venue` (con «1/5» en
+  pretemporada) y `.match__board` vivos para smoke-pretemporada;
+  textos auditados («Jugar partido», «Resultado rápido», «Los equipos
+  saltan…») en i18n-zonas ×7.
+
+**Verificado**: `npm test` 171/171, `npm run build` OK; smokes
+pretemporada, pantallas, partido-visual, partido-interactivo,
+tactica-real, copa e i18n-zonas VERDES (un fallo de
+smoke-partido-visual «el defensor llegó al corte (0)» era flake de
+timing — `moved` mide distancia en tiempo real; re-run verde).
+Capturas `pv20-partido-{1920,1440}.png` revisadas contra
+`panelo.png`: careo con controladores + teclas, tira meta, los 11
+nombres con foto en ambas columnas, 4 modos en fila y columna
+OPCIONES completa — sin recortes a 1440.
+
+## Estado anterior
 
 **PV-19 POR APROBAR** — COMPETICIÓN / copas
 (`competicion()` en `public/js/app.js` ~l.4318-4470, ya PANTALLA p5).

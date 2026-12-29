@@ -1,6 +1,42 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-20 PREVIA DEL PARTIDO calcada a PCF5 (sesión 70)
+
+**Hecho**: `partido()` reescrito como calco del «PANEL DE CONTROL
+MANAGER» de PCF5 (`~/pcf5-work/panelo.png`, captura real) + la
+esencia del PREVIO (onces completos con fotos). Modal
+`modal--panel5` sobre acero cepillado con banda navy «Panel de
+control»: careo de columnas con banda del equipo, escudo, campo
+biselado «n · entrenador» y controlador — TECLADO para el mánager
+(con cruceta + Pase/Tiro reales de `L.matchCfg()`) y ORDENADOR para
+la CPU —, marcador negro-oro `#m-score`/`#m-clock` y tira meta
+comp·jornada·estadio·fecha. Dentro de `#match-log` (lo borra el
+pitido): «Los equipos saltan al terreno de juego…» y los dos onces
+con filas foto-real/`no_player.jpg` + nombre + chip de posición
+(usuario `S.xi` por líneas, rival `L.rivalXI`). «OPCIONES DE JUEGO»
+con los 4 modos en fila coloreados como el original + columna
+«OPCIONES» navy-naranja (alineación/tácticas/`partidocfg`/rival).
+Constructor `previoHtml()` compartido por pretemporada y oficial;
+la rama `L.over` intacta (es PV-29). Orden de modos interactivo →
+visual → crónica → rápido. FIX colateral: `.p5cmp .p5status` venía
+truncada al EOF de styles.css desde el commit PV-19 — cerrada.
+
+**Iteraciones**: 2 de ajuste de encaje (los modos en columna
+desbordaban el pie a 1440 → fila de 4 como en panelo.png; filas del
+once a 25px para que entren los 11 sin scroll).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+pretemporada, pantallas, partido-visual, partido-interactivo,
+tactica-real, copa e i18n-zonas VERDES (un fallo de
+smoke-partido-visual en «el defensor llegó al corte» era flake de
+timing — `moved` se mide en tiempo real; re-run verde). Capturas
+`docs/factory/capturas/pv20-partido-{1920,1440}.png`.
+
+**Estado**: PV-20 **POR APROBAR**. Siguiente: PV-21 — Partido
+(visor 2D; solo cromo, no motor 3D).
+
+
 ## 2026-12-29 — PV-19 COMPETICIÓN/copas calcada a PCF5 (sesión 69)
 
 **Hecho**: `competicion()` deja de ser modal y pasa a pantalla p5

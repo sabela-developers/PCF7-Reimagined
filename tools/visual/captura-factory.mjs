@@ -127,7 +127,10 @@
          ya fallados y octavos con la ida disputada) + la pantalla de
          copa abierta: tira con selector de ronda, cajas IDA/VUELTA/
          TOTAL y panel PARTICIPANTES con la fila del mánager (la
-         captura de PV-19). */
+         captura de PV-19).
+         'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
+         careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
+         onces con fotos dentro del registro (la captura de PV-20). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, openVia, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -1255,6 +1258,17 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await openVia(page, 'competicion', 'copa');
     await page.waitForSelector('#scr-body .p5cmp', { timeout: 10000 });
     await page.waitForTimeout(400);
+  }
+
+  if (prep === 'partido') {
+    /* PV-20: SEGUIR abre la previa del primer partido — el PANEL DE
+       CONTROL con el careo de controladores, la tira meta y los dos
+       onces (fotos reales cuando el índice las tiene) dentro del
+       registro que el pitido borra. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body .p5pan', { timeout: 10000 });
+    await page.waitForSelector('#modal-body .p5pan__xi .mkt-face__img', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(600);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
