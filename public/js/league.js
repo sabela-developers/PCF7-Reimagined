@@ -7754,7 +7754,10 @@ PCF.league = (() => {
        partido en el que se produce. */
     events.filter(e => e.type === 'red' && e.pid).forEach(e => {
       const p = player(e.pid);
-      if (p) { p.suspended = 1; p.suspendedAt = eventIndex; }
+      /* La sanción también es noticia del diario (PV-05): el papel lleva
+         sección SANCIONES — sin la línea, la pestaña quedaba huérfana. */
+      if (p) { p.suspended = 1; p.suspendedAt = eventIndex;
+        addNews('{p} cumplirá un partido de sanción tras la expulsión.', { p: p.name }, 'Sanciones'); }
     });
 
     rows.forEach((r, id) => {

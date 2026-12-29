@@ -1,8 +1,55 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 55 — fase PV: PV-04 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 56 — fase PV: PV-05 POR APROBAR).
 
 ## Estado
+
+**PV-05 POR APROBAR** — NOTICIAS calcadas a la ventana «News extra» de
+PCF5 (`~/pcf5-work/rk_notextra.png`), intento 1/3, a la primera.
+Capturas para tu OK en `docs/factory/capturas/pv05-noticias-{1920,1440}.png`.
+PV-01…PV-04 siguen POR APROBAR (`capturas/pv01…pv04-*-{1920,1440}.png`).
+
+**Qué cambió**:
+- `app.js`: `noticias()` reescrito con `cfg.p5` — papel `.p5news` en
+  marco gris biselado: masthead «⚽ News extra» (balón.webp + News
+  itálica sobre bloque rojo + extra typewriter) SOLO en scope liga;
+  X `close-screen` + rail interior de pestañas verticales de
+  competición (Liga + copas con el mismo filtro que `railCopas`);
+  titular «{comp} : {SECCIÓN}» navy; líneas `.p5news__ln` texto navy +
+  meta derecha (`cat · jornada` en GENERAL, jornada en el resto);
+  pie «SEMANAS: ANTERIOR/ACTUAL» (ACTUAL = `played === results.length`,
+  ANTERIOR = archivo); pestañas de sección con la activa fundida al
+  papel; cuña verde. Estado efímero `newsScope`/`newsSec`/`newsSem`
+  (reset al entrar, patrón rivView) + acciones `news-scope`/
+  `news-sec`/`news-sem`.
+- Secciones: FICHAJES (cat Fichajes/Cantera + items con clave de
+  mercado `TR_KEY=/ficha|cedid|mercado|propiedad|traspas|renova|
+  contrato/i` en cats Liga/Club — reclasificación solo en la vista,
+  el dato intacto por los smokes de cesiones; 'Club' entra porque las
+  noticias de cedidos/contrato/presupuesto viajan con esa cat y sin
+  ello la portada nacía vacía), LESIONES (Enfermería), SANCIONES
+  (Sanciones/Secretaría) + GENERAL (extra justificado: sin ella >50%
+  del diario inalcanzable).
+- `league.js`: roja → `addNews('{p} cumplirá un partido de sanción
+  tras la expulsión.', {p}, 'Sanciones')` — la pestaña deja de ser
+  huérfana.
+- `styles.css`: bloque `.news*` retirado (dead), `.p5news*` nuevo al
+  final; `.news` fuera de la regla responsive.
+- `i18n.js`: +5 claves ×7 (Lesiones, Sanciones, Actual, «Sin noticias
+  en esta sección.», la de sanción); las demás ya existían.
+- Harnesses: `smoke-pantallas` `.news__item`→`.p5news__ln` + checks de
+  pestaña GENERAL/is-on y conmutación SEMANAS; `smoke-i18n-zonas` LOTE
+  +10 claves y navegación viva GENERAL→ANTERIOR antes de los checks
+  del diario; `captura-factory` prep `noticias` (6 jornadas + movimientos
+  sembrados con claves reales del motor sobre la propia plantilla).
+- Verificación: `npm test` 171/171, `npm run build` OK,
+  `smoke-pantallas` PASS (intocables intactas), `smoke-i18n-zonas`
+  VERDE en los 7 idiomas.
+
+**Siguiente ciclo**: PV-06 — FICHAR (mercado compra, `fichar_real.png`
++ `real640/venta.png` + `real640/sectec.png`), tras PV-05.
+
+## Estado anterior
 
 **PV-04 POR APROBAR** — VER RIVAL calcado a PCF5
 (`~/pcf5-work/real640/verrival.png`), intento 1/3, a la primera.

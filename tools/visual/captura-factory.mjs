@@ -111,6 +111,10 @@
          'rival' = 6 jornadas + know[club:id] alta + segundo con la
          rama seg.rival: el informe PV-04 llega con la niebla cerrada
          (once probable, facetas, tabla de jugadores).
+         'noticias' = 6 jornadas + movimientos sembrados con las claves
+         reales (traspasos, cláusula, lesión, sanción): el papel
+         «News extra» PV-05 abre en FICHAJES poblado como la
+         referencia.
          'promanager' = la SELECCIÓN DE OFERTAS del modo Pro: launcher →
          tarjeta Promanager → setup → ofertas de España 2000/01 con sus
          objetivos firmados y el Sevilla elegido (la captura de F-26;
@@ -1038,6 +1042,33 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     });
     await page.click('[data-open="rival"]');
     await page.waitForSelector('#scr-body .p5riv', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(500);
+  }
+
+  if (prep === 'noticias') {
+    /* PV-05: el papel «News extra» tras varias jornadas reales — el
+       diario ya lleva crónicas y prensa de verdad; se siembran además
+       movimientos con las claves reales del motor (jugadores de la
+       propia plantilla) para que las pestañas FICHAJES/LESIONES/
+       SANCIONES salgan pobladas — en agosto honesto van vacías, como
+       en la captura de referencia. */
+    await avanzarJornadas(page, 6, { seed: 7 });
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      const played = s.results.length;
+      const propio = pos => (s.squad.find(p => p.pos === pos) || s.squad[0] || {}).name || 'Jugador';
+      const rid = Object.keys(L.TEAM).find(k => k !== L.U && L.TEAM[k].name);
+      const rival = L.TEAM[rid];
+      [
+        { key: '{name} es traspasado al {club} por {n} millones.', params: { name: propio('DEL'), club: rival.name, n: 31 }, cat: 'Fichajes' },
+        { key: '{name} es traspasado al {club} por {n} millones.', params: { name: propio('MED'), club: rival.name, n: 18 }, cat: 'Fichajes' },
+        { key: 'El {club} paga la cláusula de rescisión de {name}: {n} millones sin negociar — el club no podía impedirlo.', params: { club: rival.name, name: propio('DEF'), n: 24 }, cat: 'Fichajes' },
+        { key: '{p} se retira lesionado: estará {n} semanas de baja.', params: { p: propio('DEF'), n: 4 }, cat: 'Enfermería' },
+        { key: '{p} cumplirá un partido de sanción tras la expulsión.', params: { p: propio('MED') }, cat: 'Sanciones' },
+      ].forEach(n => s.news.unshift({ played, ...n }));
+    });
+    await page.locator('[data-open="noticias"]').first().click();
+    await page.waitForSelector('#scr-body .p5news__ln', { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(500);
   }
 

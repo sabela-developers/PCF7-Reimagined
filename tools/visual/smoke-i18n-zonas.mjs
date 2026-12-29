@@ -69,6 +69,9 @@ const LOTE = [
   'Partido muy igualado: los detalles decidirán.',
   // diario (con las categorías de copa, que viajan como short de competición)
   'Noticias', 'Diario deportivo', 'Tras la jornada {n}', 'Pretemporada', 'Crónica', 'Champions',
+  // papel «News extra» (PV-05): secciones, semanas y la sanción de la roja
+  'Lesiones', 'Sanciones', 'Actual', 'Semanas', 'General', 'Anterior',
+  'Sin noticias en esta sección.', '{p} cumplirá un partido de sanción tras la expulsión.',
   // crónicas del partido: tarjetas (la roja y la segunda amarilla fueron la
   // deuda real descubierta por este harness en su primer recorrido vivo)
   'Tarjeta amarilla para {p}', '¡Tarjeta roja para {p}!', 'Segunda amarilla para {p}: ¡expulsado!',
@@ -384,6 +387,13 @@ for (const lang of ['it', 'fr', 'de']) {
   await clearMissing();
   check(await abrirZona('noticias'), `${lang}: no se pudo abrir noticias`);
   await page.waitForTimeout(700);
+  /* el papel PV-05 abre en FICHAJES como el original: las crónicas y su
+     fecha viven en la pestaña GENERAL del archivo — vía real por sus
+     pestañas (así quedan ejercitadas las dos conmutaciones) */
+  await page.locator('.p5news__tab[data-arg="general"]').click();
+  await page.waitForTimeout(400);
+  await page.locator('.p5news__sem[data-arg="anterior"]').click();
+  await page.waitForTimeout(400);
   miss = missSinWhite(await missingNow());
   txt = await textoModal();
   ox = await medirXModal();

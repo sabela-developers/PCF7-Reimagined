@@ -635,6 +635,9 @@
      muere como carrera pero se conserva (spec directiva regla 3). */
   let ceseShown = false;
   let resultsView = null, clasView = null, calView = null, rivView = 'info', selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
+  /* Estado de la ventana News extra (PV-05): competición del papel,
+     sección del pie y semana — resets al entrar como rivView/calView. */
+  let newsScope = 'liga', newsSec = 'fichajes', newsSem = 'actual';
   /* F-19 (spec mapa-componente): filtro por origen de la agenda de
      fichajes con el worldmap compartido. Estado de vista efímero como
      ficharTab — no viaja al save: fmapOpen (panel plegable),
@@ -6892,15 +6895,77 @@
       };
     },
 
+    /* PV-05 — calco PCF5 de NOTICIAS: la ventana «News extra»
+       (~/pcf5-work/rk_notextra.png y variantes rk_notsimple/rk_not_les):
+       papel blanco en marco gris biselado; masthead «News extra» (balón +
+       News sobre bloque rojo + extra de máquina de escribir) SOLO en la
+       edición de la Liga — la variante simple de otras divisiones no lo
+       lleva; X de cierre y columna interior de pestañas verticales de
+       competición (Liga + las copas que el club disputa, mismo filtro que
+       railCopas); titular «{competición} : {SECCIÓN}» navy subrayado;
+       líneas de texto navy con su fecha; pie «SEMANAS:» ANTERIOR/ACTUAL;
+       pestañas de sección con la activa fundida al papel y la cuña verde.
+       El diario real S.news se reparte: FICHAJES (cat Fichajes/Cantera +
+       las claves de mercado que viajan con cat 'Liga' — los harness de
+       cesiones/invierno blindan esa cat, la vista reclasifica sin tocar
+       el dato), LESIONES (Enfermería), SANCIONES (Sanciones/Secretaría) y
+       GENERAL (el resto) — la cuarta pestaña no existía en PCF5, pero sin
+       ella más de la mitad del diario quedaría inalcanzable. */
     noticias() {
       const s = S();
       s.unread = 0;
       renderInfo();
+      const cupShort = {};
+      Object.keys(L.COMPS).forEach(k => { if (k !== 'liga') cupShort[String(L.COMPS[k].short)] = k; });
+      const scopeOf = n => cupShort[String(n.cat)] || 'liga';
+      const scopes = ['liga'].concat(Object.keys(s.cups || {}).filter(k => {
+        const c = s.cups[k];
+        return c && (c.alive || c.champion || Object.keys(c.ties || {}).length);
+      }));
+      if (scopes.indexOf(newsScope) < 0) newsScope = 'liga';
+      const TR_KEY = /ficha|cedid|mercado|propiedad|traspas|renova|contrato/i;
+      const secOf = n => {
+        if (n.cat === 'Fichajes' || n.cat === 'Cantera' || ((n.cat === 'Liga' || n.cat === 'Club') && TR_KEY.test(n.key || ''))) return 'fichajes';
+        if (n.cat === 'Enfermería') return 'lesiones';
+        if (n.cat === 'Sanciones' || n.cat === 'Secretaría') return 'sanciones';
+        return 'general';
+      };
+      const SEC_LBL = { fichajes: 'Fichajes', lesiones: 'Lesiones', sanciones: 'Sanciones', general: 'General' };
+      const items = (s.news || []).filter(n => scopeOf(n) === newsScope && secOf(n) === newsSec
+        && (newsSem === 'actual' ? n.played === s.results.length : n.played < s.results.length));
+      const comp = L.COMPS[newsScope] || L.COMPS.liga;
+      const fecha = n => n.played ? t('Tras la jornada {n}', { n: n.played }) : t('Pretemporada');
+      const lines = items.length
+        ? items.map(n => `<div class="p5news__ln"><span class="p5news__txt">${esc(textOf(n))}</span>
+            <span class="p5news__meta">${newsSec === 'general' ? `${esc(t(n.cat))} · ` : ''}${esc(fecha(n))}</span></div>`).join('')
+        : `<p class="p5news__void">${t('Sin noticias en esta sección.')}</p>`;
+      const mast = newsScope === 'liga'
+        ? `<div class="p5news__mast"><img src="img/balon.webp" alt="" loading="lazy"><span class="p5news__news">News</span><span class="p5news__extra">extra</span></div>`
+        : '';
       return {
-        tag: t('Noticias'), title: t('Diario deportivo'),
-        html: `<div class="news">${s.news.map((n, i) => `<article class="news__item${i === 0 ? ' news__item--lead' : ''}">
-            <span class="news__cat">${esc(t(n.cat))}</span><p>${esc(textOf(n))}</p>
-            <span class="news__date">${n.played ? t('Tras la jornada {n}', { n: n.played }) : t('Pretemporada')}</span></article>`).join('')}</div>`
+        tag: t('Noticias'), title: t('Diario deportivo'), p5: true,
+        html: `<div class="p5news">
+          <div class="p5news__win">
+            <div class="p5news__inner">
+              <div class="p5news__page">
+                ${mast}
+                <div class="p5news__head">${esc(compName(comp))} : ${esc(t(SEC_LBL[newsSec]))}</div>
+                <div class="p5news__body">${lines}</div>
+                <div class="p5news__foot"><span class="p5news__semlbl">${t('Semanas')}:</span>
+                  <button class="p5news__sem${newsSem === 'anterior' ? ' is-on' : ''}" data-action="news-sem" data-arg="anterior">${t('Anterior')}</button>
+                  <button class="p5news__sem${newsSem === 'actual' ? ' is-on' : ''}" data-action="news-sem" data-arg="actual">${t('Actual')}</button>
+                </div>
+              </div>
+              <div class="p5news__rail">
+                <button class="p5news__x" data-action="close-screen" aria-label="${esc(t('Cerrar'))}">✕</button>
+                ${scopes.map(k => `<button class="p5news__div${newsScope === k ? ' is-on' : ''}" data-action="news-scope" data-arg="${k}">${esc(compShort(L.COMPS[k]))}</button>`).join('')}
+              </div>
+            </div>
+            <div class="p5news__tabs">${Object.keys(SEC_LBL).map(k =>
+              `<button class="p5news__tab${newsSec === k ? ' is-on' : ''}" data-action="news-sec" data-arg="${k}">${t(SEC_LBL[k])}</button>`).join('')}</div>
+            <div class="p5news__wedge" aria-hidden="true"></div>
+          </div>
+        </div>`
       };
     },
 
@@ -7464,6 +7529,7 @@
       if (name === 'clasificacion' && screenName !== 'clasificacion') clasView = null;
       if (name === 'calendario' && screenName !== 'calendario') calView = null;
       if (name === 'rival' && screenName !== 'rival') rivView = 'info';
+      if (name === 'noticias' && screenName !== 'noticias') { newsScope = 'liga'; newsSec = 'fichajes'; newsSem = 'actual'; }
       showScreen(name, arg);
       return;
     }
@@ -7471,6 +7537,7 @@
     if (name === 'clasificacion') clasView = null;
     if (name === 'calendario') calView = null;
     if (name === 'rival') rivView = 'info';
+    if (name === 'noticias') { newsScope = 'liga'; newsSec = 'fichajes'; newsSem = 'actual'; }
     selSlot = null;
     const wasOpen = !$('#modal').hidden;
     current = name;
@@ -8378,6 +8445,9 @@
     'cls-week'(d) { clasView += Number(d); Sound.click(); refresh(); },
     'cal-month'(d) { calView += Number(d); Sound.click(); refresh(); },
     'riv-view'(d) { rivView = rivView === d ? 'info' : d; Sound.click(); refresh(); },
+    'news-scope'(d) { newsScope = d; Sound.click(); refresh(); },
+    'news-sec'(d) { newsSec = d; Sound.click(); refresh(); },
+    'news-sem'(d) { newsSem = d; Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); closeScreen(); announceView(); },
     sign(id) {
       const res = L.sign(id);

@@ -2055,21 +2055,8 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .minute { font: 800 16px var(--font-tech); color: rgb(var(--th4-rgb)); min-width: 40px; }
 .goal-ball { width: 22px; height: 22px; }
 
-/* Noticias */
-.news { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.news__item {
-  position: relative;
-  padding: 12px 14px 10px;
-  border-radius: 8px;
-  background: rgb(var(--tb8-rgb));
-  color: rgb(var(--th1-rgb));
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
-}
-.news__item p { margin: 6px 0; font: 700 17px/1.3 var(--font-sport); }
-.news__item--lead { grid-column: 1 / -1; border-top: 6px solid #dc2626; }
-.news__item--lead p { font-size: 24px; }
-.news__cat { font: 800 10px var(--font-tech); letter-spacing: .14em; color: #dc2626; text-transform: uppercase; }
-.news__date { font-size: 12px; color: rgb(var(--th6-rgb)); }
+/* Noticias: la composición vieja en tarjetas murió con PV-05 — la
+   ventana «News extra» calcada vive en el bloque .p5news* del final. */
 
 /* Informe de empleado */
 .report { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: center; }
@@ -2407,7 +2394,7 @@ html.no-anim .modal__panel, html.no-anim .modal__body, html.no-anim .toast, html
   .stadium-hero__media { height: 150px; }
   .stadium-hero__name { font-size: 21px; }
   .rival__crest svg { width: 100px; height: 114px; }
-  .staff-list, .news { grid-template-columns: 1fr; }
+  .staff-list { grid-template-columns: 1fr; }
   .item { flex-wrap: wrap; }
   .fixture-row { grid-template-columns: 1fr 64px 1fr; gap: 6px; padding: 6px 8px; }
   .fixture-row__team { font-size: 14px; gap: 6px; }
@@ -8863,3 +8850,83 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .p5railbtn.is-on{background:linear-gradient(180deg,#b0b8c8,#8a94a8);
  border-color:#0a0a0a;box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}
 .p5railbtn.is-on .p5railbtn__t{color:#ffdf00}
+
+/* ── PV-05 — NOTICIAS «News extra» calcada de ~/pcf5-work/rk_notextra.png ──
+   Ventana-papel sobre marco gris biselado: masthead solo en la edición
+   Liga (la variante simple de copas no lo lleva), X + pestañas
+   verticales de competición en la columna interior, titular subrayado,
+   líneas navy, «SEMANAS:» con ACTUAL en negro y las pestañas de sección
+   con la activa fundida al papel (texto negro sin caja). */
+.p5news{display:flex;flex-direction:column;align-items:center;flex:1;min-height:0}
+.p5news__win{position:relative;display:flex;flex-direction:column;width:min(940px,88%);flex:1;min-height:0;
+ background:#c8ccd4;padding:8px;border:2px solid #666e7a;
+ border-top-color:#eef0f4;border-left-color:#eef0f4;border-radius:3px;
+ box-shadow:3px 5px 12px rgba(10,16,30,.42)}
+.p5news__inner{flex:1;display:flex;min-height:0;background:#fff;
+ border:1px solid #8a94a8}
+.p5news__page{flex:1;display:flex;flex-direction:column;min-width:0}
+.p5news__mast{display:flex;align-items:flex-end;gap:10px;padding:10px 16px 4px;flex:none}
+.p5news__mast img{width:48px;height:48px;object-fit:contain;
+ filter:drop-shadow(1px 2px 1px rgba(0,0,0,.3))}
+.p5news__news{padding:3px 16px 7px 14px;transform:skewX(-7deg);
+ background:linear-gradient(180deg,#f03030,#d20000 60%,#b00000);
+ font:italic 800 44px/1 var(--font-sport);letter-spacing:.01em;color:#fff;
+ text-shadow:2px 2px 0 rgba(0,0,0,.28);border-radius:2px}
+.p5news__extra{padding-bottom:6px;font:700 38px/1 "Courier New",monospace;
+ letter-spacing:.13em;color:#161616;text-shadow:1px 0 0 #161616}
+.p5news__head{margin:6px 16px 0;padding:4px 0 6px;flex:none;text-align:center;
+ font:800 19px/1.15 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+ color:#1a2a5a;border-bottom:2px solid #7f9fdd}
+.p5news__body{flex:1;min-height:0;overflow-y:auto;padding:8px 18px;scrollbar-width:thin}
+.p5news__body::-webkit-scrollbar{width:12px}
+.p5news__body::-webkit-scrollbar-track{background:#e4e6ea;border:1px solid #aaa}
+.p5news__body::-webkit-scrollbar-thumb{background:#000080;border:2px solid #e4e6ea}
+.p5news__ln{display:flex;align-items:baseline;gap:14px;padding:6px 0;
+ border-bottom:1px solid #eceef2}
+.p5news__txt{flex:1;min-width:0;font:600 15px/1.35 var(--font-sport);color:#1a2a5a}
+.p5news__meta{flex:none;font:600 11px/1.2 var(--font-sport);letter-spacing:.05em;
+ text-transform:uppercase;color:#7a86a8;white-space:nowrap}
+.p5news__void{margin:40px auto;text-align:center;font:600 15px/1.3 var(--font-sport);
+ letter-spacing:.04em;color:#8a94a8}
+.p5news__foot{display:flex;align-items:center;gap:4px;padding:8px 16px 10px;flex:none}
+.p5news__semlbl{margin-right:6px;font:700 12px/1 var(--font-sport);letter-spacing:.05em;
+ text-transform:uppercase;color:#1a2a5a}
+.p5news__sem{padding:3px 14px 4px;cursor:pointer;font:700 13px/1.2 var(--font-sport);
+ text-transform:uppercase;color:#161616;
+ background:linear-gradient(180deg,#f4f4f4,#c8c8c8);
+ border:2px solid #888;border-top-color:#fff;border-left-color:#fff;border-radius:2px}
+.p5news__sem.is-on{color:#fff;background:#101010;
+ border-color:#000;border-top-color:#555;border-left-color:#555}
+/* columna interior derecha: X + pestañas verticales de competición */
+.p5news__rail{display:flex;flex-direction:column;gap:4px;flex:none;width:46px;
+ padding:8px 5px;background:linear-gradient(180deg,#d4d4d4,#babec6);
+ border-left:1px solid #9aa0aa}
+.p5news__x{width:100%;padding:4px 0 6px;cursor:pointer;font:800 16px/1 var(--font-sport);
+ color:#111;background:linear-gradient(180deg,#f4f4f4,#c0c4ca);
+ border:2px solid #777e88;border-top-color:#fff;border-left-color:#fff;border-radius:2px}
+.p5news__x:hover{background:linear-gradient(180deg,#fff,#d0d4da)}
+.p5news__div{position:relative;flex:none;padding:14px 0;cursor:pointer;
+ writing-mode:vertical-rl;font:700 13px/1 var(--font-sport);letter-spacing:.07em;
+ text-transform:uppercase;color:#1a2a5a;
+ background:linear-gradient(180deg,#e2e2e2,#bcbcc2);
+ border:2px solid #888e98;border-top-color:#fff;border-left-color:#fff;border-radius:2px}
+.p5news__div:hover{background:linear-gradient(180deg,#f0f0f0,#c8c8ce)}
+.p5news__div.is-on{background:#fff;color:#0000be;border-color:#5a6a9a}
+.p5news__div::after{content:'';position:absolute;right:-8px;top:50%;margin-top:-5px;
+ border-top:5px solid transparent;border-bottom:5px solid transparent;
+ border-right:6px solid #161616}
+.p5news__div.is-on::after{border-right-color:#0000be}
+/* fila de pestañas de sección pegada al borde inferior del marco */
+.p5news__tabs{display:flex;align-items:flex-end;gap:3px;padding:6px 12px 0;flex:none}
+.p5news__tab{padding:6px 20px;cursor:pointer;font:700 15px/1.15 var(--font-sport);
+ letter-spacing:.05em;text-transform:uppercase;color:#3a3a3a;
+ background:linear-gradient(180deg,#dcdce0,#b0b0b8);
+ border:2px solid #888e98;border-top-color:#f4f4f6;border-left-color:#f4f4f6;
+ border-bottom:0;border-radius:4px 4px 0 0}
+.p5news__tab:hover{background:linear-gradient(180deg,#ececf0,#c0c0c8)}
+.p5news__tab.is-on{padding:7px 20px;color:#000;font-weight:800;background:#fff;
+ border-color:#8a94a8 #8a94a8 #fff}
+/* cuña verde bajo las pestañas (detalle del marco del original) */
+.p5news__wedge{position:absolute;left:50%;bottom:-15px;margin-left:-15px;
+ border-left:15px solid transparent;border-right:15px solid transparent;
+ border-top:18px solid #1a5e12;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}

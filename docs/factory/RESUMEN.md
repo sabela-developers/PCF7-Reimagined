@@ -1,6 +1,44 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-05 NOTICIAS calcadas a PCF5 «News extra» (sesión 56)
+
+**Hecho**: `noticias()` reproduce la ventana «News extra» de
+`rk_notextra.png` sobre el cromo `.scr--p5`. Papel blanco en marco
+gris biselado: masthead «⚽ News extra» (balón.webp + News itálica
+sobre bloque rojo + extra typewriter) SOLO en la edición Liga; X de
+cierre + rail interior de pestañas verticales de competición (Liga +
+copas con el filtro de `railCopas`); titular «{comp} : {SECCIÓN}» navy
+subrayado; líneas navy con meta de jornada (`cat · jornada` en
+GENERAL); pie «SEMANAS: ANTERIOR/ACTUAL» (ACTUAL = `played ===
+results.length`); pestañas FICHAJES|LESIONES|SANCIONES|GENERAL con la
+activa fundida al papel y cuña verde. Estado efímero
+`newsScope`/`newsSec`/`newsSem` + acciones `news-scope`/`news-sec`/
+`news-sem`. Mapeo honesto del diario real: FICHAJES agrupa cat
+Fichajes/Cantera más los ítems de mercado reclasificados por `TR_KEY`
+sobre la clave (cats Liga/Club — vista sola, el dato intacto por los
+smokes de cesiones), LESIONES toma Enfermería, SANCIONES toma
+Sanciones/Secretaría (la roja ahora emite su noticia en league.js) y
+GENERAL rescata el resto — pestaña extra justificada: sin ella >50%
+del diario quedaba inalcanzable. `.news*` CSS retirado → `.p5news*`;
+i18n ×7 (+5 claves). Harnesses: `smoke-pantallas` migrado a
+`.p5news__ln` + checks de pestañas/semanas vivos; `smoke-i18n-zonas`
+LOTE +10 y navegación GENERAL→ANTERIOR; prep `noticias` en
+captura-factory (6 jornadas + movimientos con claves reales).
+
+**Verificado**: comparación directa con `rk_notextra.png` —
+composición calcada. `npm test` 171/171, `npm run build` OK,
+`smoke-pantallas` PASS 0 fallos (intocables intactas),
+`smoke-i18n-zonas` VERDE (it/fr/de en pantalla + inventario ×7).
+Sonda e2e: FICHAJES poblado en pretemporada (cedidos/contrato/
+presupuesto reales), GENERAL lista el archivo, SEMANAS conmuta.
+
+**Capturas**: `capturas/pv05-noticias-{1920,1440}.png`.
+
+**Estado**: PV-05 **POR APROBAR**. Siguiente: PV-06 según `VISUAL.md`
+(fichar — mercado compra, `fichar_real.png`).
+
+
 ## 2026-12-29 — PV-04 VER RIVAL calcado a PCF5 (sesión 55)
 
 **Hecho**: `rival()` reproduce la composición de

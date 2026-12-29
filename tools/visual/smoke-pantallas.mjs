@@ -98,7 +98,16 @@ for (const [name, espera] of FILAS) {
 await page.locator('.tool--news').click();
 await page.waitForTimeout(700);
 check(await vis('#screen') && !(await vis('#modal')), 'noticias abre pantalla (diario), no modal');
-check((await page.locator('#scr-body .news__item').count()) > 0, 'el diario lista noticias en la pantalla');
+check((await page.locator('#scr-body .p5news__ln').count()) > 0, 'el diario lista noticias en la pantalla');
+/* el papel PV-05 responde a sus tres filtros vivos: sección, semana y
+   competición — la pestaña GENERAL agrupa el grueso del diario */
+await page.locator('.p5news__tab[data-arg="general"]').click();
+await page.waitForTimeout(400);
+check((await page.locator('#scr-body .p5news__ln').count()) > 0, 'la pestaña GENERAL del papel lista noticias');
+check((await page.locator('.p5news__tab.is-on').getAttribute('data-arg')) === 'general', 'la pestaña de sección marca la activa');
+await page.locator('.p5news__sem[data-arg="anterior"]').click();
+await page.waitForTimeout(400);
+check((await page.locator('.p5news__sem.is-on').getAttribute('data-arg')) === 'anterior', 'SEMANAS conmuta a ANTERIOR');
 await closeScreen();
 await openVia('club');
 check(await vis('#screen') && !(await vis('#modal')), 'club abre pantalla (ficha del club), no modal');
