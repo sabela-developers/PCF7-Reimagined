@@ -8,7 +8,17 @@ New-Item -ItemType Directory -Force logs, docs\factory | Out-Null
 
 $visual = @'
 # PRIORIDAD ABSOLUTA: CALCO VISUAL DE PC FUTBOL 5 EN MANAGER
-Manda sobre cualquier otra tarea, spec o indicación de estilo anterior. La visual actual es muy mala.
+Manda sobre cualquier otra tarea, spec o indicación de estilo anterior. La visual actual es muy mala — y tras la primera pasada sigue siendo POBRE: no basta copiar la estructura, hay que alcanzar la RIQUEZA visual de PCF5.
+
+LISTA DE EXIGENCIA VISUAL (lo que hoy hace pobres las pantallas y hay que corregir siempre):
+- PROFUNDIDAD Y ACABADO: paneles con volumen (biseles, gradientes, sombras interiores, marcos metalizados), nunca cajas planas de color uniforme ni lienzos vacíos. PCF5 llena cada panel de textura, brillo y detalle.
+- VIDA EN PANTALLA: fotos, escudos, camisetas, trofeos, césped, iconos con volumen — una pantalla de gestión sin imágenes es un fallo. Si dudas qué poner, mira la pantalla equivalente de PCF5 y pon lo que ella pone.
+- DENSIDAD RICA, no muros de texto: mucha información visual bien repartida (cifras grandes, metros, insignias, miniaturas), ni párrafos ni huecos muertos.
+- CAPA DE CROMO: cabeceras de banda, separadores, filetes dorados, viñetas — el acabado «juego de verdad», no «formulario web».
+
+PARTIDO INTERACTIVO (jugar de verdad al fútbol contra la máquina):
+- El objetivo es un modo interactivo que se JUEGA de verdad, no un visor con teclas: hay que estudiar el SIMULADOR/MOTOR DE PARTIDO de PC Fútbol 5 en "C:\Proyectos personales\PCFutbol-preserve" (solo lectura) — su match engine, la física del balón, la IA de jugadores, las animaciones y la presentación — y portar/adaptar su modelo al modo interactivo del juego actual (visor 2D + capa arcade ya existentes).
+- Mismo criterio de calco que con las pantallas: primero inspeccionar cómo lo hace PCF5, luego implementar lo equivalente con datos reales, verificar jugable y capturar.
 
 INTOCABLES (NO TOCAR NADA: ni código, ni layout, ni estilos, ni capturas):
 - Menú principal de mánager
