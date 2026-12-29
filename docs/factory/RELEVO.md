@@ -1,8 +1,73 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 62 — fase PV: PV-11 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 63 — fase PV: PV-13 POR APROBAR).
 
 ## Estado
+
+**PV-13 POR APROBAR** — CAJA («INGRESOS Y GASTOS», refs
+`~/pcf5-work/real640/ingresos.png` + `analysis/caja_real.png`).
+Capturas para tu OK en `docs/factory/capturas/pv13-caja-{1920,1440}.png`
+(prep `finanzas`: crédito firmado + inversión viva, semana 9).
+Intentos de captura: 3 iteraciones (taquilla diferida una semana
+tarde → `info.wk`; SEMANA ANTERIOR deshonesta → cierre por buckets;
+solapas navy + fila «Otros ingresos» duplicada → solapas oscuras +
+`prem/aseg` absorbidos por la residual).
+
+**Qué cambió**:
+- `league.js`: `ledger(key,params,amount,wk)` estampa `w` =
+  semana de calendario del evento (`EVENTS[ev].week`, no
+  `results.length` — los parones no derivan) y acumula
+  `F.weeks[w]={i,o,items}` por categoría vía `ledgerCat` (taq, tv,
+  pub, prem, vent, fich, aseg, cred, inv, emp, nom, primas, seg,
+  hosp, obras, otro). `wageSplit()` (extraído de `weeklyWages`)
+  desdobla el bucket en `nomj`/`nome`; el asiento único «Nóminas»
+  intacto (contrato smoke-seguros). `e.week` pasa a todos los
+  pulsos (`financeWeek`, `stadiumWeek`, `injuriesWeek`, liquidación
+  de jornada) y al partido diferido vía `info.wk` en playNext.
+  `F.weeks:{}` en el inicializador + `finance()` + migración de
+  carga; `continueSeason` lo renace limpio.
+- `app.js`: `caja()` → `p5` — pestañas oscuras `.p5caja__tab`
+  INGR.+GAST./INGRESOS/GASTOS + POR SEMANA/TEMPORADA (activa oro,
+  estado `cajaView/cajaPeriodo/cajaSem`, acciones `caja-view/
+  caja-periodo/caja-sem`); cabecera «INGRESOS Y GASTOS · SEMANA
+  [◀ ACTUAL n ▶] · Del {a} al {b}» (◀ verde / ▶ roja); paneles
+  `.p5caja__box--i/o` con filas por categoría (etiqueta verde/roja,
+  barra proporcional, importe); «Otros ingresos»/«Otros gastos»
+  residual absorbe los cats sin fila → los TOTALES cuadran siempre;
+  vista detalle con `.p5caja__box--detail` (al elegir la solapa
+  INGRESOS o GASTOS a secas: tabla por categoría con los items del
+  bucket — contrato de los smokes que leen el texto de los
+  asientos); gráfico `.p5caja__bal` SVG amarillo con
+  barras por semana + eje de jornadas numerado cada 10; cajas
+  oscuras SEMANA ANTERIOR/ACTUAL — la anterior cierra por
+  `cajaAlCierre` (dinero vivo − netos de buckets ≥ semana n;
+  fallback a `F.hist` en saves legacy); banca del club debajo con
+  `finHtml()` intacto. `credito()` → `cls:'modal--neg5'` con
+  `.neg__pane` «El banco».
+- `styles.css`: bloque `.p5caja*` al final (~150 líneas).
+- `i18n.js`: ~36 claves ×7 + «Sem» para el eje; retirada la
+  huérfana «Balance económico (millones de {u})».
+- Harnesses: `smoke-pantallas` ['caja','Ingresos'];
+  `smoke-i18n-economia` balance→'Ingresos y gastos' (`.caja__sub`
+  se conserva en la caja ACTUAL); `smoke-economia-comercial` y
+  `smoke-cesiones-compra-saliente` clican `caja-view=ing` (+temporada)
+  antes de buscar la fila del asiento.
+
+**Verificado**: `npm test` 171/171, `npm run build` OK, smokes
+pantallas/finanzas/seguros/i18n-economia/economia-comercial/
+cesiones-compra-saliente/ficharmapa verdes; persistencia byte-equal
+de finanzas intacta.
+
+**Siguiente**: **PV-14** — DECISIONES + JUNTA (`decisiones` +
+`juntaHtml`; ref `~/pcf5-work/real640/junta.png`), orden de
+`VISUAL.md`. PV-12 (filial) sigue excluida por decisión.
+
+**Primer paso exacto**: ver `real640/junta.png`, localizar
+`decisiones()`/`juntaHtml` en `public/js/app.js` y los harnesses
+que la leen (smoke-junta/decisiones — prep `junta` de
+captura-factory: 5 jornadas + Decisiones abierto).
+
+## Estado anterior
 
 **PV-11 POR APROBAR** — FICHA DE JUGADOR (modal `ficha`) calcada a la
 ficha pjug real de PCF5 (`~/pcf5-work/assets/dbase_ui/pjug_*.png` —

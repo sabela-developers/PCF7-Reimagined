@@ -641,6 +641,9 @@
   /* Estado de la ventana News extra (PV-05): competición del papel,
      sección del pie y semana — resets al entrar como rivView/calView. */
   let newsScope = 'liga', newsSec = 'fichajes', newsSem = 'actual';
+  /* Caja (PV-13): vista (ambos/ing/gas), periodo (semana/temporada) y
+     la semana hojeada — resets al entrar como rivView/calView. */
+  let cajaView = 'ambos', cajaPeriodo = 'semana', cajaSem = null;
   /* F-19 (spec mapa-componente): filtro por origen de la agenda de
      fichajes con el worldmap compartido. Estado de vista efímero como
      ficharTab — no viaja al save: fmapOpen (panel plegable),
@@ -6193,65 +6196,268 @@
       };
     },
 
+    /* La hoja «INGRESOS Y GASTOS» (PV-13, calco del ingresos.png de
+       PCF5): solapas INGR.+GAST./INGRESOS/GASTOS y POR SEMANA/TEMPORADA,
+       selector de semana con su rango de fechas, paneles de categorías
+       con barras, totales por banda, la tabla de balances por semana y
+       las cajas SEMANA ANTERIOR/ACTUAL — todo lee los buckets que el
+       ledger estampa por semana (F.weeks), no inventa cifras. Debajo,
+       la banca del club conserva sus paneles funcionales. */
     caja() {
       const s = S();
-      const g = s.lastGate;
-      const F = L.finance ? L.finance() : { loans: [], inv: [], red: 0, hist: [] };
-      /* La curva de caja (F-34, ESTILO §0.1: cifras grandes + gráfico,
-         nada de prosa): los puntos grabados por financeWeek más el
-         saldo vivo de hoy — misma jornada sustituye, no duplica. */
-      const wk = (s.results || []).length;
-      const pts = (F.hist || []).filter(p => p.w < wk)
-        .concat([{ w: wk, m: Math.round(s.money * 10) / 10 }]);
-      const prevPt = pts.length > 1 ? pts[pts.length - 2] : null;
-      const delta = prevPt ? Math.round((s.money - prevPt.m) * 10) / 10 : null;
-      const W = 640, H = 132, P = 12;
-      const ms = pts.map(p => p.m);
-      let lo = Math.min(0, ...ms), hi = Math.max(0, ...ms);
-      if (hi - lo < 1) hi = lo + 1;
-      const X = i => P + (pts.length > 1 ? i / (pts.length - 1) : 0.5) * (W - 2 * P);
-      const Y = v => H - P - ((v - lo) / (hi - lo)) * (H - 2 * P);
-      const line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.m).toFixed(1)}`).join(' ');
-      const last = pts[pts.length - 1];
-      const chart = `<svg class="caja-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-          <polygon class="caja-chart__area" points="${P},${H - P} ${line} ${X(pts.length - 1).toFixed(1)},${H - P}"/>
-          ${lo < 0 && hi > 0 ? `<line class="caja-chart__zero" x1="${P}" y1="${Y(0).toFixed(1)}" x2="${W - P}" y2="${Y(0).toFixed(1)}"/>` : ''}
-          <polyline class="caja-chart__line" points="${line}"/>
-          <circle class="caja-chart__dot" cx="${X(pts.length - 1).toFixed(1)}" cy="${Y(last.m).toFixed(1)}" r="5"/>
-        </svg>
-        <span class="caja-chart__cap caja-chart__cap--hi">${mMoney(hi)}</span>
-        <span class="caja-chart__cap caja-chart__cap--lo">${lo < 0 ? mMoney(lo) : ''}</span>`;
-      const kpi = (ic, k, v, sub) => `<div class="card caja-kpi">
-          ${G.icon(ic, 'caja-kpi__ic', PCF.icons3d.viewBox(ic))}
-          <div class="caja-kpi__tx"><div class="card__k">${k}</div>
-          <div class="card__v">${v}</div>
-          ${sub ? `<div class="card__s">${sub}</div>` : ''}</div>
+      const F = L.finance ? L.finance() : { loans: [], inv: [], red: 0, hist: [], weeks: {} };
+      const weeks = F.weeks || {};
+      /* La semana hojeada es la en curso (la del evento del calendario)
+         salvo hojeado — las liquidaciones de la jornada n caen en la
+         semana n y los hechos del día a día en la semana abierta. */
+      const evWk = ((L.eventAt ? L.eventAt(s.ev) : null) || {}).week;
+      const cur = (typeof evWk === 'number' ? evWk : (s.results || []).length) + 1;
+      cajaSem = cajaSem === null ? cur : clamp(cajaSem, 1, cur);
+      const per = cajaPeriodo === 'temporada' ? 'temporada' : 'semana';
+      const view = { ing: 'ing', gas: 'gas' }[cajaView] || 'ambos';
+      const sem = cajaSem;
+
+      const bucket = w => weeks[w] || null;
+      const bagOf = (w, side) => (bucket(w) && bucket(w)[side]) || {};
+      const sumBag = bag => Math.round(Object.values(bag).reduce((a, v) => a + v, 0) * 10) / 10;
+      /* El bucket del periodo elegido: la semana o la temporada entera
+         agregada categoría a categoría. */
+      const bagPer = side => {
+        if (per === 'semana') return bagOf(sem - 1, side);
+        const acc = {};
+        Object.values(weeks).forEach(w => Object.entries(w[side] || {})
+          .forEach(([k, v]) => { acc[k] = Math.round(((acc[k] || 0) + v) * 10) / 10; }));
+        return acc;
+      };
+      /* Las filas que PCF5 dibuja: cada rótulo cubre una o varias
+         categorías del bucket — «Otros» recoge además lo no previsto,
+         así el TOTAL siempre cuadra con la bolsa. */
+      const ROWS_I = [
+        { cats: ['taq'], l: 'Taquilla' }, { cats: ['pub'], l: 'Publicidad' },
+        { cats: ['tv'], l: 'Televisión' }, { cats: ['cred'], l: 'Crédito' },
+        { cats: ['inv'], l: 'Inversiones' }, { cats: ['vent'], l: 'Venta y cesiones' }];
+      const ROWS_O = [
+        { cats: ['fich'], l: 'Contratar jugador' },
+        { cats: ['nomj', 'nom'], l: 'Salario jugadores' },
+        { cats: ['nome'], l: 'Salario empleados' },
+        { cats: ['primas'], l: 'Primas jugadores' },
+        { cats: ['seg'], l: 'Seguros jugadores' },
+        { cats: ['hosp'], l: 'Hospitales' },
+        { cats: ['obras'], l: 'Remodelar estadio' },
+        { cats: ['cred'], l: 'Créditos e intereses' },
+        { cats: ['inv'], l: 'Inversiones' },
+        { cats: ['emp'], l: 'Contratar empleados' }];
+      const rowsOf = (side, bag) => {
+        const rows = (side === 'i' ? ROWS_I : ROWS_O).map(r => ({
+          l: r.l, cats: r.cats,
+          amt: Math.round(r.cats.reduce((a, c) => a + (bag[c] || 0), 0) * 10) / 10
+        }));
+        const named = new Set(rows.flatMap(r => r.cats));
+        const resto = Math.round(Object.entries(bag)
+          .filter(([c]) => !named.has(c)).reduce((a, [, v]) => a + v, 0) * 10) / 10;
+        rows.push({ l: side === 'i' ? 'Otros ingresos' : 'Otros gastos', cats: [], amt: resto });
+        return rows;
+      };
+
+      /* Panel de categorías con la barra proporcional a la derecha —
+         espejo de la columna del original. */
+      const panel = (side, title) => {
+        const bag = bagPer(side);
+        const rows = rowsOf(side, bag);
+        const max = Math.max(0.1, ...rows.map(r => Math.abs(r.amt)));
+        return `<div class="p5caja__box p5caja__box--${side}">
+          <div class="p5caja__boxt">${t(title)}</div>
+          ${rows.map(r => `<div class="p5caja__ln${r.amt === 0 ? ' is-zero' : ''}">
+            <span class="p5caja__lbl">${t(r.l)}</span>
+            <i class="p5caja__bar"><b style="--v:${Math.round(Math.abs(r.amt) / max * 100)}%"></b></i>
+            <b class="p5caja__amt">${mMoney(Math.abs(r.amt))}</b>
+          </div>`).join('')}
         </div>`;
+      };
+      /* El detalle de las solapas INGRESOS/GASTOS: los movimientos del
+         periodo agrupados bajo su banda de categoría. En temporada el
+         cargo que se repite con el mismo rótulo (nóminas, tele, cuotas)
+         se compacta a «×n»; el que lleva nombre propio queda asiento a
+         asiento. */
+      const catLbl = (side, cat) => {
+        const rows = side === 'i' ? ROWS_I : ROWS_O;
+        const hit = rows.find(r => r.cats.includes(cat));
+        return hit ? hit.l : (side === 'i' ? 'Otros ingresos' : 'Otros gastos');
+      };
+      const detalle = (side, title) => {
+        let items = [];
+        if (per === 'temporada') {
+          const acc = new Map();
+          Object.keys(weeks).sort((a, b) => a - b).forEach(w => (weeks[w].items || []).forEach(it => {
+            if ((side === 'i') !== (it.amount >= 0)) return;
+            const soloTag = !it.params || Object.keys(it.params).every(k => k === 'tag');
+            if (soloTag) {
+              const k = `${it.cat}|${it.key}`;
+              const a = acc.get(k) || { cat: it.cat, key: it.key, params: it.params, amount: 0, n: 0 };
+              a.amount += it.amount; a.n++;
+              acc.set(k, a);
+            } else {
+              items.push({ cat: it.cat, key: it.key, params: it.params, amount: it.amount, n: 1 });
+            }
+          }));
+          items = items.concat([...acc.values()].map(a => ({ ...a, amount: Math.round(a.amount * 10) / 10 })));
+        } else {
+          items = ((bucket(sem - 1) || {}).items || [])
+            .filter(it => (side === 'i') === (it.amount >= 0));
+        }
+        const por = new Map();
+        items.forEach(it => {
+          const l = catLbl(side, it.cat);
+          if (!por.has(l)) por.set(l, []);
+          por.get(l).push(it);
+        });
+        const body = [...por.entries()].map(([l, its]) =>
+          `<tr class="p5caja__cat"><td colspan="2">${t(l)}</td></tr>` +
+          its.map(it => `<tr>
+            <td>${esc(textOf({ key: it.key, params: it.n > 1 ? { ...(it.params || {}), tag: '' } : it.params }))}${it.n > 1 ? ` <b class="p5caja__cnt">×${it.n}</b>` : ''}</td>
+            <td class="num ${it.amount < 0 ? 'neg' : 'pos'}">${(it.amount < 0 ? '' : '+') + mMoney(Math.abs(it.amount))}</td>
+          </tr>`).join('')).join('');
+        return `<div class="p5caja__box p5caja__box--${side} p5caja__box--detail">
+          <div class="p5caja__boxt">${t(title)}</div>
+          ${body ? `<table class="tbl tbl--mini p5caja__det"><tbody>${body}</tbody></table>`
+            : `<p class="p5caja__empty">${t('Sin movimientos en este periodo.')}</p>`}
+        </div>`;
+      };
+
+      /* El rango «Del {a} al {b}» de la semana n: sus días van del día
+         siguiente a la jornada n-1 al día de la jornada n. */
+      const day = w => new Date(D.seasonStart.y, D.seasonStart.m, D.seasonStart.d + 7 * w);
+      const span = t('Del {a} al {b}', {
+        a: I.dateShort(new Date(day(sem - 1).getTime() - 6 * 86400000)),
+        b: I.dateShort(day(sem - 1)) });
+
+      const totI = sumBag(bagPer('i')), totO = sumBag(bagPer('o'));
+
+      /* La tabla de balances por semana: el neto de cada bucket — y en
+         partidas legadas sin desglose, la variación que el histórico
+         del saldo (F.hist) ya grababa jornada a jornada. */
+      const balWeeks = [];
+      for (let n = 1; n <= cur; n++) {
+        const b = bucket(n - 1);
+        let net = null;
+        if (b) net = Math.round((sumBag(b.i) + sumBag(b.o)) * 10) / 10;
+        else {
+          const h = (F.hist || []).find(p => p.w === n);
+          const hAnt = (F.hist || []).find(p => p.w === n - 1);
+          if (h) net = Math.round((h.m - (hAnt ? hAnt.m : (D.career && D.career.money) || s.money)) * 10) / 10;
+        }
+        balWeeks.push({ n, net });
+      }
+      const maxNet = Math.max(0.1, ...balWeeks.map(w => Math.abs(w.net || 0)));
+      const BW = 1000, BH = 132, BP = 8;
+      const nWks = Math.max(cur, D.teams ? (D.teams.length - 1) * 2 : cur);
+      const step = (BW - 2 * BP) / nWks;
+      const midY = BH - 26;
+      const bars = balWeeks.map(w => {
+        const h = w.net === null ? 2 : Math.max(2, Math.round(Math.abs(w.net) / maxNet * (midY - BP)));
+        const y = (w.net || 0) >= 0 ? midY - h : midY;
+        return `<rect class="p5caja__bbar${w.net === null ? ' is-nil' : w.net < 0 ? ' is-neg' : ''}${w.n === sem && per === 'semana' ? ' is-sel' : ''}"
+          x="${(BP + (w.n - 1) * step + step * 0.18).toFixed(1)}" y="${y.toFixed(1)}"
+          width="${(step * 0.64).toFixed(1)}" height="${h.toFixed(1)}"/>`;
+      }).join('');
+      /* El eje de semanas del original: marcas para toda la temporada y
+         número cada 10. */
+      const axis = Array.from({ length: nWks }, (_, i) => {
+        const x = BP + i * step + step / 2;
+        return `<line class="p5caja__tick" x1="${x.toFixed(1)}" y1="${BH - 18}" x2="${x.toFixed(1)}" y2="${BH - 12}"/>` +
+          ((i + 1) % 10 === 1 ? `<text class="p5caja__wnum" x="${x.toFixed(1)}" y="${BH - 2}">${i + 1}</text>` : '');
+      }).join('');
+      const balChart = `<div class="p5caja__bal">
+        <div class="p5caja__boxt">${t('Balance')}</div>
+        <svg viewBox="0 0 ${BW} ${BH}" preserveAspectRatio="none" aria-hidden="true">
+          <line class="p5caja__zero" x1="${BP}" y1="${midY}" x2="${BW - BP}" y2="${midY}"/>
+          ${bars}
+          ${axis}
+          <text class="p5caja__axlbl" x="${BP + 4}" y="${BP + 4}">${t('Sem')}</text>
+        </svg>
+        <span class="p5caja__balcap">${t('Tabla de balances por semana')}</span>
+      </div>`;
+
+      /* Las cajas del pie: SEMANA ANTERIOR cierra restando de la caja
+         viva los netos de las semanas posteriores — la taquilla del
+         partido diferido asienta después del pulso del histórico y las
+         cuentas tienen que cuadrar; si falta un bucket (partida legada)
+         queda el histórico como colchón. */
+      const netOf = w => {
+        const b = bucket(w);
+        return b ? Math.round((sumBag(b.i) + sumBag(b.o)) * 10) / 10 : null;
+      };
+      const cajaAlCierre = n => {
+        let caja = s.money, ok = true;
+        for (let w = n; w <= cur - 1; w++) {
+          const net = netOf(w);
+          if (net === null) { ok = false; break; }
+          caja -= net;
+        }
+        if (ok) return Math.round(caja * 10) / 10;
+        const h = (F.hist || []).find(p => p.w === n);
+        return h ? h.m : null;
+      };
+      const wkBox = (n, titulo, caja) => {
+        const i = sumBag(bagOf(n - 1, 'i')), o = sumBag(bagOf(n - 1, 'o'));
+        return `<div class="p5caja__wk">
+          <div class="p5caja__wkt">${t(titulo)}</div>
+          <table class="tbl tbl--mini"><tbody>
+            <tr><td>${t('Ingresos')}</td><td class="num pos">${n < 1 ? '—' : '+' + mMoney(i)}</td></tr>
+            <tr><td>${t('Gastos')}</td><td class="num neg">${n < 1 ? '—' : mMoney(o)}</td></tr>
+            <tr><td>${t('Caja')}</td><td class="num">${caja === null ? '—' : `<b>${mMoney(caja)}</b>`}</td></tr>
+          </tbody></table>
+          ${n === cur ? `<span class="caja__sub">${t(s.money < 300 ? '¡Saldo bajo!' : '{u} disponibles', { u: unitW() })}
+            ${F.red > 0 ? `<em class="caja__redflag">${t('{n} semanas en rojo', { n: F.red })}</em>` : ''}</span>` : ''}
+        </div>`;
+      };
+
+      const tab = (act, arg, l, on) => `<button class="p5caja__tab${on ? ' is-on' : ''}" data-action="${act}" data-arg="${arg}">${t(l)}</button>`;
+      const mains = view === 'ambos'
+        ? `<div class="p5caja__duo">${panel('i', 'Ingresos')}${panel('o', 'Gastos')}</div>`
+        : view === 'ing' ? detalle('i', 'Ingresos') : detalle('o', 'Gastos');
+      const totals = `<div class="p5caja__tot p5caja__tot--i${view === 'gas' ? ' is-off' : ''}">
+          <span>${t('Total ingresos')}</span><b>${(totI >= 0 ? '+' : '') + mMoney(totI)}</b></div>
+        <div class="p5caja__tot p5caja__tot--o${view === 'ing' ? ' is-off' : ''}">
+          <span>${t('Total gastos')}</span><b>${mMoney(totO)}</b></div>`;
+
       return {
-        tag: t('Caja'), title: t('Balance económico (millones de {u})', { u: unitW() }),
-        html: `<div class="caja">
-          <div class="caja__hero${s.money < 0 ? ' is-red' : ''}">
-            <div class="caja__id">
-              <span class="caja__k">${t('Saldo en caja')}</span>
-              <b class="caja__big">${fmtMoney(s.money)}<i>${unitM()}</i></b>
-              <span class="caja__sub">${t(s.money < 300 ? '¡Saldo bajo!' : '{u} disponibles', { u: unitW() })}
-                ${F.red > 0 ? `<em class="caja__redflag">${t('{n} semanas en rojo', { n: F.red })}</em>` : ''}</span>
-              ${delta !== null && delta !== 0 ? `<span class="caja__delta ${delta > 0 ? 'is-up' : 'is-down'}" data-tip="${esc(t('variación desde la última jornada'))}">${delta > 0 ? '▲' : '▼'} ${mMoney(Math.abs(delta))}</span>` : ''}
+        tag: t('Caja'), title: t('Ingresos y gastos'), p5: true,
+        html: `<div class="p5caja">
+          <div class="p5caja__tabs">
+            <div class="p5caja__tgrp">
+              ${tab('caja-view', 'ambos', 'Ingr.+gast.', view === 'ambos')}
+              ${tab('caja-view', 'ing', 'Ingresos', view === 'ing')}
+              ${tab('caja-view', 'gas', 'Gastos', view === 'gas')}
             </div>
-            <div class="caja__chart">${chart}</div>
-          </div>
-          <div class="caja__kpis">
-            ${kpi('i3-sign', t('Presupuesto fichajes'), mMoney(s.budget), t('para incorporaciones'))}
-            ${kpi('i3-staff', t('Nóminas por jornada'), mMoney(L.weeklyWages()), t('plantilla y empleados'))}
-            ${kpi('i3-stadium', t('Última taquilla'), g ? mMoney(g.income) : '—', g ? t('{n} espectadores', { n: fmt(g.attendance) }) : t('aún sin partidos en casa'))}
-          </div>
-          <div class="caja__cols">
-            ${SECTIONS.finHtml ? SECTIONS.finHtml() : ''}
-            <div class="field caja__moves"><span class="field__label">${t('Últimos movimientos')}</span>
-              <table class="tbl tbl--mini"><thead><tr><th>${t('Concepto')}</th><th class="num">${t('Importe')}</th></tr></thead>
-              <tbody>${s.ledger.slice(0, 10).map(l => `<tr><td>${esc(textOf(l))}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${(l.amount < 0 ? '' : '+') + mMoney(l.amount)}</td></tr>`).join('')}</tbody></table>
+            <div class="p5caja__tgrp">
+              ${tab('caja-periodo', 'semana', 'Por semana', per === 'semana')}
+              ${tab('caja-periodo', 'temporada', 'Temporada', per === 'temporada')}
             </div>
           </div>
+          <div class="p5caja__head">
+            <b class="p5caja__title">${t(view === 'ing' ? 'Ingresos' : view === 'gas' ? 'Gastos' : 'Ingresos y gastos')}</b>
+            ${per === 'semana'
+              ? `<span class="p5caja__semk">${t('Semana')}</span>
+                 <span class="p5caja__sel">
+                   <button class="p5selnav" data-action="caja-sem" data-arg="-1" ${sem <= 1 ? 'disabled' : ''}>◀</button>
+                   <b>${sem === cur ? `${t('Actual')} ${fmt(sem)}` : fmt(sem)}</b>
+                   <button class="p5selnav" data-action="caja-sem" data-arg="1" ${sem >= cur ? 'disabled' : ''}>▶</button>
+                 </span>
+                 <span class="p5caja__span">${span}</span>`
+              : `<span class="p5caja__span">${t('Temporada {s}', { s: D.season })}</span>`}
+          </div>
+          ${mains}
+          <div class="p5caja__tots">${totals}</div>
+          ${view === 'ambos' ? `<div class="p5caja__low">
+            <div class="p5caja__wkrow">
+              ${wkBox(sem - 1, 'Semana anterior', sem > 1 ? cajaAlCierre(sem - 1) : null)}
+              ${wkBox(sem, 'Semana actual', s.money)}
+            </div>
+            ${balChart}
+          </div>` : ''}
+          <div class="p5caja__bank">${SECTIONS.finHtml ? SECTIONS.finHtml() : ''}</div>
+          <div class="p5status">${t('Los asientos se anotan al cerrarse cada semana; la semana en curso engorda en vivo.')}</div>
         </div>`
       };
     },
@@ -6372,9 +6578,12 @@
           <button class="btn btn--go" data-action="loan-take" data-arg="${tr.amount}" ${tr.open && !llenos ? '' : 'disabled'}>${t('Firmar')}</button>
         </div>`).join('');
       return {
-        tag: t('Caja'), title: t('Pedir crédito'), cls: 'modal--neg',
-        html: `<p class="note">${t('El banco presta según la reputación del club (la tuya: {r}). El interés lo negocia tu director financiero.', { r: rep })}</p>
-          ${llenos ? `<p class="note">${t('Ya tienes {n} créditos vivos: amortiza uno antes de pedir otro.', { n: F.loans.length })}</p>` : ''}
+        tag: t('Caja'), title: t('Pedir crédito'), cls: 'modal--neg5',
+        html: `<div class="neg__pane">
+            <div class="neg__pane-title">${t('El banco')}</div>
+            <p class="note">${t('El banco presta según la reputación del club (la tuya: {r}). El interés lo negocia tu director financiero.', { r: rep })}</p>
+            ${llenos ? `<p class="note">${t('Ya tienes {n} créditos vivos: amortiza uno antes de pedir otro.', { n: F.loans.length })}</p>` : ''}
+          </div>
           <div class="list">${rows}</div>`
       };
     },
@@ -7968,6 +8177,7 @@
       if (name === 'calendario' && screenName !== 'calendario') calView = null;
       if (name === 'rival' && screenName !== 'rival') rivView = 'info';
       if (name === 'noticias' && screenName !== 'noticias') { newsScope = 'liga'; newsSec = 'fichajes'; newsSem = 'actual'; }
+      if (name === 'caja' && screenName !== 'caja') { cajaView = 'ambos'; cajaPeriodo = 'semana'; cajaSem = null; }
       if (name === 'salidas' && screenName !== 'salidas' && screenName !== 'fichar') { ofrScope = 'pais'; ofrPool = 'liga'; ofrClub = ''; ofrCountry = ''; }
       showScreen(name, arg);
       return;
@@ -7977,6 +8187,7 @@
     if (name === 'calendario') calView = null;
     if (name === 'rival') rivView = 'info';
     if (name === 'noticias') { newsScope = 'liga'; newsSec = 'fichajes'; newsSem = 'actual'; }
+    if (name === 'caja') { cajaView = 'ambos'; cajaPeriodo = 'semana'; cajaSem = null; }
     if (name === 'ficha' && (current !== 'ficha' || String(currentArg) !== String(arg))) { fichaTab = 'perfil'; fichaSub = 'datos'; }
     selSlot = null;
     const wasOpen = !$('#modal').hidden;
@@ -8892,6 +9103,9 @@
     'news-scope'(d) { newsScope = d; Sound.click(); refresh(); },
     'news-sec'(d) { newsSec = d; Sound.click(); refresh(); },
     'news-sem'(d) { newsSem = d; Sound.click(); refresh(); },
+    'caja-view'(d) { cajaView = ['ambos', 'ing', 'gas'].includes(d) ? d : 'ambos'; Sound.click(); refresh(); },
+    'caja-periodo'(d) { cajaPeriodo = d === 'temporada' ? 'temporada' : 'semana'; Sound.click(); refresh(); },
+    'caja-sem'(d) { const ev = L.eventAt ? L.eventAt(S().ev) : null; cajaSem = (cajaSem ?? (((ev && ev.week) ?? (S().results || []).length) + 1)) + Number(d); Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); closeScreen(); announceView(); },
     sign(id) {
       const res = L.sign(id);

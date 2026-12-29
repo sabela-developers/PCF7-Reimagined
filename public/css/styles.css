@@ -9647,3 +9647,165 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
   .modal--ficha5 .pf5__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .modal--ficha5 .pf5__palm{flex-direction:column}
 }
+
+/* =========================================================================
+   PV-13 — CAJA «INGRESOS Y GASTOS» (calco de real640/ingresos.png +
+   analysis/caja_real.png): solapas superiores (INGR.+GAST./INGRESOS/
+   GASTOS y POR SEMANA/TEMPORADA), selector «SEMANA ◀ ACTUAL n ▶» con su
+   rango, paneles de categorías con barra lateral (verde menta los
+   ingresos, salmón los gastos), bandas TOTAL, tabla de balances por
+   semana y cajas SEMANA ANTERIOR/ACTUAL; debajo la banca del club.
+   ========================================================================= */
+.p5caja{display:flex;flex-direction:column;gap:10px;min-height:100%}
+
+/* solapas superiores — pastillas oscuras como en el original: texto
+   blanco las inactivas, oro la abierta */
+.p5caja__tabs{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.p5caja__tgrp{display:flex;gap:6px}
+.p5caja__tab{padding:6px 14px 7px;border:0;border-radius:5px 5px 0 0;cursor:pointer;
+  font:800 14px/1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;color:#fff;
+  background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  border:2px solid #565680;border-bottom:0;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.p5caja__tab:hover{color:#ffe95c;background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a)}
+.p5caja__tab.is-on{color:#ffdf00;text-shadow:0 1px 0 rgba(0,0,0,.55)}
+
+/* cabecera de la hoja: rótulo + selector de semana + rango */
+.p5caja__head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:8px 12px;border-radius:4px;
+  background:linear-gradient(180deg,#eef0f6,#dfe3ee);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4}
+.p5caja__title{font:900 20px/1 var(--font-sport);letter-spacing:.08em;
+  text-transform:uppercase;color:#0000be}
+.p5caja__semk{font:800 12px/1 var(--font-sport);letter-spacing:.08em;
+  text-transform:uppercase;color:#3a4a68}
+.p5caja__sel{display:inline-flex;align-items:center;gap:2px;padding:2px 4px;
+  border-radius:3px;background:#101018;
+  box-shadow:inset 0 0 0 1px #3a3a60}
+.p5caja__sel b{min-width:86px;text-align:center;color:#ffdf00;
+  font:800 14px/1.4 var(--font-sport);letter-spacing:.06em;text-transform:uppercase}
+/* las flechas del selector: ◀ verde, ▶ roja como en el original */
+.p5caja__sel .p5selnav:first-child{background:linear-gradient(180deg,#3aa83a,#0c780c 55%,#065806);border-color:#4a7a4a;border-top-color:#8ac88a;border-left-color:#8ac88a}
+.p5caja__sel .p5selnav:last-child{background:linear-gradient(180deg,#c83a3a,#901010 55%,#600808);border-color:#7a4a4a;border-top-color:#c88a8a;border-left-color:#c88a8a}
+.p5caja__span{margin-left:auto;font:700 13px/1.2 var(--font-sport);color:#3a4a68}
+
+/* paneles de categorías */
+.p5caja__duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.p5caja__box{border-radius:4px;overflow:hidden;background:#fff;
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  box-shadow:0 2px 5px rgba(10,16,60,.25)}
+.p5caja__boxt{padding:6px 10px;
+  background:linear-gradient(180deg,#1a1ac8,#0000a8 55%,#000078);
+  font:800 13px/1 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;text-align:center}
+.p5caja__ln{display:grid;grid-template-columns:minmax(0,1fr) 90px 92px;
+  align-items:center;gap:8px;padding:4px 10px}
+.p5caja__ln:nth-child(odd){background:rgba(40,60,160,.05)}
+.p5caja__box--i .p5caja__ln{background:#dcefdc}
+.p5caja__box--i .p5caja__ln:nth-child(even){background:#cfe6cf}
+.p5caja__box--o .p5caja__ln{background:#f2ded8}
+.p5caja__box--o .p5caja__ln:nth-child(even){background:#ead2ca}
+.p5caja__ln.is-zero{opacity:.5}
+.p5caja__lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:800 13.5px/1.3 var(--font-sport);color:#1a2a5a;text-transform:uppercase}
+.p5caja__box--i .p5caja__lbl{color:#0c6820}
+.p5caja__box--o .p5caja__lbl{color:#a80000}
+.p5caja__bar{height:12px;border-radius:2px;border:1px solid #5a6478;
+  background:#e4e8f0;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.p5caja__bar b{display:block;height:100%;width:var(--v,0%)}
+.p5caja__box--i .p5caja__bar b{background:linear-gradient(180deg,#58b858,#187818 60%,#0c580c)}
+.p5caja__box--o .p5caja__bar b{background:linear-gradient(180deg,#e06858,#a81808 60%,#700c04)}
+.p5caja__amt{text-align:right;font:800 13.5px/1.3 var(--font-sport);color:#1a2a5a;
+  font-variant-numeric:tabular-nums}
+
+/* detalle de la solapa INGRESOS/GASTOS */
+.p5caja__box--detail .tbl{margin:0;border-spacing:0}
+.p5caja__det .p5caja__cat td{padding:5px 10px;
+  background:linear-gradient(180deg,#3a3ac8,#0000a8 55%,#000078);
+  font:800 11.5px/1 var(--font-sport);letter-spacing:.09em;text-transform:uppercase;color:#fff}
+.p5caja__det td{padding:4px 10px;font:600 13px/1.3 var(--font-sport);color:#1a2a5a}
+.p5caja__det tbody tr:nth-child(odd):not(.p5caja__cat){background:rgba(40,60,160,.05)}
+.p5caja__det .neg{color:#a80000}
+.p5caja__det .pos{color:#0c6820}
+.p5caja__cnt{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;
+  background:#000080;color:#ffdf00;font:800 11px/1.5 var(--font-sport)}
+.p5caja__empty{margin:0;padding:18px;text-align:center;
+  font:600 13px/1.4 var(--font-sport);color:#3a4a68}
+
+/* bandas TOTAL */
+.p5caja__tots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.p5caja__tot{display:flex;align-items:center;justify-content:space-between;
+  padding:6px 14px;border-radius:4px;
+  background:linear-gradient(180deg,#1a1ac8,#0000a8 55%,#000078);
+  border:2px solid #5a6ac8;border-top-color:#8a94e0;border-left-color:#8a94e0;
+  font:800 14px/1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase}
+.p5caja__tot span{color:#cfd4f0}
+.p5caja__tot b{font:900 18px/1 var(--font-sport);font-variant-numeric:tabular-nums}
+.p5caja__tot--i b{color:#ffd75a}
+.p5caja__tot--o b{color:#ff6a58}
+.p5caja__tot.is-off{opacity:.45}
+
+/* zona baja: cajas de semana + balance por semana */
+.p5caja__low{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);
+  gap:12px;align-items:stretch}
+.p5caja__wkrow{display:flex;gap:12px}
+/* las cajas del pie son paneles oscuros — espejo de las del original */
+.p5caja__wk{flex:1;min-width:0;border-radius:4px;overflow:hidden;
+  background:linear-gradient(180deg,#20202e,#0a0a14);
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+  box-shadow:0 2px 5px rgba(10,16,60,.25);display:flex;flex-direction:column}
+.p5caja__wkt{padding:5px 10px;text-align:center;
+  background:linear-gradient(180deg,#3a3a50,#181824 55%,#080810);
+  font:800 12px/1 var(--font-sport);letter-spacing:.09em;text-transform:uppercase;color:#ffdf00}
+.p5caja__wk .tbl{flex:1}
+.p5caja__wk td{padding:5px 10px;font:600 12.5px/1.3 var(--font-sport);color:#d8dcf0}
+.p5caja__wk td.num{font-weight:800;font-variant-numeric:tabular-nums}
+.p5caja__wk td.num b{color:#ffd75a}
+.p5caja__wk .pos{color:#7ad87a}
+.p5caja__wk .neg{color:#ff7a68}
+.p5caja__wk .caja__sub{display:block;padding:5px 10px;margin-top:auto;
+  border-top:1px solid #3a3a55;font:700 12px/1.3 var(--font-sport);color:#9aa2c8}
+.p5caja__wk .caja__sub .caja__redflag{font-style:normal;color:#ff7a68;font-weight:800}
+.p5caja__bal{border-radius:4px;overflow:hidden;background:#fff;
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  box-shadow:0 2px 5px rgba(10,16,60,.25);display:flex;flex-direction:column}
+.p5caja__bal svg{flex:1;width:100%;display:block;background:#f4efbe;min-height:110px}
+.p5caja__zero{stroke:#8a8a5a;stroke-width:1;stroke-dasharray:4 3}
+.p5caja__bbar{fill:#1828aa}
+.p5caja__bbar.is-neg{fill:#a81010}
+.p5caja__bbar.is-nil{fill:#c8c49a}
+.p5caja__bbar.is-sel{stroke:#ffd700;stroke-width:2}
+.p5caja__tick{stroke:#6a6a4a;stroke-width:1}
+.p5caja__wnum{fill:#5a5a3a;font:700 10px var(--font-sport);text-anchor:middle}
+.p5caja__axlbl{fill:#5a5a3a;font:800 9px var(--font-sport);letter-spacing:.06em;text-transform:uppercase}
+.p5caja__balcap{padding:3px 10px 5px;font:600 11px/1.2 var(--font-sport);
+  letter-spacing:.05em;text-transform:uppercase;color:#3a4a68}
+
+/* la banca del club: los paneles .field conservan el contrato del
+   harness pero se visten con el bevel PCF5 */
+.p5caja__bank{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  gap:12px;align-items:start}
+.p5caja__bank .field{display:block;margin:0;border-radius:4px;overflow:hidden;
+  background:#fff;border:2px solid #8a94a8;
+  border-top-color:#d8dce4;border-left-color:#d8dce4;
+  box-shadow:0 2px 5px rgba(10,16,60,.25)}
+.p5caja__bank .field__label{display:block;padding:6px 10px;
+  background:linear-gradient(180deg,#1a1ac8,#0000a8 55%,#000078);
+  font:800 13px/1 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;text-align:center}
+.p5caja__bank .field>*:not(.field__label){margin-left:10px;margin-right:10px}
+.p5caja__bank .field>*:first-of-type{margin-top:8px}
+.p5caja__bank .field>*:last-child{margin-bottom:10px}
+.p5caja__bank .fincs{display:grid;gap:8px}
+.p5caja__bank .tbl{margin:0}
+.p5caja__bank .caja-warn{margin:8px 10px}
+.p5caja__bank .caja-vac{margin:8px 10px}
+.p5caja__bank .caja-note{margin:6px 10px}
+.p5caja__bank .vencs{margin:6px 10px 10px}
+.p5caja__bank .neg__actions,.p5caja__bank .neg__form{margin:8px 10px 10px}
+.p5caja .p5status{margin-top:0}
+
+@media (max-width:1180px){
+  .p5caja__duo,.p5caja__tots,.p5caja__low,.p5caja__bank{grid-template-columns:1fr}
+  .p5caja__ln{grid-template-columns:minmax(0,1fr) 70px 84px}
+}

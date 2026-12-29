@@ -432,7 +432,7 @@ PCF.league = (() => {
          cese económico (spec directiva). Estado de verdad: los contratos
          bancarios y su calendario no son derivables. Vacío en legados =
          club que nunca pidió un crédito, migración cero. */
-      finance: { loans: [], inv: [], seq: 0, red: 0, hist: [] },
+      finance: { loans: [], inv: [], seq: 0, red: 0, hist: [], weeks: {} },
       /* El recinto (factory F-14): obras adjudicadas con su cuenta atrás,
          cuotas comprometidas del pago a plazos, estado del césped (0-100),
          contador de obras, techo estructural memoizado y semáforo de los
@@ -975,10 +975,66 @@ PCF.league = (() => {
     S.unread++;
   }
 
-  function ledger(key, params, amount) {
-    S.ledger.unshift({ key, params, amount });
+  /* La hoja de ingresos/gastos (PV-13, «INGRESOS Y GASTOS» de PCF5):
+     cada asiento se estampa con su semana y se acumula por categoría
+     en F.weeks — la Caja dibuja las tablas por semana y temporada
+     desde ahí, con el detalle de movimientos conservado aunque el
+     ledger rote a 40 entradas. La semana es la que cierra en la
+     jornada: los asientos de liquidación de playLiga viajan con
+     wk=e.week y los hechos del día a día con la semana en curso. */
+  function ledgerCat(key, amount) {
+    const K = String(key || '');
+    if (/^Taquilla|^Palcos y VIP/.test(K)) return 'taq';
+    if (/^Derechos de televisión/.test(K)) return 'tv';
+    if (/^Ingresos comerciales/.test(K)) return 'pub';
+    if (/^Premio:/.test(K)) return 'prem';
+    if (/^Traspaso de|^Compensación de formación/.test(K)) return 'vent';
+    if (/^Cláusula de rescisión/.test(K)) return amount >= 0 ? 'vent' : 'fich';
+    if (/^La aseguradora cubre/.test(K)) return 'aseg';
+    if (/^Crédito bancario|^Cuota del crédito|^Amortización anticipada del crédito/.test(K)) return 'cred';
+    if (/^Inversión a plazo|^Vencimiento de la inversión|^Rescate anticipado de la inversión/.test(K)) return 'inv';
+    if (/^Fichaje de empleado|^Indemnización/.test(K)) return 'emp';
+    if (/^Fichaje|^Comisión del agente|^Recompra de|^Reventa de/.test(K)) return 'fich';
+    if (/^Nóminas/.test(K)) return 'nom';
+    if (/^Primas por victoria/.test(K)) return 'primas';
+    if (/^Primas de seguros/.test(K)) return 'seg';
+    if (/^Tratamiento de lesionados/.test(K)) return 'hosp';
+    if (/^Obras:|^Cuota de obra/.test(K)) return 'obras';
+    return 'otro';
+  }
+  function ledgerRows(key, params, amount) {
+    const cat = ledgerCat(key, amount);
+    /* El asiento único «Nóminas» se desdobla en el bucket con el reparto
+       vivo plantilla/staff (PCF5 mostraba las dos filas por separado);
+       el asiento del ledger queda intacto. */
+    if (cat === 'nom' && amount < 0) {
+      const ws = wageSplit(), tot = ws.jug + ws.emp;
+      if (tot > 0) {
+        const jug = Math.round(amount * (ws.jug / tot) * 10) / 10;
+        return [
+          { cat: 'nomj', key: 'Nóminas de la plantilla {tag}', params, amount: jug },
+          { cat: 'nome', key: 'Nóminas del staff {tag}', params, amount: Math.round((amount - jug) * 10) / 10 }
+        ];
+      }
+    }
+    return [{ cat, key, params, amount }];
+  }
+
+  function ledger(key, params, amount, wk) {
+    /* La semana de calendario del hecho: la del evento en curso (un
+       parón o una copa no dejan de ser semana aunque no haya liga). */
+    const w = typeof wk === 'number' ? wk
+      : (((EVENTS[clamp(S.ev, 0, EVENTS.length - 1)] || {}).week ?? (S.results || []).length));
+    S.ledger.unshift({ key, params, amount, w });
     S.ledger = S.ledger.slice(0, 40);
     S.money += amount;
+    const F = finance();
+    const ws = F.weeks[w] || (F.weeks[w] = { i: {}, o: {}, items: [] });
+    ledgerRows(key, params, amount).forEach(r => {
+      const bag = r.amount >= 0 ? ws.i : ws.o;
+      bag[r.cat] = Math.round(((bag[r.cat] || 0) + r.amount) * 10) / 10;
+      if (ws.items.length < 80) ws.items.push({ cat: r.cat, key: r.key, params: r.params || params, amount: r.amount });
+    });
   }
 
   /* ---------- feed de avisos por rol (factory F-02) ----------
@@ -4547,6 +4603,10 @@ PCF.league = (() => {
     /* Serie semanal del saldo (F-34): alimenta el gráfico de la Caja.
        Vacía en legados = sin puntos que pintar, migración cero. */
     if (!Array.isArray(S.finance.hist)) S.finance.hist = [];
+    /* Buckets semanales por categoría (PV-13): la hoja «Ingresos y
+       gastos» los acumula en el propio ledger; vacío en legados =
+       temporada sin desglose, migración cero. */
+    if (!S.finance.weeks || typeof S.finance.weeks !== 'object') S.finance.weeks = {};
     return S.finance;
   };
   const loanRateNow = () => Math.max(0.05, (FINCFG().loanRate || 0.20) - (FINCFG().loanRateFx || 0) * staffFx('credito_mejor'));
@@ -4629,11 +4689,11 @@ PCF.league = (() => {
      capital + rendimiento y la caja en negativo acumula semanas rojas
      (la racha se rompe al volver a positivo). Corre en playLiga junto
      al resto de la semana económica. */
-  function financeWeek(tag) {
+  function financeWeek(tag, wk) {
     const F = finance(), week = (S.results || []).length;
     for (let i = F.loans.length - 1; i >= 0; i--) {
       const ln = F.loans[i];
-      ledger('Cuota del crédito {tag}', { tag }, -ln.weekly);
+      ledger('Cuota del crédito {tag}', { tag }, -ln.weekly, wk);
       if (--ln.left <= 0) {
         F.loans.splice(i, 1);
         feed('financiero', 'Crédito cancelado: el préstamo de {n} millones quedó pagado con la última cuota.',
@@ -4645,7 +4705,7 @@ PCF.league = (() => {
       if (iv.ends > week) continue;
       const dev = Math.round(iv.amount * (1 + iv.y) * 10) / 10;
       F.inv.splice(i, 1);
-      ledger('Vencimiento de la inversión: {n} millones de vuelta a caja', { n: moneyMillions(dev) }, dev);
+      ledger('Vencimiento de la inversión: {n} millones de vuelta a caja', { n: moneyMillions(dev) }, dev, wk);
       feed('financiero', 'La inversión a {w} semanas venció: {n} millones de vuelta a caja.',
         { w: iv.weeks, n: moneyMillions(dev) }, 'info', { open: 'caja' });
     }
@@ -4653,7 +4713,7 @@ PCF.league = (() => {
        nóminas entra como ingreso contable cada jornada que dure. */
     if (S.dilAusterity && S.dilAusterity.left > 0) {
       S.dilAusterity.left--;
-      ledger('Plan de austeridad {tag}', { tag }, Math.round(weeklyWages() * (S.dilAusterity.cut || 0) * 10) / 10);
+      ledger('Plan de austeridad {tag}', { tag }, Math.round(weeklyWages() * (S.dilAusterity.cut || 0) * 10) / 10, wk);
     }
     if (S.money < 0) {
       F.red++;
@@ -6566,13 +6626,13 @@ PCF.league = (() => {
      recuperación natural acelerada por el encargado (cesped_recupera)
      contra el desgaste ambiental que la conservación frena
      (estadio_mejor). Avisa por el panel cuando el terreno se deteriora. */
-  function stadiumWeek(tag) {
+  function stadiumWeek(tag, wk) {
     const st = stadium(), cfg = STADCFG();
     for (let i = st.debts.length - 1; i >= 0; i--) {
       const d = st.debts[i];
       const q = Math.min(d.weekly, d.left);
       d.left = Math.round((d.left - q) * 10) / 10;
-      ledger('Cuota de obra: {name} {tag}', { name: d.name, tag }, -q);
+      ledger('Cuota de obra: {name} {tag}', { name: d.name, tag }, -q, wk);
       if (d.left <= 0) {
         st.debts.splice(i, 1);
         feed('financiero', 'Obra saldada: {name} quedó pagada con la última cuota.',
@@ -7505,7 +7565,7 @@ PCF.league = (() => {
     if (fam.indexOf('articular') >= 0) prob = Math.max(prob, fxm.prevencion_articular || 0);
     return Math.round(Math.min(prob * 0.5, 0.5) * 1000) / 1000;
   }
-  function injuriesWeek(tag) {
+  function injuriesWeek(tag, wk) {
     if (!S.insurance) S.insurance = {};
     /* F3.7: la aceleración general de la baja ya no cuelga del NIVEL del
        médico (puente muerto) sino de gestion_medica — la organización del
@@ -7549,10 +7609,10 @@ PCF.league = (() => {
           { p: p.name }, 'info', { open: 'lesionados', arg: p.id }, 'alta:' + p.id);
       }
     });
-    if (primas > 0) ledger('Primas de seguros {tag}', { tag }, -Math.round(primas * 10) / 10);
-    if (tratamiento > 0) ledger('Tratamiento de lesionados {tag}', { tag }, -tratamiento);
-    if (cubierto > 0) ledger('La aseguradora cubre tratamientos {tag}', { tag }, cubierto);
-    if (nominasCubiertas > 0) ledger('La aseguradora cubre nóminas de lesionados {tag}', { tag }, Math.round(nominasCubiertas * 10) / 10);
+    if (primas > 0) ledger('Primas de seguros {tag}', { tag }, -Math.round(primas * 10) / 10, wk);
+    if (tratamiento > 0) ledger('Tratamiento de lesionados {tag}', { tag }, -tratamiento, wk);
+    if (cubierto > 0) ledger('La aseguradora cubre tratamientos {tag}', { tag }, cubierto, wk);
+    if (nominasCubiertas > 0) ledger('La aseguradora cubre nóminas de lesionados {tag}', { tag }, Math.round(nominasCubiertas * 10) / 10, wk);
   }
 
   /* Migración sin subir VERSION: un injured numérico de guardado viejo pasa
@@ -9801,7 +9861,11 @@ PCF.league = (() => {
      plantilla más la parte semanal del cuerpo técnico. Ya no hay bulto plano
      de baseWages ni +4 por fichaje: cada jugador pesa lo que firmó. Se
      redondea a un decimal porque los contratos lo tienen. */
-  function weeklyWages() {
+  /* El reparto plantilla/staff de la factura semanal (PV-13): la hoja
+     «INGRESOS Y GASTOS» de PCF5 separaba SALARIO JUGADORES de SALARIO
+     EMPLEADOS — el bucket del ledger desdobla el asiento único con
+     esta división, misma fórmula que weeklyWages. */
+  function wageSplit() {
     /* Las nóminas del staff son las de las PERSONAS contratadas (principio 4:
        quien se va deja de cobrar). El director financiero con espec. en ahorro
        recorta los costes operativos del club hasta un ~6% según su fuerza. */
@@ -9815,7 +9879,11 @@ PCF.league = (() => {
       staff = D.staff.reduce((s, e) => s + e.salary, 0) / 38;
     }
     const plantilla = S.squad.reduce((s, p) => s + wageOf(p), 0);
-    return Math.round((plantilla + staff) * 10) / 10;
+    return { jug: plantilla, emp: staff };
+  }
+  function weeklyWages() {
+    const w = wageSplit();
+    return Math.round((w.jug + w.emp) * 10) / 10;
   }
 
   function gateEstimate(price = S.ticket, factor = 1, weather = false) {
@@ -10010,16 +10078,16 @@ PCF.league = (() => {
       if (mgr('autoFinance', false)) S.ticket = bestTicket();
       const g = gateEstimate(S.ticket, r.comp === 'liga' ? 1 : 1.1, true);
       S.lastGate = g;
-      ledger('Taquilla {tag} · {n} espectadores', { tag: r.tag, n: fmt(g.attendance) }, Math.round(g.income));
+      ledger('Taquilla {tag} · {n} espectadores', { tag: r.tag, n: fmt(g.attendance) }, Math.round(g.income), r.wk);
       /* Palcos y restaurante VIP (F-38, spec regla 7): la localidad
          premium rinde en cada partido en casa, con su línea propia. */
       const vip = vipGate();
-      if (vip > 0) ledger('Palcos y VIP {tag}', { tag: r.tag }, vip);
+      if (vip > 0) ledger('Palcos y VIP {tag}', { tag: r.tag }, vip, r.wk);
     }
     /* El partido le come al césped de casa (F-14): el castigo queda para
        las fechas que vienen — corre después de lesiones y taquilla. */
     stadiumMatchWear(r);
-    if (r.outcome === 'V' && S.bonus) ledger('Primas por victoria {tag}', { tag: r.tag }, -S.bonus * 11);
+    if (r.outcome === 'V' && S.bonus) ledger('Primas por victoria {tag}', { tag: r.tag }, -S.bonus * 11, r.wk);
   }
 
   /* La lesión de partido, compartida entre liga/copa y los amistosos de
@@ -10610,7 +10678,7 @@ PCF.league = (() => {
     }
     trainWeek();
     const tag = { key: 'J{n}', params: { n: e.round + 1 } };
-    injuriesWeek(tag);
+    injuriesWeek(tag, e.week);
     /* La vuelta del parón (F-17): el preparador acelera la forma de los
        que regresaron de su selección, en la misma cadencia semanal. */
     intlRecoverWeek();
@@ -10644,18 +10712,18 @@ PCF.league = (() => {
         addNews('El {team} lidera la clasificación con {n} puntos.', { team: lead.team.name, n: lead.pts }, 'Liga');
       }
     };
-    ledger('Derechos de televisión {tag}', { tag }, D.tvIncome);
+    ledger('Derechos de televisión {tag}', { tag }, D.tvIncome, e.week);
     /* El canal comercial (slice 23): derivación pura de la reputación
        viva y las estrellas de la plantilla — crece con la trayectoria,
        no se desploma con el descenso como la tele. */
-    ledger('Ingresos comerciales {tag}', { tag }, commercialRound());
-    ledger('Nóminas {tag}', { tag }, -weeklyWages());
+    ledger('Ingresos comerciales {tag}', { tag }, commercialRound(), e.week);
+    ledger('Nóminas {tag}', { tag }, -weeklyWages(), e.week);
     /* La banca del club cobra en la misma cadencia (F-09): cuotas de
        crédito, vencimientos de inversión y contador de números rojos. */
-    financeWeek(tag);
+    financeWeek(tag, e.week);
     /* El recinto respira en la misma cadencia (F-14): cuotas de obra,
        cuenta atrás de plazos, césped y sus avisos por el panel. */
-    stadiumWeek(tag);
+    stadiumWeek(tag, e.week);
     /* La semana en números la firma el financiero (F-02): balance
        negativo y caja bajo mínimos, con acceso directo a la Caja.
        La calidad gobierna la precisión (F-04): el top da la cifra
@@ -11106,7 +11174,7 @@ PCF.league = (() => {
       });
     }
     const roundLabel = e.comp === 'liga' ? '' : { key: e.legs > 1 ? (e.leg === 0 ? '{r} · ida' : '{r} · vuelta') : '{r}', params: { r: '@' + C[e.comp].rounds[e.round].name } };
-    const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events };
+    const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events, wk: e.week };
     recordMatchStats(info, events, S.ev);
     /* La racha sin perder del libro (F2-6): oficial en cualquier
        competición — el archivo de la fuente tampoco distingue. */
@@ -11791,6 +11859,7 @@ PCF.league = (() => {
     /* La curva (F-34) se normaliza aquí y no al abrir Caja: la huella
        del save se estampa antes y una mutación perezosa la ensuciaría. */
     if (!Array.isArray(S.finance.hist)) S.finance.hist = [];
+    if (!S.finance.weeks || typeof S.finance.weeks !== 'object') S.finance.weeks = {};
     if (!S.careerId && D.careerId) S.careerId = D.careerId;
     if (typeof S.career === 'undefined') S.career = null;
     /* La junta (F-11): migración cero — los saves sin la clave son

@@ -39,7 +39,7 @@ const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 const LOTE = [
   'euros', 'pesetas', 'para fichar', 'libres',
   'Tenemos {n} millones de {u} en caja. Las nóminas cuestan {w} por jornada.',
-  '{u} disponibles', 'Balance económico (millones de {u})',
+  '{u} disponibles', 'Ingresos y gastos',
   /* empleados F1.5 — ojeo del mercado: insignia, aviso de bolsa y las notas
      de la bolsa de la liga inventada (estas últimas solo resolución directa:
      en el pack las entradas no llevan nota) */
@@ -226,7 +226,7 @@ async function esperados(unidad) {
     const unit = PCF.i18n.t(u);
     return {
       disponibles: PCF.i18n.t('{u} disponibles', { u: unit }),
-      balance: PCF.i18n.t('Balance económico (millones de {u})', { u: unit }),
+      balance: PCF.i18n.t('Ingresos y gastos'),
       paraFichar: PCF.i18n.t('para fichar'),
       libres: PCF.i18n.t('libres'),
       unit,

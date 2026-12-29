@@ -69,7 +69,7 @@ const FILAS = [
   ['calendario', 'Calendario'],
   ['plantilla', 'Plantilla'],
   ['rival', 'Ver rival'],
-  ['caja', 'Balance'],
+  ['caja', 'Ingresos'],
   ['decisiones', 'Decisiones'],
   ['estadio', 'Estadio'],
 ];

@@ -246,6 +246,11 @@ if (i18nViva.de.includes('Kommerzielle') && i18nViva.fr.includes('commerciaux') 
    usuario */
 await page.locator('[data-open="caja"]').first().click().catch(() => {});
 await page.waitForTimeout(900);
+/* PV-13: la superficie es la solapa INGRESOS en vista TEMPORADA — ahí
+   vive el detalle de movimientos con su signo */
+await page.locator('#scr-body [data-action="caja-view"][data-arg="ing"]').click().catch(() => {});
+await page.locator('#scr-body [data-action="caja-periodo"][data-arg="temporada"]').click().catch(() => {});
+await page.waitForTimeout(500);
 const superficie = await page.evaluate(() => {
   const filas = [...document.querySelectorAll('.tbl tbody tr')].map((tr) => tr.textContent || '');
   const comercial = filas.find((f) => f.includes('Ingresos comerciales'));

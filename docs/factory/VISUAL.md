@@ -37,7 +37,7 @@ Ref = captura real PCF5 en `~/pcf5-work/` o el repo preserve.
 | PV-10 | Plantilla | `plantilla` (+cedidos) | `real640/plantilla.png` | **POR APROBAR** (sesión 61): tabla por secciones navy con las tintas muestreadas, estrellas con medias, pareja AÑOS quedan/total (`contractTotal` nuevo sellado en todas las firmas), banderas de extranjero, rail filial+ambiente+parón; capturas `pv10-plantilla-{1920,1440}.png` |
 | PV-11 | Ficha de jugador | `ficha` (modal) | `dbase_ui/pjug_*.png` (perfil/ct/tray/palm) | **POR APROBAR** (sesión 62): `modal--ficha5` — banda lima con el nombre, solapas PERFIL/C.TÉCNICAS/PALMARÉS/TRAYECTORIA, chips etiqueta/barra coloreada, campo+facetas, trayectoria honesta, zona GESTIÓN fija con las acciones intactas; capturas `pv11-ficha-{1920,1440}.png` |
 | PV-12 | Jóvenes promesas / filial | `filial` (oculto) | `real640/jovenes.png` | excluida (filial dormido por decisión) |
-| PV-13 | Caja | `caja` (+finHtml, credito) | `caja_real.png`, `real640/ingresos.png` | pendiente |
+| PV-13 | Caja | `caja` (+finHtml, credito) | `caja_real.png`, `real640/ingresos.png` | **POR APROBAR** (sesión 63): «INGRESOS Y GASTOS» calcado — pestañas INGR.+GAST./INGRESOS/GASTOS + POR SEMANA/TEMPORADA, selector de semana con rango de fechas, paneles de categorías con barras, balance por semana con eje de jornadas, cajas SEMANA ANTERIOR/ACTUAL; `ledger()` estampa semana+categoría en `F.weeks`; `credito()` a `modal--neg5`; capturas `pv13-caja-{1920,1440}.png` |
 | PV-14 | Decisiones + Junta | `decisiones` (+juntaHtml) | `real640/junta.png` | pendiente |
 | PV-15 | Bandeja | `bandeja` | sin equivalente directo (cromo PCF5) | pendiente |
 | PV-16 | Estadio | `estadio` | `real640/obras.png` | pendiente |

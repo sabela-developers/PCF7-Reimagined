@@ -615,8 +615,10 @@ check(newsRet.length >= 3, 'las noticias de vuelta de los tres retornados compar
 check(!postVuelta.news.some(n => /Acuña/.test((n.params && n.params.name) || '') && /vuelve de su cesión/.test(n.key)),
   'el ejercido NO tiene noticia de vuelta — la suya es la de la venta');
 
-/* C5 — la superficie de Caja pinta la línea con su signo */
+/* C5 — la superficie de Caja pinta la línea con su signo (PV-13:
+   el detalle vive en la solapa INGRESOS) */
 await openView('caja');
+await page.locator('#scr-body [data-action="caja-view"][data-arg="ing"]').click().catch(() => {});
 await page.waitForTimeout(500);
 const cajaUi = await page.evaluate(() => {
   const txt = document.body.textContent || '';
