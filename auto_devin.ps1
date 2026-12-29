@@ -1,4 +1,4 @@
-﻿# Ejecutar en la raiz del juego. Cada vuelta es una sesion nueva de Devin.
+﻿﻿# Ejecutar en la raiz del juego. Cada vuelta es una sesion nueva de Devin.
 # Para parar: crea un archivo STOP o pulsa Ctrl+C.
 git switch factory 2>$null
 if ($LASTEXITCODE -ne 0) { git switch -c factory }
@@ -49,7 +49,7 @@ while (-not (Test-Path STOP)) {
         $tarea = "$base Despues lee prompt-devin.md y haz lo que dice. Si hay trabajo a medias, continualo."
     }
     $log = "logs\$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
-    devin -p $tarea --permission-mode dangerous *>&1 | Tee-Object $log
+    devin -p $tarea --model swe-2-1-medium --permission-mode dangerous *>&1 | Tee-Object $log
 
     # Error (cuota agotada, red...): esperar y reintentar
     if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 900 } else { Start-Sleep -Seconds 30 }

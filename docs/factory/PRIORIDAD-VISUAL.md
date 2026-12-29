@@ -1,4 +1,4 @@
-# PRIORIDAD ABSOLUTA: CALCO VISUAL DE PC FUTBOL 5 EN MANAGER
+﻿# PRIORIDAD ABSOLUTA: CALCO VISUAL DE PC FUTBOL 5 EN MANAGER
 Manda sobre cualquier otra tarea, spec o indicación de estilo anterior. La visual actual es muy mala.
 
 INTOCABLES (NO TOCAR NADA: ni código, ni layout, ni estilos, ni capturas):
