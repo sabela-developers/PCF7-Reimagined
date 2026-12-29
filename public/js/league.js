@@ -359,6 +359,10 @@ PCF.league = (() => {
       ratings: {},          // notas de prensa agregadas por id: {n,sum,last,best,worst}
       ticket: 3500,
       bonus: 1,
+      /* Prima por objetivo (PV-14, calco del PRIMAS de PCF5): millones
+         prometidos al vestuario si la junta da por cumplida su meta —
+         se abona en boardObjBonus al volcar b.done='done'. */
+      bonusObj: 0,
       upgrades: [],
       capacity: D.stadiumCapacity,
       signed: [],
@@ -996,7 +1000,7 @@ PCF.league = (() => {
     if (/^Fichaje de empleado|^Indemnización/.test(K)) return 'emp';
     if (/^Fichaje|^Comisión del agente|^Recompra de|^Reventa de/.test(K)) return 'fich';
     if (/^Nóminas/.test(K)) return 'nom';
-    if (/^Primas por victoria/.test(K)) return 'primas';
+    if (/^Primas por/.test(K)) return 'primas';
     if (/^Primas de seguros/.test(K)) return 'seg';
     if (/^Tratamiento de lesionados/.test(K)) return 'hosp';
     if (/^Obras:|^Cuota de obra/.test(K)) return 'obras';
@@ -6981,11 +6985,23 @@ PCF.league = (() => {
     if (st === 'done' && b.done !== 'done') {
       b.done = 'done';
       boardNotice('La junta celebra el objetivo cumplido con jornadas de sobra.');
+      boardObjBonus();
     } else if (st === 'failed' && b.done !== 'failed') {
       b.done = 'failed';
       boardNotice('La junta asume que el objetivo de la temporada queda fuera de alcance.');
     }
     boardCese();
+  }
+  /* PV-14 — la prima por objetivo prometida en la Junta se abona al
+     cumplirse la meta (mismo baremo que la prima por victoria: n
+     millones por jugador del once) y el vestuario celebra el cheque
+     con un empujón de moral proporcional a la promesa. */
+  function boardObjBonus() {
+    const n = S.bonusObj || 0;
+    if (n <= 0) return;
+    ledger('Primas por objetivo', {}, -n * 11);
+    boardNotice('La junta abona la prima prometida por el objetivo: {n} millones repartidos en el vestuario.', { n: n * 11 });
+    (S.squad || []).forEach(p => { p.moral = clamp((p.moral == null ? 85 : p.moral) + n * 2, 30, 99); });
   }
   /* Las copas también mueven el palco: el resultado con su atenuación,
      y el hito de la eliminatoria cuando la junta la pidió — la Copa del
@@ -7001,6 +7017,7 @@ PCF.league = (() => {
       b.done = 'done';
       boardApply(cfg.cupWin || 8);
       boardNotice('La junta celebra el objetivo cumplido: el título ya luce en la vitrina.');
+      boardObjBonus();
       return;
     }
     if (tieResult.won) {
@@ -9929,7 +9946,7 @@ PCF.league = (() => {
        recuperación investigado — formRecovery documentada en su función. */
     const recovery = formRecovery();
     const endMul = enduranceFormMul();
-    const moralDelta = r.outcome === 'V' ? 5 + S.bonus : r.outcome === 'E' ? 1 : -5;
+    const moralDelta = r.outcome === 'V' ? 5 + S.bonus + Math.ceil((S.bonusObj || 0) / 2) : r.outcome === 'E' ? 1 : -5;
     /* Empleados F5.6 — el psicólogo deportivo, la primera plaza de la moral
        y el vestuario. La verdad del motor, investigada antes de escribir
        una línea: la moral EXISTE por jugador y tiene consumidor real —
@@ -11866,6 +11883,9 @@ PCF.league = (() => {
        partidas de una junta que nunca se reunió; se resiembra el
        objetivo y la confianza de apertura. */
     board();
+    /* Prima por objetivo (PV-14): migración cero — el save sin la clave
+       es una temporada sin prima prometida. */
+    if (typeof S.bonusObj !== 'number' || !isFinite(S.bonusObj)) S.bonusObj = 0;
     /* El recinto (F-14): migración cero — el save sin la clave es un club
        que nunca obró ni midió su césped; el normalizador lo siembra. */
     stadium();

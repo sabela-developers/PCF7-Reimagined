@@ -644,6 +644,10 @@
   /* Caja (PV-13): vista (ambos/ing/gas), periodo (semana/temporada) y
      la semana hojeada — resets al entrar como rivView/calView. */
   let cajaView = 'ambos', cajaPeriodo = 'semana', cajaSem = null;
+  /* Junta (PV-14): los campos de prima del calco PCF5 llevan el valor
+     pendiente (los ◀▶ lo preparan y el ok lo firma) y la tabla de
+     créditos recuerda la fila marcada con el checkbox rosa. */
+  let juntaPrima = null, juntaPrimaObj = null, juntaCred = null;
   /* F-19 (spec mapa-componente): filtro por origen de la agenda de
      fichajes con el worldmap compartido. Estado de vista efímero como
      ficharTab — no viaja al save: fmapOpen (panel plegable),
@@ -6588,11 +6592,14 @@
       };
     },
 
-    /* El bloque «La Junta» de Decisiones (factory F-11, spec directiva):
-       objetivo de temporada fijado por el palco, barra de confianza con
-       la lectura que da el asistente según su nivel (exacta en top,
-       aproximada en medio, murmullo sin él) y los últimos comunicados.
-       El estado del objetivo lo firma la tabla y la copa, no la vista. */
+    /* La fila superior del calco «JUNTA DIRECTIVA» (PV-14, ref
+       real640/junta.png): el panel MANAGER con la confianza de los
+       directivos (barra de tiles dithered + celda flecha con el nivel)
+       y el panel EVALUACIÓN COMO MANAGER con la reputación y la
+       confianza del público. El objetivo de la temporada, los avisos y
+       los comunicados viven en el panel del palco — contrato del
+       smoke-directiva intacto (data-board, .card de objetivo,
+       .field__label «La Junta», data-boardstatus/notices/ult). */
     juntaHtml() {
       if (!L.boardRead) return '';
       const s = S();
@@ -6626,30 +6633,73 @@
       const comunicados = b.notices.length
         ? `<div class="junta-nots" data-boardnotices>${b.notices.slice(0, 4).map(n =>
             `<div class="junta-not"><span class="junta-not__txt">${esc(t(n.key, n.params))}</span></div>`).join('')}</div>` : '';
-      /* El palco en tres piezas grandes (F-34): objetivo con icono,
-         confianza como cifra gigante con su meter y la tendencia, y el
-         sello de estado — la lectura del asistente baja al tooltip. */
-      return `<div class="field junta" data-board><span class="field__label">${t('La Junta')}</span>
-        <div class="cards cards--3 junta__cards">
+      /* Las barras PCF5: 10 celdas (las 5 primeras con su tile dithered
+         propio del strip cosechado, las 6-10 repiten la quinta como en
+         el original) y la celda-flecha celeste con el nivel en navy.
+         La lectura del asistente sigue siendo el tooltip de la barra. */
+      const jmeter = (v, tip) => `<span class="p5junta__meter" data-tip="${esc(tip || '')}">${Array.from({ length: 10 }, (_, i) =>
+        `<i${i < v ? ` class="is-on p5jt${Math.min(i + 1, 5)}"` : ''}></i>`).join('')}<b class="p5junta__mnum">${v}</b></span>`;
+      /* Los figurines: directivos en chaqueta de palco y afición en
+         chaqueta de grada — retratos STAFFFACE deterministas. */
+      const figs = (role, n, semilla) => {
+        if (!window.STAFFFACE) return '';
+        let out = '';
+        for (let i = 0; i < n; i++) {
+          const src = STAFFFACE.faceFor({ id: 'junta:' + semilla + ':' + i, role, name: role === 'ojeador' ? 'Socio ' + i : 'Directivo ' + i });
+          if (src) out += `<img class="p5junta__fig" src="${src}" alt="" onerror="this.remove()">`;
+        }
+        return out ? `<span class="p5junta__figs">${out}</span>` : '';
+      };
+      const conf10 = clamp(Math.round(b.confidence / 10), 0, 10);
+      const rep = L.reputationInfo ? Math.round(L.reputationInfo().rep) : 0;
+      const rep10 = clamp(Math.round(rep / 10), 0, 10);
+      const mood = L.pressFansMood ? L.pressFansMood() : null;
+      const fansPct = mood ? Math.round(Math.min(1, Math.max(0, ((mood.fans || 0) - 0.6) / 0.7)) * 100) : 0;
+      const fans10 = clamp(Math.round(fansPct / 10), 0, 10);
+      /* F-36 — la grada en palabras y medidores (contrato del harness:
+         la píldora se lee por innerText intacta). */
+      const grada = mood ? (() => {
+        const heat = Math.round(mood.heat || 0);
+        return `<div class="grada">
+          <span class="grada__pill${mood.crisis ? ' is-crisis' : ''}">${G.icon('i3-news', 'grada__ic', PCF.icons3d.viewBox('i3-news'))}<span>${t('Ánimo de la grada: {mood}.', { mood: t(mood.key) })}${mood.crisis ? ' ' + t('La prensa habla de crisis en el club.') : ''}</span></span>
+          <span class="grada__meter" data-tip="${esc(t('La afición responde a resultados y expectativa: su ánimo mueve la demanda de la entrada'))}"><i style="--v:${fansPct}%"></i><em style="left:${Math.round(0.4 / 0.7 * 100)}%"></em></span>
+          <span class="grada__heat${heat >= 60 ? ' is-hot' : ''}" data-tip="${esc(t('Termómetro de la prensa: el ruido acumulado de la campaña'))}"><i style="--v:${heat}%"></i><b>${heat}</b></span>
+        </div>`;
+      })() : '';
+      return `<div class="p5junta__top">
+        <div class="p5panel p5junta__palco" data-board>
+          <div class="p5junta__band">${t('Manager')}</div>
+          <div class="p5junta__mgr">${esc(D.userManager || '')}</div>
+          <div class="p5junta__confrow">
+            ${figs('secretario', 2, 'dir')}
+            <span class="p5junta__clbl">${t('Confianza de los directivos')}</span>
+            ${jmeter(conf10, lectura)}
+            <span class="caja__delta ${trendCls}">${trendCls === 'is-up' ? '▲' : trendCls === 'is-down' ? '▼' : '▮'} ${esc(trend)}</span>
+          </div>
           <div class="card junta__obj">
             ${G.icon('i3-decisions', 'junta__ic', PCF.icons3d.viewBox('i3-decisions'))}
             <div class="caja-kpi__tx"><div class="card__k">${t('Objetivo de la temporada')}</div>
-            <div class="card__v card__v--obj">${esc(t(obj.label))}</div>
-            <div class="card__s">${esc(espera)}</div></div>
+            <div class="card__v card__v--obj">${esc(t(obj.label))} <span class="status ${stCls}" data-boardstatus>${esc(t(stTxt))}</span></div>
+            <div class="card__s">${esc(espera)} · ${s.results.length ? t('{n}º en Liga', { n: b.pos }) : t('sin jornadas jugadas')}</div></div>
           </div>
-          <div class="card junta__conf" data-tip="${esc(lectura)}">
-            <div class="card__k">${t('Confianza del palco')}</div>
-            <div class="junta__num"><b>${Math.round(b.confidence)}</b><i>%</i>
-              <span class="caja__delta ${trendCls}">${trendCls === 'is-up' ? '▲' : trendCls === 'is-down' ? '▼' : '▮'} ${esc(trend)}</span></div>
-            ${meter(Math.round(b.confidence))}
-          </div>
-          <div class="card junta__st">
-            <div class="card__k">${t('Lectura')}</div>
-            <div class="card__v"><span class="status ${stCls}" data-boardstatus>${esc(t(stTxt))}</span></div>
-            <div class="card__s">${s.results.length ? t('{n}º en Liga', { n: b.pos }) : t('sin jornadas jugadas')}</div>
-          </div>
+          ${rojos}${ultimLine}
+          <span class="field__label p5junta__notlbl">${t('La Junta')}</span>
+          ${comunicados}
         </div>
-        ${rojos}${ultimLine}${comunicados}</div>`;
+        <div class="p5panel p5junta__eval">
+          <div class="p5junta__band">${t('Evaluación como manager')}</div>
+          <div class="p5junta__confrow p5junta__confrow--rep">
+            ${jmeter(rep10, t('La reputación del mánager: la nota que te da el fútbol'))}
+            <span class="p5junta__evsub">${t('Reputación {n}', { n: rep })}</span>
+          </div>
+          <div class="p5junta__confrow">
+            ${figs('ojeador', 3, 'pub')}
+            <span class="p5junta__clbl">${t('Confianza del público')}</span>
+            ${jmeter(fans10, t('La afición responde a resultados y expectativa: su ánimo mueve la demanda de la entrada'))}
+          </div>
+          ${grada}
+        </div>
+      </div>`;
     },
 
     /* Pantalla del cese (factory F-12, spec directiva §Flujo): pantalla
@@ -6964,70 +7014,115 @@
       };
     },
 
+    /* «JUNTA DIRECTIVA» — calco PV-14 de real640/junta.png: arriba los
+       paneles MANAGER y EVALUACIÓN (juntaHtml), debajo la tabla de
+       CRÉDITOS con sus checkboxes rosa y el bloque PRIMAS con campos
+       ◀▶ y botón ok; la taquilla completa el panel inferior como en la
+       composición original, y el cierre es el botón ? INFO MANAGER. */
     decisiones() {
       const s = S();
       const g = L.gateEstimate();
-      /* F2-5 — el ánimo de la grada en palabras (spec f2-prensa): el
-         factor vivo que multiplica la demanda de la tarjeta de
-         asistencia de arriba. */
-      const mood = L.pressFansMood ? L.pressFansMood() : null;
-      /* La taquilla en visual PCF5 (F-34): el precio como cifra grande
-         sobre el deslizador, el aforo previsto como medidor de llenado
-         y la prima como fichas — la explicación queda en el pie fino. */
+      const F = L.finance ? L.finance() : { loans: [], red: 0 };
+      /* Los campos de prima preparan el valor pendiente (◀▶) y el ok
+         lo firma — el estado es efímero de pantalla como cajaView. */
+      if (juntaPrima === null) juntaPrima = s.bonus;
+      if (juntaPrimaObj === null) juntaPrimaObj = s.bonusObj || 0;
+      if (juntaCred != null && !F.loans.some(ln => ln.id === juntaCred)) juntaCred = null;
       const fill = Math.round(g.fill * 100);
+      const cfgFin = (window.STAFFDEF && STAFFDEF.FIN) || {};
+      const llenos = F.loans.length >= (cfgFin.loanMax || 2);
+      const paySel = juntaCred != null && L.loanPayoff ? L.loanPayoff(juntaCred) : null;
+      /* CRÉDITOS — la tabla rosa del original: checkbox de selección
+         (amarillo al marcar) + cifras en celdas celeste/oliva; el
+         amortizar del pie actúa sobre la fila marcada. */
+      const credN = Math.max(4, F.loans.length);
+      const credRows = Array.from({ length: credN }, (_, i) => {
+        const ln = F.loans[i];
+        if (!ln) return `<tr class="is-empty"><td class="p5jc0"></td><td class="p5jc1"></td><td class="p5jc2"></td><td class="p5jc3"></td><td class="p5jc4"></td></tr>`;
+        const sel = juntaCred === ln.id;
+        return `<tr${sel ? ' class="is-sel"' : ''}>
+          <td class="p5jc0"><button class="p5junta__chk${sel ? ' is-on' : ''}" data-action="junta-cred" data-arg="${ln.id}">${sel ? '✓' : ''}</button></td>
+          <td class="p5jc1">${i + 1}</td>
+          <td class="p5jc2">${mMoney(ln.principal)}</td>
+          <td class="p5jc3">${mMoney(ln.weekly)}</td>
+          <td class="p5jc4">${ln.left}</td>
+        </tr>`;
+      }).join('');
+      /* PRIMAS — el campo celeste con ◀▶ prepara el valor y el ok lo
+         firma; la nota informa del coste real del valor vigente. */
+      const primaFila = (lbl, pend, cur, stepAct, okAct) => `<div class="p5junta__prow">
+        <span class="p5junta__plbl">${t(lbl)}</span>
+        <span class="p5junta__pfield">
+          <button class="p5selnav" data-action="${stepAct}" data-arg="-1" ${pend <= 0 ? 'disabled' : ''}>◀</button>
+          <b>${t('{n} mill.', { n: pend })}</b>
+          <button class="p5selnav" data-action="${stepAct}" data-arg="1" ${pend >= 3 ? 'disabled' : ''}>▶</button>
+        </span>
+        <button class="p5junta__ok" data-action="${okAct}" ${pend === cur ? 'disabled' : ''}>ok</button>
+      </div>`;
       return {
-        tag: t('Decisiones'), title: t('Decisiones de la directiva'),
-        html: `${SECTIONS.juntaHtml ? SECTIONS.juntaHtml() : ''}
-          <div class="field taq">
-            <div class="taq__head">
-              <span class="field__label">${t('Precio medio de la entrada')}</span>
-              <b class="taq__price" id="out-ticket">${fmtTicket(s.ticket)}</b>
+        tag: t('Decisiones'), title: t('Junta directiva'), p5: true,
+        html: `<div class="p5junta">
+          ${SECTIONS.juntaHtml ? SECTIONS.juntaHtml() : ''}
+          <div class="p5junta__mid">
+            <div class="p5panel p5junta__cred">
+              <div class="p5junta__band">${t('Créditos bancarios')}</div>
+              <table class="p5junta__ctbl">
+                <thead><tr><th class="p5jh0"></th><th class="p5jh1">${t('Nº')}</th><th class="p5jh2">${t('Cantidad')}</th><th class="p5jh3">${t('A pagar')}</th><th class="p5jh4">${t('Sem')}</th></tr></thead>
+                <tbody>${credRows}</tbody>
+              </table>
+              ${F.loans.length === 0 ? `<p class="p5junta__cempty">${t('Sin créditos vivos.')}</p>` : ''}
+              <div class="p5junta__cfoot">
+                <button class="p5junta__cbtn" data-action="loan-amortize" data-arg="${juntaCred || ''}" ${!paySel || paySel.capital + paySel.penalty > s.money ? 'disabled' : ''}>${t('Amortizar')}${paySel ? ` · ${mMoney(paySel.capital + paySel.penalty)}` : ''}</button>
+                <button class="p5junta__cbtn" data-open="credito" ${llenos ? 'disabled' : ''}>${t(llenos ? 'Tope de créditos vivos' : 'Pedir crédito')}</button>
+              </div>
             </div>
-            <label class="sr-only" for="rng-ticket">${t('Precio medio de la entrada')}</label>
-            <input id="rng-ticket" type="range" min="1500" max="9000" step="250" value="${s.ticket}" data-bind="ticket">
+            <div class="p5junta__midcol">
+              <div class="p5panel p5junta__primas">
+                <div class="p5junta__band">${t('Primas del vestuario')}</div>
+                ${primaFila('Por partido', juntaPrima, s.bonus, 'prima-step', 'prima-ok')}
+                ${primaFila('Por objetivo', juntaPrimaObj, s.bonusObj || 0, 'primaobj-step', 'primaobj-ok')}
+                <p class="p5junta__pnote">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p>
+                <p class="p5junta__pnote">${t('La prima por objetivo se abona si el equipo cumple la meta de la junta: {n} M para el vestuario.', { n: (s.bonusObj || 0) * 11 })}</p>
+              </div>
+              <div class="p5junta__offers">
+                ${SECTIONS.loanInOffersHtml ? SECTIONS.loanInOffersHtml() : ''}
+                ${SECTIONS.loanOptOffersHtml ? SECTIONS.loanOptOffersHtml() : ''}
+                ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}
+                ${SECTIONS.saleOffersHtml ? SECTIONS.saleOffersHtml('offer') : ''}
+              </div>
+            </div>
           </div>
-          <div class="cards cards--3 taq__cards">
-            <div class="card caja-kpi">
-              ${G.icon('i3-staff', 'caja-kpi__ic', PCF.icons3d.viewBox('i3-staff'))}
-              <div class="caja-kpi__tx"><div class="card__k">${t('Asistencia prevista')}</div>
-              <div class="card__v"><span id="out-att">${fmt(g.attendance)}</span></div>
-              <div class="aforo"><i style="--v:${fill}%"></i></div>
-              <div class="card__s"><span id="out-fill">${t('{n}% del aforo', { n: fill })}</span></div></div>
-            </div>
-            <div class="card caja-kpi">
-              ${G.icon('i3-cash', 'caja-kpi__ic', PCF.icons3d.viewBox('i3-cash'))}
-              <div class="caja-kpi__tx"><div class="card__k">${t('Taquilla prevista')}</div>
-              <div class="card__v"><span id="out-income">${mMoney(g.income)}</span></div>
-              <div class="card__s">${t('por partido en casa')}</div></div>
-            </div>
-            <div class="card caja-kpi">
-              ${G.icon('i3-stadium', 'caja-kpi__ic', PCF.icons3d.viewBox('i3-stadium'))}
-              <div class="caja-kpi__tx"><div class="card__k">${t('Aforo')}</div>
-              <div class="card__v">${fmt(s.capacity)}</div>
-              <div class="card__s">${esc(L.team(U).stadium)}</div></div>
+          <div class="p5panel p5junta__taq">
+            <div class="p5junta__band">${t('Precio medio de la entrada')}</div>
+            <div class="p5junta__taqrow">
+              <div class="p5junta__taqprice">
+                <b class="taq__price" id="out-ticket">${fmtTicket(s.ticket)}</b>
+                <label class="sr-only" for="rng-ticket">${t('Precio medio de la entrada')}</label>
+                <input id="rng-ticket" type="range" min="1500" max="9000" step="250" value="${s.ticket}" data-bind="ticket">
+              </div>
+              <div class="p5junta__taqcell">
+                <span class="p5junta__taqk">${t('Asistencia prevista')}</span>
+                <b class="p5junta__taqv"><span id="out-att">${fmt(g.attendance)}</span></b>
+                <span class="aforo"><i style="--v:${fill}%"></i></span>
+                <span class="p5junta__taqs"><span id="out-fill">${t('{n}% del aforo', { n: fill })}</span></span>
+              </div>
+              <div class="p5junta__taqcell">
+                <span class="p5junta__taqk">${t('Taquilla prevista')}</span>
+                <b class="p5junta__taqv"><span id="out-income">${mMoney(g.income)}</span></b>
+                <span class="p5junta__taqs">${t('por partido en casa')}</span>
+              </div>
+              <div class="p5junta__taqcell">
+                <span class="p5junta__taqk">${t('Aforo')}</span>
+                <b class="p5junta__taqv">${fmt(s.capacity)}</b>
+                <span class="p5junta__taqs">${esc(L.team(U).stadium)}</span>
+              </div>
             </div>
           </div>
-          ${mood ? (() => {
-            /* F-36 — la grada en visual (ESTILO §0.1): la palabra del
-               ambiente con su medidor de afición (fans 0.6-1.3, la marca
-               es el punto neutro 1.0) y el termómetro de la presión
-               mediática (heat 0-100). El texto de la píldora queda
-               intacto — el harness lo lee por innerText. */
-            const fansPct = Math.round(Math.min(1, Math.max(0, ((mood.fans || 0) - 0.6) / 0.7)) * 100);
-            const heat = Math.round(mood.heat || 0);
-            return `<div class="grada">
-              <span class="grada__pill${mood.crisis ? ' is-crisis' : ''}">${G.icon('i3-news', 'grada__ic', PCF.icons3d.viewBox('i3-news'))}<span>${t('Ánimo de la grada: {mood}.', { mood: t(mood.key) })}${mood.crisis ? ' ' + t('La prensa habla de crisis en el club.') : ''}</span></span>
-              <span class="grada__meter" data-tip="${esc(t('La afición responde a resultados y expectativa: su ánimo mueve la demanda de la entrada'))}"><i style="--v:${fansPct}%"></i><em style="left:${Math.round(0.4 / 0.7 * 100)}%"></em></span>
-              <span class="grada__heat${heat >= 60 ? ' is-hot' : ''}" data-tip="${esc(t('Termómetro de la prensa: el ruido acumulado de la campaña'))}"><i style="--v:${heat}%"></i><b>${heat}</b></span>
-            </div>`;
-          })() : ''}
-          <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
-            <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
-            <p class="caja-note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
-          ${SECTIONS.loanInOffersHtml ? SECTIONS.loanInOffersHtml() : ''}
-          ${SECTIONS.loanOptOffersHtml ? SECTIONS.loanOptOffersHtml() : ''}
-          ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}
-          ${SECTIONS.saleOffersHtml ? SECTIONS.saleOffersHtml('offer') : ''}`
+          <div class="p5junta__foot">
+            <button class="p5junta__info" data-open="club">? ${t('Info manager')}</button>
+          </div>
+          <div class="p5status">${t('El ok firma la prima preparada en cada campo; la del objetivo solo se abona si la junta da la meta por cumplida.')}</div>
+        </div>`
       };
     },
 
@@ -8178,6 +8273,7 @@
       if (name === 'rival' && screenName !== 'rival') rivView = 'info';
       if (name === 'noticias' && screenName !== 'noticias') { newsScope = 'liga'; newsSec = 'fichajes'; newsSem = 'actual'; }
       if (name === 'caja' && screenName !== 'caja') { cajaView = 'ambos'; cajaPeriodo = 'semana'; cajaSem = null; }
+      if (name === 'decisiones' && screenName !== 'decisiones') { juntaPrima = null; juntaPrimaObj = null; juntaCred = null; }
       if (name === 'salidas' && screenName !== 'salidas' && screenName !== 'fichar') { ofrScope = 'pais'; ofrPool = 'liga'; ofrClub = ''; ofrCountry = ''; }
       showScreen(name, arg);
       return;
@@ -9298,6 +9394,15 @@
        aplica de verdad. */
     'build-terms'(id) { if (L.buyUpgrade(id, { terms: true })) { Sound.save(); toast(t('Obras adjudicadas a plazos')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
+    /* PV-14 — los campos de prima del calco JUNTA: los ◀▶ mueven el
+       valor pendiente del campo y el ok lo firma en el estado real. */
+    'prima-step'(d) { juntaPrima = clamp((juntaPrima == null ? S().bonus : juntaPrima) + Number(d), 0, 3); Sound.click(); refresh(); },
+    'prima-ok'() { const s = S(); if (juntaPrima != null) s.bonus = juntaPrima; Sound.click(); refresh(); },
+    'primaobj-step'(d) { juntaPrimaObj = clamp((juntaPrimaObj == null ? (S().bonusObj || 0) : juntaPrimaObj) + Number(d), 0, 3); Sound.click(); refresh(); },
+    'primaobj-ok'() { const s = S(); if (juntaPrimaObj != null) s.bonusObj = juntaPrimaObj; Sound.click(); refresh(); },
+    /* El checkbox rosa de CRÉDITOS marca la fila sobre la que actúa
+       el botón amortizar — un solo crédito a la vez, como en PCF5. */
+    'junta-cred'(id) { juntaCred = juntaCred === id ? null : id; Sound.click(); refresh(); },
     /* El toggle de la cesión (slice 16): aceptar, deshacer o chocar con
        la negativa del jugador — la gramática viva decide dentro de
        loanToggle y el toast narra lo que pasó de verdad. */

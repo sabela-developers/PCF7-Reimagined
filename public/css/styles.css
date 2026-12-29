@@ -9809,3 +9809,154 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
   .p5caja__duo,.p5caja__tots,.p5caja__low,.p5caja__bank{grid-template-columns:1fr}
   .p5caja__ln{grid-template-columns:minmax(0,1fr) 70px 84px}
 }
+
+/* ── PV-14 — JUNTA DIRECTIVA calcada de real640/junta.png ──
+   Paneles MANAGER + EVALUACIÓN COMO MANAGER con las barras de tiles
+   dithered cosechadas (p5-junta-blocks.png: 5 tiles de 17×14; las
+   celdas 6-10 repiten la quinta como en el original) y la celda-flecha
+   celeste con el nivel en navy. CRÉDITOS con checkbox rosa #D8A0B0 y
+   celdas alternas celeste/oliva, PRIMAS con campo celeste ◀▶ + ok
+   oscuro, taquilla como panel ancho y el botón ? INFO MANAGER. */
+.p5junta{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.p5junta>.p5junta__top,.p5junta>.p5junta__mid,.p5junta>.p5panel,.p5junta>.p5junta__foot,.p5junta>.p5status{flex:none}
+.p5junta__top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.p5junta__mid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.p5junta__midcol{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.p5junta__midcol>.p5junta__primas{flex:none}
+.p5junta__offers{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;
+  overflow-y:auto;contain:size}
+.p5junta__band{margin:-2px -2px 0;padding:5px 12px;text-align:center;
+  font:800 15px/1.1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;
+  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  background:linear-gradient(180deg,#141464,#000030);border-radius:2px 2px 0 0}
+.p5junta__mgr{margin:6px 10px 2px;padding:7px 14px;text-align:center;
+  font:800 20px/1.1 var(--font-sport);letter-spacing:.05em;color:#ffdf00;
+  background:#000060;border:1px solid #000040;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
+.p5junta__confrow{display:flex;align-items:center;gap:10px;padding:5px 12px;min-width:0}
+.p5junta__confrow--rep{padding-bottom:2px}
+.p5junta__figs{display:flex;align-items:flex-end;flex:none}
+.p5junta__fig{height:40px;width:40px;object-fit:contain;margin-right:-12px;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.p5junta__fig:last-child{margin-right:0}
+.p5junta__clbl{flex:1;min-width:0;font:800 13px/1.15 var(--font-sport);letter-spacing:.03em;
+  text-transform:uppercase;color:#0000be}
+.p5junta__meter{display:inline-flex;align-items:center;gap:1px;flex:none}
+.p5junta__meter i{display:block;width:20px;height:18px;
+  background:#e8eef4;border:1px solid #98a2b4}
+.p5junta__meter i.is-on{background-image:url('../img/p5-junta-blocks.png');
+  background-size:500% 100%;background-repeat:no-repeat;border-color:#802000}
+.p5junta__meter i.p5jt1{background-position:0 0}
+.p5junta__meter i.p5jt2{background-position:25% 0}
+.p5junta__meter i.p5jt3{background-position:50% 0}
+.p5junta__meter i.p5jt4{background-position:75% 0}
+.p5junta__meter i.p5jt5{background-position:100% 0}
+.p5junta__mnum{display:inline-flex;align-items:center;justify-content:center;
+  min-width:46px;height:18px;margin-left:2px;padding:0 8px 0 20px;
+  font:800 13px/1 var(--font-sport);color:#000080;
+  background:#a6c8f0;border:1px solid #7a8aa8;
+  clip-path:polygon(30% 0,100% 0,100% 100%,30% 100%,0 50%)}
+.p5junta__evsub{flex:none;font:700 12px/1 var(--font-sport);letter-spacing:.03em;color:#1a2a5a}
+.p5junta__palco{display:flex;flex-direction:column;min-height:0}
+.p5junta__palco .card{margin:3px 10px 6px}
+.p5junta__palco .caja__delta{flex:none}
+.p5junta__notlbl{display:block;margin:2px 12px 4px;
+  font:800 12px/1 var(--font-sport);letter-spacing:.09em;text-transform:uppercase;color:#0000be}
+.p5junta__palco .junta-nots{margin:0 12px 8px}
+.p5junta__palco .caja-warn{margin:4px 12px}
+.p5junta__eval{display:flex;flex-direction:column}
+.p5junta__eval .grada{margin:auto 12px 8px}
+
+/* CRÉDITOS — la tabla rosa: checkbox + celdas celeste/oliva */
+.p5junta__ctbl{width:100%;margin-top:8px;border-collapse:separate;border-spacing:0 2px}
+.p5junta__ctbl th{padding:2px 4px;font:800 11px/1 var(--font-sport);letter-spacing:.06em;
+  text-transform:uppercase;text-align:center;color:#0000be}
+.p5junta__ctbl th.p5jh1{color:#d20000}
+.p5junta__ctbl th.p5jh2{color:#3a7a1a}
+.p5junta__ctbl th.p5jh3{color:#a05a00}
+.p5junta__ctbl th.p5jh4{color:#2a5faa}
+.p5junta__ctbl td{height:22px;padding:0 6px;text-align:center;
+  font:700 13px/1 var(--font-sport);color:#000080;border:1px solid #8a94a8}
+.p5junta__ctbl td.p5jc0{width:30px;padding:1px;background:#d6e4f0}
+.p5junta__ctbl td.p5jc1{width:44px;background:#d6e4f0}
+.p5junta__ctbl td.p5jc2{background:#c9d9a8}
+.p5junta__ctbl td.p5jc3{background:#cfc468}
+.p5junta__ctbl td.p5jc4{width:60px;background:#d6e4f0}
+.p5junta__ctbl tr.is-empty td{background:#e8eef4;border-color:#c8ccd4}
+.p5junta__ctbl tr.is-sel td{box-shadow:inset 0 0 0 1px #d20000}
+.p5junta__chk{display:block;width:100%;height:20px;padding:0;cursor:pointer;
+  font:800 13px/1 var(--font-sport);color:#000080;
+  background:#d8a0b0;border:1px solid #8a4a5a}
+.p5junta__chk.is-on{background:#ffdf00;border-color:#8a6a00}
+.p5junta__cempty{margin:4px 10px 0;font:600 12px/1.3 var(--font-sport);color:#5a6478}
+.p5junta__cfoot{display:flex;gap:8px;justify-content:flex-end;padding:6px 10px 8px}
+.p5junta__cbtn{padding:7px 14px;cursor:pointer;
+  font:700 13px/1 var(--font-sport);letter-spacing:.04em;text-transform:uppercase;color:#fff;
+  background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+  border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0;border-radius:2px}
+.p5junta__cbtn:hover:not([disabled]){background:linear-gradient(180deg,#2626a0,#0000dc 45%,#0000b4)}
+.p5junta__cbtn[disabled]{opacity:.4;cursor:default}
+
+/* PRIMAS — etiqueta navy + campo celeste con ◀▶ + ok oscuro */
+.p5junta__prow{display:flex;align-items:center;gap:8px;padding:5px 12px 0}
+.p5junta__plbl{flex:1;min-width:0;padding:7px 10px;
+  font:800 13px/1.1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;color:#fff;
+  background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+  border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0;border-radius:2px}
+.p5junta__pfield{display:inline-flex;align-items:center;gap:4px;flex:none}
+.p5junta__pfield b{display:inline-block;min-width:78px;padding:7px 10px;text-align:center;
+  font:800 15px/1 var(--font-sport);color:#000080;
+  background:#d6e4f0;border:1px solid #5a6478;border-bottom-color:#a8b4c8;border-right-color:#a8b4c8;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.22)}
+.p5junta__ok{flex:none;padding:7px 16px;cursor:pointer;
+  font:800 13px/1 var(--font-sport);letter-spacing:.05em;text-transform:lowercase;color:#fff;
+  background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;border-radius:2px}
+.p5junta__ok:hover:not([disabled]){color:#ffdf00}
+.p5junta__ok[disabled]{opacity:.4;cursor:default}
+.p5junta__pnote{margin:6px 12px 0;font:600 12px/1.35 var(--font-sport);color:#16283f}
+.p5junta__pnote:last-child{margin-bottom:8px}
+
+/* TAQUILLA — precio + salidas previstas en el panel ancho */
+.p5junta__taqrow{display:flex;gap:14px;align-items:stretch;padding:8px 14px}
+.p5junta__taqprice{flex:1.1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px;
+  padding:8px 14px;background:#d6e4f0;border:1px solid #8a94a8;
+  border-top-color:#5a6478;border-left-color:#5a6478;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.p5junta__taqprice .taq__price{font:800 26px/1 var(--font-sport);color:#0000be;text-align:center}
+.p5junta__taqprice input[type=range]{width:100%;accent-color:#0000be;cursor:pointer}
+.p5junta__taqcell{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;
+  padding:6px 10px;background:#f4f6f9;border:1px solid #c8ccd4}
+.p5junta__taqk{font:800 11px/1.1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;color:#0000be}
+.p5junta__taqv{font:800 20px/1.1 var(--font-sport);color:#16283f}
+.p5junta__taqs{font:600 11px/1.25 var(--font-sport);color:#5a6478}
+.p5junta__taqcell .aforo{display:block;height:8px;margin:2px 0 0}
+
+/* ofertas pendientes: los .field de los helpers con el bevel PCF5,
+   dentro de su propia zona con scroll (regla: la página nunca) */
+.p5junta__offers .field{display:block;margin:0;border-radius:4px;overflow:hidden;
+  background:#fff;border:2px solid #8a94a8;
+  border-top-color:#d8dce4;border-left-color:#d8dce4;
+  box-shadow:0 2px 5px rgba(10,16,60,.25);flex:none}
+.p5junta__offers .field .field__label{display:block;padding:6px 10px;
+  background:linear-gradient(180deg,#1a1ac8,#0000a8 55%,#000078);
+  font:800 13px/1 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;text-align:center}
+.p5junta__offers .field>*:not(.field__label){margin-left:10px;margin-right:10px}
+.p5junta__offers .field>*:first-of-type{margin-top:8px}
+.p5junta__offers .field>*:last-child{margin-bottom:10px}
+
+/* ? INFO MANAGER — el cierre oscuro con el interrogante oro */
+.p5junta__foot{display:flex;justify-content:center}
+.p5junta__info{display:inline-flex;align-items:center;gap:8px;padding:7px 22px;cursor:pointer;
+  font:800 15px/1 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;color:#fff;
+  background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;border-radius:2px;
+  box-shadow:2px 3px 8px rgba(20,30,50,.35)}
+.p5junta__info::first-letter{color:#ffdf00}
+.p5junta__info:hover{color:#ffdf00}
+.p5junta .p5status{margin-top:0;padding:3px 10px}
+
+@media (max-width:1180px){
+  .p5junta__top,.p5junta__mid{grid-template-columns:1fr}
+  .p5junta__taqrow{flex-wrap:wrap}
+}

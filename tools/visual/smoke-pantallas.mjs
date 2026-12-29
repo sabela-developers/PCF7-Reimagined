@@ -70,7 +70,7 @@ const FILAS = [
   ['plantilla', 'Plantilla'],
   ['rival', 'Ver rival'],
   ['caja', 'Ingresos'],
-  ['decisiones', 'Decisiones'],
+  ['decisiones', 'Junta'],
   ['estadio', 'Estadio'],
 ];
 for (const [name, espera] of FILAS) {

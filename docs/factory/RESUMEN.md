@@ -1,6 +1,50 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-14 DECISIONES + JUNTA calcada a «JUNTA DIRECTIVA» (sesión 64)
+
+**Hecho**: `decisiones()` devuelve `cfg.p5` con la composición del
+original (`real640/junta.png` + cromo de tiles medido en
+`prom_junta_blocks.png`): panel MANAGER con la banda navy del nombre,
+CONFIANZA DE LOS DIRECTIVOS con figuras `faceFor` y el metro de 5
+tiles dithered rojo-naranja (`background-position` por tile) + celda
+flecha celeste con el nivel; debajo la tarjeta «Objetivo de la
+temporada» y la tira LA JUNTA con el comunicado vigente. Panel
+EVALUACIÓN COMO MANAGER a la derecha: reputación, CONFIANZA DEL
+PÚBLICO (`pressFansMood().fans`) y «Ánimo de la grada: {mood}» con su
+barra. CRÉDITOS BANCARIOS como tabla rosa con checkbox por crédito
+(amarillo al marcar → acción `junta-cred`), celdas alternas
+celeste/oliva, mínimo 4 filas, AMORTIZAR (sobre la fila marcada,
+`loan-amortize` intacto) y PEDIR CRÉDITO → `credito`. PRIMAS DEL
+VESTUARIO con dos campos ◀▶+ok: por partido (`prima-step`/`prima-ok`
+sobre `S.bonus`) y por objetivo (`primaobj-step`/`primaobj-ok` sobre
+`S.bonusObj`) — la prima por objetivo es funcionalidad nueva honesta:
+la junta la abona (`S.bonusObj` millones vía `ledger`, bucket
+`primas`) cuando da la meta por cumplida en `boardWeek`/`boardCup`,
+con empujón de moral. Taquilla como panel ancho con slider +
+salidas intactas (`#rng-ticket`, `#out-att/fill/income`, `.aforo i`).
+Pie `? INFO MANAGER` → `club` (PV-17). Las secciones de ofertas
+viven en `.p5junta__offers` — tira con scroll propio bajo PRIMAS en
+la columna derecha del bloque central (la página nunca hace scroll)
+— `.field` con bevel y `loan-toggle` intacto. ~20 claves i18n ×7.
+
+**Iteraciones**: el harness pilló `Sem.`→clave correcta `Sem`
+(fallback=1) y una interacción de prima que asumía bonus=1 — ahora
+determinista (sube al tope, firma, baja a 0). Y un bug real de
+layout: `.p5junta{flex:1;min-height:0}` comprimía los hijos y el
+desborde tapaba los `loan-toggle` (smoke-cesiones-usuario) →
+hijos `flex:none` + ofertas en zona interna con scroll propio
+(`contain:size` para no inflar la fila de créditos/primas).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+directiva, pantallas, prensa, i18n-zonas, finanzas, bandeja y
+cesiones-usuario (64/64) verdes. Capturas
+`docs/factory/capturas/pv14-junta-{1920,1440}.png` (prep `junta`).
+
+**Estado**: PV-14 **POR APROBAR**. Siguiente: PV-15 — Bandeja
+(`bandeja`, sin equivalente directo: cromo PCF5 libre).
+
+
 ## 2026-12-29 — PV-11 FICHA DE JUGADOR calcada a la ficha pjug de PCF5 (sesión 62)
 
 **Hecho**: la referencia que VISUAL.md daba por perdida apareció en

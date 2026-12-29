@@ -49,9 +49,13 @@ const LOTE = [
   'Calendario', 'El calendario', 'Hoy', 'Próximos', 'Resultados', 'Clasificación', 'Por sortear',
   'Liga los domingos, Copa del Rey los miércoles y Copa de la UEFA los jueves. Pulsa un partido para verlo en la cabecera.',
   'V', 'E', 'D',
-  // decisiones
-  'Decisiones', 'Decisiones de la directiva', 'Precio medio de la entrada', 'Asistencia prevista', 'Taquilla prevista',
-  'Aforo', 'Prima por victoria (por jugador)', 'Sin prima', 'Cada victoria cuesta {n} M en primas y sube la moral del vestuario.',
+  // decisiones (calco «JUNTA DIRECTIVA» de PV-14)
+  'Decisiones', 'Junta directiva', 'Evaluación como manager', 'Confianza de los directivos', 'Confianza del público',
+  'Precio medio de la entrada', 'Asistencia prevista', 'Taquilla prevista',
+  'Aforo', 'Primas del vestuario', 'Por partido', 'Por objetivo', '{n} mill.',
+  'Cada victoria cuesta {n} M en primas y sube la moral del vestuario.',
+  'La prima por objetivo se abona si el equipo cumple la meta de la junta: {n} M para el vestuario.',
+  'Créditos bancarios', 'Cantidad', 'A pagar', 'Sin créditos vivos.', 'Info manager',
   'por partido en casa', '{n}% del aforo',
   // estadio
   'Aforo actual', 'Obras realizadas: {n} de {m}', 'Construir', 'Hecho',
@@ -230,7 +234,7 @@ for (const lang of ['it', 'fr', 'de', 'pl', 'ru', 'ja', 'zh']) {
 const EXPECT = {
   it: {
     hoy: 'Oggi', proximos: 'Prossimi', jornada: 'Giornata',
-    directiva: 'Decisioni della dirigenza', sinPrima: 'Nessun premio',
+    directiva: 'Giunta direttiva', sinPrima: 'Per partita',
     aforoActual: 'Capienza attuale', construir: 'Costruisci',
     informe: "Rapporto sull'avversario", ojeador: 'Osservatore',
     diario: 'Giornale sportivo', cronica: 'Cronaca',
@@ -239,7 +243,7 @@ const EXPECT = {
   },
   fr: {
     hoy: "Aujourd'hui", proximos: 'À venir', jornada: 'Journée',
-    directiva: 'Décisions de la direction', sinPrima: 'Sans prime',
+    directiva: "Conseil d'administration", sinPrima: 'Par match',
     aforoActual: 'Capacité actuelle', construir: 'Construire',
     informe: "Rapport sur l'adversaire", ojeador: 'Recruteur',
     diario: 'Journal sportif', cronica: 'Compte rendu',
@@ -248,7 +252,7 @@ const EXPECT = {
   },
   de: {
     hoy: 'Heute', proximos: 'Demnächst', jornada: 'Spieltag',
-    directiva: 'Entscheidungen des Vorstands', sinPrima: 'Keine Prämie',
+    directiva: 'Vorstand', sinPrima: 'Pro Spiel',
     aforoActual: 'Aktuelle Kapazität', construir: 'Bauen',
     informe: 'Gegnerbericht', ojeador: 'Scout',
     diario: 'Sportzeitung', cronica: 'Spielbericht',
@@ -314,22 +318,30 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, exp.sinPrima), `${lang}/decisiones: no se ve «${exp.sinPrima}»`);
   check(sinHuecos(txt), `${lang}/decisiones: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/decisiones: rebosado lateral de ${ox}px`);
-  /* interacción real: cambiar la prima repinta la nota con el coste nuevo */
-  const btnPrima = page.locator('#screen [data-action="bonus"][data-arg="2"]').first();
-  if (await btnPrima.count()) {
+  /* interacción real: el campo ◀▶ prepara la prima y el ok la firma —
+     la nota se repinta con el coste nuevo (calco PV-14). Determinista:
+     se sube hasta el tope (3) y se firma con ok, sin depender del
+     bonus que traiga el fixture. */
+  const stepMas = page.locator('#screen [data-action="prima-step"][data-arg="1"]');
+  if (await stepMas.count()) {
     await clearMissing();
-    await btnPrima.click();
+    while (!(await stepMas.isDisabled())) { await stepMas.click(); await page.waitForTimeout(200); }
+    const okAlza = page.locator('#screen [data-action="prima-ok"]');
+    if (!(await okAlza.isDisabled())) await okAlza.click();
     await page.waitForTimeout(600);
     miss = missSinWhite(await missingNow());
     txt = await textoModal();
-    const notaPrima = await page.evaluate(() => PCF.i18n.t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: 22 }));
+    const notaPrima = await page.evaluate(() => PCF.i18n.t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: 33 }));
     check(miss.length === 0, `${lang}/decisiones: fallback tras cambiar la prima: ${miss.slice(0, 3).join(' | ')}`);
     check(visibleIncludes(txt, notaPrima), `${lang}/decisiones: la nota de primas no se repintó traducida («${notaPrima}»)`);
     check(sinHuecos(txt), `${lang}/decisiones: huecos sin rellenar tras cambiar prima`);
     /* devolver la prima a 0 para no ensuciar la economía del resto del harness */
-    const btnCero = page.locator('#screen [data-action="bonus"][data-arg="0"]').first();
-    if (await btnCero.count()) { await btnCero.click(); await page.waitForTimeout(400); }
-  } else check(false, `${lang}/decisiones: no está el botón de prima 2M`);
+    const stepMenos = page.locator('#screen [data-action="prima-step"][data-arg="-1"]');
+    while (!(await stepMenos.isDisabled())) { await stepMenos.click(); await page.waitForTimeout(200); }
+    const okCero = page.locator('#screen [data-action="prima-ok"]');
+    if (!(await okCero.isDisabled())) await okCero.click();
+    await page.waitForTimeout(400);
+  } else check(false, `${lang}/decisiones: no está el campo de prima ◀▶ con su ok`);
   /* interacción real: mover el slider del precio actualiza asistencia/taquilla */
   const rng = page.locator('#screen #rng-ticket').first();
   if (await rng.count()) {

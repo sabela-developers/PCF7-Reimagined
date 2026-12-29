@@ -1,8 +1,70 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 63 — fase PV: PV-13 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 64 — fase PV: PV-14 POR APROBAR).
 
 ## Estado
+
+**PV-14 POR APROBAR** — DECISIONES + JUNTA calcada a «JUNTA DIRECTIVA»
+(ref `~/pcf5-work/real640/junta.png`). Capturas para tu OK en
+`docs/factory/capturas/pv14-junta-{1920,1440}.png` (prep `junta`:
+5 jornadas sembradas, semana 6).
+
+**Qué cambió**:
+- `app.js`: `decisiones()` → `p5` — panel MANAGER (nombre + CONFIANZA
+  DE LOS DIRECTIVOS con figuras `faceFor`, tiles `.p5junta__meter`
+  dithered rojo-naranja `p5-junta-blocks.png` + celda flecha celeste
+  `.p5junta__mnum` con el nivel) sobre la tarjeta «Objetivo de la
+  temporada» + tira LA JUNTA con el último comunicado; panel
+  EVALUACIÓN COMO MANAGER (reputación + CONFIANZA DEL PÚBLICO con
+  `pressFansMood().fans`, «Ánimo de la grada: {mood}» + barra);
+  CRÉDITOS BANCARIOS como tabla rosa con checkbox `.p5junta__chk`
+  por crédito (amarillo al marcar → `junta-cred`), celdas alternas
+  celeste/oliva, filas vacías hasta 4, AMORTIZAR + PEDIR CRÉDITO al
+  pie (`loan-amortize` sobre la fila marcada, `data-open="credito"`);
+  PRIMAS DEL VESTUARIO con dos campos ◀▶+ok (`prima-step`/`prima-ok`
+  para `S.bonus`, `primaobj-step`/`primaobj-ok` para `S.bonusObj`,
+  rango 0-3, nota de coste repintada); taquilla como panel ancho
+  (slider `#rng-ticket`/`data-bind="ticket"` + salidas
+  `#out-att`/`#out-fill`/`#out-income`/`.aforo i` intactos); pie con
+  `? INFO MANAGER` → `data-open="club"` y línea de estado; las
+  secciones de ofertas (`loanInOffersHtml`/`loanOptOffersHtml`/
+  `loanOffersHtml`/`saleOffersHtml`) viven en `.p5junta__offers` —
+  una tira con scroll propio bajo PRIMAS en la columna derecha del
+  bloque central (regla transversal: la página nunca hace scroll) —
+  con `.field` bevel PCF5 y los botones `loan-toggle` intactos.
+- `league.js`: `S.bonusObj` (prima por objetivo, 0-3) con migración
+  en `adoptLoaded`; `ledgerCat` acepta «Primas por objetivo» en el
+  bucket `primas`; cuando `boardWeek`/`boardCup` dan el objetivo por
+  cumplido (`done`), la junta abona `bonusObj` millones vía `ledger`
+  («La junta abona la prima prometida…») y la moral del vestuario
+  recibe su empujón.
+- `i18n.js`: ~20 claves ×7 (Junta directiva, Evaluación como manager,
+  Confianza de los directivos/del público, Créditos bancarios,
+  Cantidad, A pagar, Sin créditos vivos., Primas del vestuario,
+  Por partido, Por objetivo, {n} mill., Info manager, notas y la
+  noticia del abono).
+- `styles.css`: bloque `.p5junta*` (~150 líneas) — tiles dithered,
+  flecha `clip-path`, tabla rosa, campos celeste, botones navy/negro.
+- Harnesses migrados: `smoke-pantallas` ['decisiones','Junta'];
+  `smoke-i18n-zonas` — LOTE decisiones con las claves PV-14, EXPECT
+  directiva/sinPrima por idioma y la interacción de prima reescrita
+  determinista (◀▶ hasta el tope → ok → nota repintada → ◀▶ a 0 → ok).
+
+**Iteraciones visuales**: 2 en el harness (clave `Sem.`→`Sem` que
+daba fallback=1; la interacción de prima asumía bonus=1 → ahora sube
+al tope y baja a 0, orden-independiente) + iteración de layout real:
+`.p5junta{flex:1;min-height:0}` comprimía los hijos y el desborde
+tapaba los `loan-toggle` (smoke-cesiones-usuario lo pilló). La
+regla transversal prohíbe el scroll de página → las ofertas van en
+`.p5junta__offers` (flex:1 + `contain:size` para no inflar la fila)
+dentro de `.p5junta__midcol` junto a PRIMAS; el cromo fijo cabe en
+900px y la zona hace scroll interno.
+
+**Verificado**: `npm test` 171/171, `npm run build` OK; smokes
+directiva, pantallas, prensa, i18n-zonas (VERDE it/fr/de + inventario
+7 idiomas), finanzas, bandeja y cesiones-usuario (64/64) verdes.
+
+## Estado anterior
 
 **PV-13 POR APROBAR** — CAJA («INGRESOS Y GASTOS», refs
 `~/pcf5-work/real640/ingresos.png` + `analysis/caja_real.png`).
@@ -58,14 +120,15 @@ pantallas/finanzas/seguros/i18n-economia/economia-comercial/
 cesiones-compra-saliente/ficharmapa verdes; persistencia byte-equal
 de finanzas intacta.
 
-**Siguiente**: **PV-14** — DECISIONES + JUNTA (`decisiones` +
-`juntaHtml`; ref `~/pcf5-work/real640/junta.png`), orden de
-`VISUAL.md`. PV-12 (filial) sigue excluida por decisión.
+**Siguiente**: **PV-15** — BANDEJA (`bandeja`; sin equivalente
+directo en PCF5 — cromo libre), orden de `VISUAL.md`. PV-12
+(filial) sigue excluida por decisión.
 
-**Primer paso exacto**: ver `real640/junta.png`, localizar
-`decisiones()`/`juntaHtml` en `public/js/app.js` y los harnesses
-que la leen (smoke-junta/decisiones — prep `junta` de
-captura-factory: 5 jornadas + Decisiones abierto).
+**Primer paso exacto**: localizar `bandeja()` en
+`public/js/app.js` (~línea 7130 tras PV-14) y los harnesses que la
+leen (smoke-bandeja); decidir el cromo PCF5 sin referencia 640 —
+mirar `ESTILO-PCF5.md` y los cromos ya aprobados (PV-08/PV-09) para
+heredar el lenguaje.
 
 ## Estado anterior
 
