@@ -1181,6 +1181,38 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(1100);
   }
 
+  if (prep === 'club') {
+    /* PV-17: INFO MANAGER — siete jornadas para la fila «en curso» con
+       números y valoraciones movidas, y la carrera sembrada con la
+       misma forma que cierra closeSeason (club/clubId/obj/dir/afi
+       sellados desde PV-17): dos temporadas atrás + títulos para que
+       el detalle y el palmarés lleguen pobladas. */
+    await avanzarJornadas(page, 7, { seed: 11 });
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state, D = PCF.DATA;
+      const tm = L.team(L.U);
+      s.career = {
+        seasons: 3,
+        history: [
+          { season: '1997/1998', div: 1, league: D.leagueName || 'La Liga', club: tm.name, clubId: L.U,
+            pos: 9, pts: 51, pg: 13, pe: 12, pp: 13, gf: 41, gc: 45, obj: 'failed', dir: 4, afi: 5 },
+          { season: '1998/1999', div: 1, league: D.leagueName || 'La Liga', club: tm.name, clubId: L.U,
+            pos: 4, pts: 65, pg: 19, pe: 8, pp: 11, gf: 55, gc: 39, obj: 'done', dir: 7, afi: 8 },
+          { season: '1999/2000', div: 1, league: D.leagueName || 'La Liga', club: tm.name, clubId: L.U,
+            pos: 10, pts: 49, pg: 13, pe: 10, pp: 15, gf: 44, gc: 50, obj: 'done', dir: 6, afi: 5 },
+        ],
+        palmares: [
+          { season: '1998/1999', comp: 'copa', name: 'Copa del Rey' },
+          { season: '1999/2000', comp: 'award', name: 'Mejor entrenador', n: 1 },
+        ],
+        signings: [],
+      };
+    });
+    await openVia(page, 'club');
+    await page.waitForSelector('#scr-body .p5mgr__r', { timeout: 10000 });
+    await page.waitForTimeout(500);
+  }
+
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
   console.log(`[${tag}] → ${outDir}/${slug}-${tag}.png`);
   errores.push(...errors.map(e => `[${tag}] ${e}`));

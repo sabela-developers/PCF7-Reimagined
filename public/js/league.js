@@ -8088,8 +8088,14 @@ PCF.league = (() => {
     const out = { marks: [], legends: [], run: rc.run };
     const push = (k, label) => {
       const a = arch[k], e = rc.era[k];
-      if (e) out.marks.push({ k, label, name: e.name, n: e.n, season: e.season, era: true, prev: a ? { name: a[0], n: a[1] } : null });
-      else if (a) out.marks.push({ k, label, name: a[0], n: a[1], season: a[2] ? String(a[2]) : '', era: false, prev: null });
+      /* El archivo del pack no es homogéneo: en 'g'/'a'/'bs' el tercer
+         slot es el qid del dueño o el año de la marca, y 'r' viaja como
+         [racha, año] sin nombre. Solo se publica temporada si es un año. */
+      const aSeason = v => (v != null && /^\d{4}$/.test(String(v)) ? String(v) : '');
+      const aPrev = a && k === 'r' ? { name: '', n: a[0] } : a ? { name: a[0], n: a[1] } : null;
+      if (e) out.marks.push({ k, label, name: e.name, n: e.n, season: e.season, era: true, prev: aPrev });
+      else if (a && k === 'r') out.marks.push({ k, label, name: TEAM[U] ? TEAM[U].name : '', n: a[0], season: aSeason(a[1]), era: false, prev: null });
+      else if (a) out.marks.push({ k, label, name: a[0], n: a[1], season: aSeason(a[2]), era: false, prev: null });
     };
     push('g', 'Máximo goleador'); push('a', 'Más partidos');
     push('bs', 'Mejor temporada'); push('r', 'Mayor racha sin perder');

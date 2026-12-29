@@ -1,8 +1,72 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 66 — fase PV: PV-16 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 67 — fase PV: PV-17 POR APROBAR).
 
 ## Estado
+
+**PV-17 POR APROBAR** — CLUB / INFO MANAGER (`club()` en
+`public/js/app.js`), calco de la pantalla INFO MANAGER de PCF5
+(botón «? INFO MANAGER» de `real640/junta.png`). Sin captura de la
+pantalla real — la spec es su página de ayuda del CD:
+`~/pcf5-work/cd_fake/INFOFUT/IF5PRINF.HTM`. Capturas para tu OK en
+`docs/factory/capturas/pv17-club-{1920,1440}.png` (prep `club`:
+7 jornadas + carrera sembrada con 3 temporadas y palmarés).
+
+**Qué cambió**:
+- `app.js`: `club()` → `p5: true`, título «Club». Cuerpo `.p5mgr`
+  main+rail: panel «TU HISTORIAL EN EL CLUB» con tabla scrollable
+  `.p5mgr__tbl` (Temp./Equipo+escudo/Liga/Div./Pos./Obj. Sí-No/Dir./
+  Afi.) — una fila por temporada del historial + la fila EN CURSO
+  viva marcada navy-oro; botón TOTALES arriba a la derecha. Debajo,
+  el detalle de la selección: banda «{temporada} · {liga}», grid de
+  stats PJ/PG/PE/PP/GF/GC/Pts y fila por competición con imagen
+  `comp.trophy` + posición (o «En juego»); con TOTALES la banda
+  cambia al acumulado de carrera y las filas listan los títulos
+  (`S.career.palmares`). Estado efímero `mgrSel` (índice de fila o
+  `'total'`), reset en `open()`, acción `mgr-pick` en filas y en el
+  botón TOTALES. Rail: las 3 tarjetas de prestigio (`.card__k`
+  «Prestigio deportivo»/«Plantilla actual»/«Memoria y títulos» —
+  contrato smoke-reputacion), libro de récords `.rcbook` intacto y
+  «Tu palmarés con el club».
+- `evolution.js` + `app.js` (snap del cierre): la entrada de
+  `career.history` sella `club`/`clubId`/`obj`(`boardStatus`)/
+  `dir` (confidence/10)/`afi` (fans→0-10) — columnas EQUIPO/OBJ/
+  DIR/AFI honestas; las filas legadas muestran `·`.
+- `league.js`: fix preexistente en `recordBook()` — el archivo del
+  pack no es homogéneo (en `g`/`a` el slot 2 es el qid del dueño, no
+  la temporada; `r` viaja `[n, año]` sin nombre): temporada solo si
+  es año de 4 dígitos → fuera el «NaN/NaN» de las capturas.
+- `i18n.js`: +8 claves ×7 («Totales», «Títulos», «Dir.», «Afi.»,
+  «Obj.», «Todavía sin títulos.», «antes {n}», pista de la pantalla).
+- `styles.css`: bloque `.p5mgr*` al final (~l.10236), patrones
+  `.p5est*`.
+- `captura-factory.mjs`: prep `club` — 7 jornadas + siembra de
+  `s.career` (3 entradas con la forma de `closeSeason` + palmarés).
+
+**Contratos que sobreviven**: `.cards`/`.card__k`/`.card__v` en el
+rail, `.rcbook`/`__mark`/`__era`/`__leg` (smoke-historia), textos
+«Primera temporada al mando» / historial honesto (smoke-reputacion
+51/51), `data-open="club"` desde la junta, `.fin__coparow` fuera del
+modal fin.
+
+**Iteraciones**: 1 — «NaN/NaN» en las marcas del libro de récords
+(qid del archivo leído como temporada) → fix en `recordBook()` +
+clave «antes {n}».
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+pantallas (PASS), historia (VERDE), reputacion (51 PASS / 0 FAIL),
+carrera (30 PASS / 0 FAIL) e i18n-zonas (VERDE, 0 fallback ×7).
+
+## Siguiente
+
+**PV-18** — GOLEADORES (`goles` modal en `public/js/app.js`,
+referencia `~/pcf5-work/real640/gol.png`).
+
+**Primer paso exacto**: mirar la captura real `gol.png` (tabla
+Pichichi PCF5) y localizar `goles()` + los harnesses que la leen
+antes de deducir el cromo.
+
+## Estado anterior
 
 **PV-16 POR APROBAR** — ESTADIO (`estadio()` en `public/js/app.js`
 ~l.7497), calco de «ESTADO DE LAS OBRAS» de PCF5
@@ -63,11 +127,6 @@ nombre al compartir fila con chips+coste → rejilla a 2 filas
 **Verificación**: `npm test` 171/171, `npm run build` OK; smokes
 estadio (0 fails), mediaflag (VERDE), pantallas (PASS) e
 i18n-zonas (VERDE, 0 fallback ×7) tras el último fix.
-
-## Siguiente
-
-**PV-17** — CLUB / INFO MANAGER (`club()` en `public/js/app.js`,
-botón INFO MANAGER de `real640/junta.png`).
 
 ## Estado anterior
 

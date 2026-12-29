@@ -1,6 +1,38 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-17 CLUB / INFO MANAGER calcado al spec IF5PRINF de PCF5 (sesión 67)
+
+**Hecho**: `club()` → `p5: true`. Sin captura real de la pantalla
+INFO MANAGER — la spec vino de la ayuda del CD
+(`cd_fake/INFOFUT/IF5PRINF.HTM`): arriba tabla scrollable temporada
+a temporada, abajo el detalle de la seleccionada y un icono
+TOTALES. Cuerpo `.p5mgr`: panel «TU HISTORIAL EN EL CLUB» con la
+tabla (Temp./Equipo+escudo/Liga/Div./Pos./Obj. Sí-No/Dir./Afi.) +
+fila EN CURSO navy-oro, botón TOTALES y panel de detalle con grid
+PJ/PG/PE/PP/GF/GC/Pts + filas por competición con `comp.trophy`;
+TOTALES = acumulado + lista de títulos. Selección por `mgrSel` +
+acción `mgr-pick`. El cierre de temporada (`closeSeason` + snap)
+sella `club`/`clubId`/`obj`/`dir`/`afi` en cada entrada — las
+columnas de valoración son honestas y las legadas muestran `·`.
+Rail: tarjetas de prestigio, `.rcbook` intacto y palmarés del
+mánager. +8 claves i18n ×7.
+
+**Iteraciones**: 1 — «NaN/NaN» en las marcas del libro de récords:
+el archivo del pack guarda el qid del dueño en el slot de temporada
+(`g`/`a`) y `r` viaja `[n, año]`; `recordBook()` publica temporada
+solo si es un año de 4 dígitos (+clave «antes {n}» para la marca
+sin dueño nombrado).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+pantallas, historia, reputacion (51), carrera (30) e i18n-zonas
+verdes. Capturas `docs/factory/capturas/pv17-club-{1920,1440}.png`
+(prep `club`).
+
+**Estado**: PV-17 **POR APROBAR**. Siguiente: PV-18 — Goleadores
+(`goles` modal, referencia `real640/gol.png`).
+
+
 ## 2026-12-29 — PV-16 ESTADIO calcado a «ESTADO DE LAS OBRAS» de PCF5 (sesión 66)
 
 **Hecho**: `estadio()` devuelve `cfg.p5` con cuerpo `.p5est` en dos

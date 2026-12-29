@@ -2510,9 +2510,16 @@ PCF.evolution.career = (() => {
       season: snap.season,
       div: snap.div || 1,
       league: snap.leagueName || '',
+      /* PV-17 (INFO MANAGER): el equipo, el objetivo y las
+         valoraciones de directivos/afición se sellan en la entrada —
+         las filas legadas no los traen y el calco los muestra '·'. */
+      club: snap.club || '', clubId: snap.clubId || null,
       pos: snap.pos, pts: snap.pts,
       pg: snap.pg, pe: snap.pe, pp: snap.pp,
       gf: snap.gf, gc: snap.gc,
+      obj: snap.obj || null,
+      dir: typeof snap.dir === 'number' ? snap.dir : null,
+      afi: typeof snap.afi === 'number' ? snap.afi : null,
     });
     /* Los títulos ya pueden haber entrado en el palmarés vivo al
        ganarse (F-16: champRecord escribe en S.career en el momento del

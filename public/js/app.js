@@ -644,6 +644,9 @@
   /* Caja (PV-13): vista (ambos/ing/gas), periodo (semana/temporada) y
      la semana hojeada — resets al entrar como rivView/calView. */
   let cajaView = 'ambos', cajaPeriodo = 'semana', cajaSem = null;
+  /* Info manager (PV-17): fila elegida de la tabla de carrera —
+     índice o 'total' (el icono TOTALES de PCF5). */
+  let mgrSel = null;
   /* Junta (PV-14): los campos de prima del calco PCF5 llevan el valor
      pendiente (los ◀▶ lo preparan y el ok lo firma) y la tabla de
      créditos recuerda la fila marcada con el checkbox rosa. */
@@ -7680,14 +7683,26 @@
       };
     },
 
-    /* Pantalla de club (slice 15): la lectura informativa del prestigio
-       con su desglose — plantilla / memoria / títulos — recomendada por el
-       diseño de la reputación como el feedback visible de la construcción.
-       La memoria que la alimenta (palmarés e historial de la carrera) se
-       muestra aquí también entre temporadas: es la única lectura viva de
-       ese pasado fuera del cierre anual. Lo que NO se muestra nunca:
-       números de otros clubes — la comparación la hace el jugador al mirar
-       plantillas, como siempre. */
+    /* PV-17 — calco de la pantalla «INFO MANAGER» de PCF5 (la que abre
+       el botón «? INFO MANAGER» de la junta). No hay captura de la
+       pantalla real: la spec es su página de ayuda del CD
+       (cd_fake/INFOFUT/IF5PRINF.HTM) — arriba, tabla scrollable
+       temporada a temporada con el equipo, la división, la posición
+       final, si se cumplió el objetivo y las valoraciones de
+       directivos y afición; abajo, al pinchar una temporada, el
+       detalle: partidos jugados/ganados/empatados/perdidos, goles a
+       favor/en contra y la posición final en cada competición; el
+       icono TOTALES enseña el acumulado de toda la carrera.
+       Las columnas EQUIPO/OBJ/DIR/AFI leen los campos que el cierre
+       sella en career.history desde esta tarea (evolution.closeSeason
+       + snap del «Jugar la temporada»); las entradas legadas muestran
+       '·', honesto. La temporada viva se añade como última fila
+       marcada — la tabla nunca nace hueca en agosto. La derecha
+       conserva lo que la pantalla ya era: el prestigio deportivo con
+       su desglose (contrato .card__k), el libro de récords del club
+       (.rcbook intacto) y el palmarés del mánager. Lo que NO se
+       muestra nunca: números de otros clubes — la comparación la hace
+       el jugador al mirar plantillas, como siempre. */
     club() {
       const s = S();
       const tm = L.team(U);
@@ -7695,52 +7710,165 @@
       const memoriaTxt = info.rhist == null ? '—' : numDec1(info.rhist);
       const notaArranque = info.memory ? ''
         : info.rhist != null
-          ? `<p class="note">${t('Primera temporada al mando: la memoria arranca de lo que el club hizo de verdad el año pasado.')}</p>`
-          : `<p class="note">${t('Recién llegado sin historial que certificar: el prestigio es solo lo que la plantilla dice.')}</p>`;
+          ? t('Primera temporada al mando: la memoria arranca de lo que el club hizo de verdad el año pasado.')
+          : t('Recién llegado sin historial que certificar: el prestigio es solo lo que la plantilla dice.');
       const career = s.career;
-      const palmRows = career && career.palmares && career.palmares.length
-        ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
-          career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}</span>
-            <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
-        : '';
-      const histRows = career && career.history && career.history.length
-        ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu historial en el club')}</h4>` +
-          career.history.map(hh => `<div class="fin__coparow"><span class="fin__copaname">${esc(hh.season)}${hh.league ? ' · ' + esc(tData(hh.league)) : ''}</span>
-            <span class="fin__vs">${hh.pos}º — ${t('{n} puntos', { n: hh.pts })} (${hh.pg}-${hh.pe}-${hh.pp})</span></div>`).join('') + '</section>'
-        : '';
-      const sinMemoria = !palmRows && !histRows
-        ? `<p class="note">${t('Aún no hay historial escrito: la primera temporada se está escribiendo.')}</p>` : '';
+      const hist = career && Array.isArray(career.history) ? career.history : [];
+      const palm = career && Array.isArray(career.palmares) ? career.palmares : [];
+      /* La fila viva: la temporada en curso con los números reales de
+         la tabla y las valoraciones del momento — directivos = la
+         confianza de la junta, afición = el ánimo de la grada, misma
+         escala 0-10 que el cierre sella en el historial. */
+      const played = (s.results || []).length;
+      const me = s.table && s.table[U];
+      const rows = hist.slice();
+      if (me && played) rows.push({
+        live: true, season: D.season, div: Number(D.div) || 1, league: D.leagueName || '',
+        club: tm.name, clubId: U,
+        pos: L.positionOf(U), pts: me.pts, pg: me.pg, pe: me.pe, pp: me.pp, gf: me.gf, gc: me.gc,
+        obj: L.boardStatus(),
+        dir: Math.round(clamp((L.board().confidence || 0) / 10, 0, 10)),
+        afi: Math.round(clamp(((L.pressFansMood().fans || 0.85) - 0.6) / 0.7 * 10, 0, 10)),
+      });
+      if (mgrSel !== 'total') {
+        const n = typeof mgrSel === 'number' && isFinite(mgrSel) ? Math.round(mgrSel) : rows.length - 1;
+        mgrSel = rows.length ? clamp(n, 0, rows.length - 1) : 'total';
+      }
+      const objCell = o => o === 'done' ? `<i class="p5mgr__obj is-ok">${esc(t('Sí'))}</i>`
+        : o === 'failed' ? `<i class="p5mgr__obj is-bad">${esc(t('No'))}</i>` : '<i class="p5mgr__obj">·</i>';
+      const rowHtml = (hh, i) => {
+        const tmo = hh.clubId ? L.team(hh.clubId) : null;
+        return `<div class="p5mgr__r${i === mgrSel ? ' is-on' : ''}${hh.live ? ' is-live' : ''}" data-action="mgr-pick" data-arg="${i}">
+          <span class="p5mgr__temp">${esc(hh.season)}${hh.live ? ` <em>${esc(t('en curso'))}</em>` : ''}</span>
+          <span class="p5mgr__eq">${tmo ? G.crest(tmo, 'mini-crest') : ''}<b>${esc(hh.club || '·')}</b></span>
+          <span class="p5mgr__lg">${hh.league ? esc(tData(hh.league)) : '·'}</span>
+          <i class="p5mgr__c">${hh.div ? hh.div + 'ª' : '·'}</i>
+          <i class="p5mgr__c p5mgr__pos">${hh.pos ? hh.pos + 'º' : '·'}</i>
+          ${objCell(hh.obj)}
+          <i class="p5mgr__c" data-tip="${esc(t('Confianza de los directivos'))}">${hh.dir != null ? hh.dir : '·'}</i>
+          <i class="p5mgr__c" data-tip="${esc(t('Confianza del público'))}">${hh.afi != null ? hh.afi : '·'}</i>
+        </div>`;
+      };
+      /* El detalle de PCF5: fila de números + posición final por
+         competición. En la temporada cerrada lo que el juego certifica
+         son los títulos (el archivo no guardaba rondas eliminadas); en
+         la viva, el estado real de cada copa como en el cierre. */
+      const stat = (k, v) => `<span class="p5mgr__st"><small>${esc(k)}</small><b>${v}</b></span>`;
+      const statRow = hh => `<div class="p5mgr__stats">` +
+        stat(t('PJ'), (hh.pg || 0) + (hh.pe || 0) + (hh.pp || 0)) + stat(t('PG'), hh.pg || 0) +
+        stat(t('PE'), hh.pe || 0) + stat(t('PP'), hh.pp || 0) +
+        stat(t('GF'), hh.gf || 0) + stat(t('GC'), hh.gc || 0) + stat(t('Pts'), hh.pts || 0) + `</div>`;
+      const trophyOf = w => {
+        const c = (L.COMPS && (L.COMPS[w.comp] || (w.comp === 'liga2' && L.COMPS.liga))) || null;
+        return c && c.trophy ? `<img class="p5mgr__copaic" src="${c.trophy}" alt="" loading="lazy">` : '';
+      };
+      const compRow = (icon, name, right) =>
+        `<div class="p5mgr__prow">${icon}<span class="p5mgr__pname">${name}</span><span class="p5mgr__pvs">${right}</span></div>`;
+      const detSeason = hh => {
+        const compRows = [compRow(trophyOf({ comp: 'liga' }),
+          `<b>${esc(hh.league ? tData(hh.league) : t('Liga'))}</b>`,
+          `<b>${hh.pos ? hh.pos + 'º' : '·'}</b>${hh.live ? ` <em class="p5mgr__live">${esc(t('en curso'))}</em>` : ''}`)];
+        if (hh.live) {
+          Object.keys(s.cups || {}).forEach(k => {
+            const cup = s.cups[k], comp = L.COMPS[k];
+            if (!cup || !comp) return;
+            if (!(cup.champion || cup.alive || Object.keys(cup.ties || {}).length)) return;
+            let st;
+            if (cup.champion) st = `<span class="status status--ok">${t('¡Campeones!')}</span>`;
+            else {
+              let idx = -1;
+              comp.rounds.forEach((r, ri) => { const tie = cup.ties[ri]; if (tie && tie.winner && tie.winner !== U) idx = ri; });
+              st = idx >= 0
+                ? `<span class="status status--bad">${t('Eliminados en {round}', { round: t(comp.rounds[idx].name) })}</span>`
+                : `<span class="status status--ok">${t('En juego')}</span>`;
+            }
+            compRows.push(compRow(comp.trophy ? `<img class="p5mgr__copaic" src="${comp.trophy}" alt="" loading="lazy">` : '', esc(compName(comp)), st));
+          });
+        } else {
+          palm.filter(w => w.season === hh.season && w.comp !== 'award').forEach(w => {
+            compRows.push(compRow(trophyOf(w), esc(tData(w.name)), `<span class="status status--ok">${t('Campeón')}</span>`));
+          });
+          palm.filter(w => w.season === hh.season && w.comp === 'award').forEach(w => {
+            compRows.push(compRow('', esc(tData(w.name)), `<i class="p5mgr__award">${w.n > 1 ? w.n + '×' : ''}</i>`));
+          });
+        }
+        return statRow(hh) + `<div class="p5mgr__comps">${compRows.join('')}</div>`;
+      };
+      const detTotal = () => {
+        const sum = hist.reduce((a, h) => {
+          a.pj += (h.pg || 0) + (h.pe || 0) + (h.pp || 0); a.pg += h.pg || 0; a.pe += h.pe || 0; a.pp += h.pp || 0;
+          a.gf += h.gf || 0; a.gc += h.gc || 0; a.pts += h.pts || 0; return a;
+        }, { pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0 });
+        const titulos = palm.filter(w => w.comp !== 'award');
+        const comps = titulos.map(w =>
+          compRow(trophyOf(w), `${w.n > 1 ? w.n + '× ' : ''}${esc(tData(w.name))}`, `<span class="p5mgr__pvs__s">${esc(w.season)}</span>`)).join('');
+        return `<div class="p5mgr__stats">${stat(t('PJ'), sum.pj)}${stat(t('PG'), sum.pg)}${stat(t('PE'), sum.pe)}${stat(t('PP'), sum.pp)}${stat(t('GF'), sum.gf)}${stat(t('GC'), sum.gc)}${stat(t('Pts'), sum.pts)}</div>` +
+          `<div class="p5mgr__comps">${titulos.length
+            ? `<div class="p5mgr__phead">${t('Títulos')}: ${titulos.length}</div>` + comps
+            : `<p class="note">${t('Todavía sin títulos.')}</p>`}</div>`;
+      };
+      const detLabel = mgrSel === 'total' ? `${t('Totales')} · ${t('Carrera')}`
+        : rows[mgrSel] ? `${rows[mgrSel].season}${rows[mgrSel].league ? ' · ' + tData(rows[mgrSel].league) : ''}${rows[mgrSel].live ? ' · ' + t('en curso') : ''}` : t('Totales');
       /* F2-6 — el libro de récords del club: las marcas vigentes con su
          dueño (la era las marca con TU ERA cuando las batió tu gestión)
          y el panteón — los históricos del archivo más los que retiró tu
          era. Solo se pinta cuando el pack trajo archivo. */
       const rb = L.recordBook ? L.recordBook() : null;
       const rcbookHtml = rb && (rb.marks.length || rb.legends.length)
-        ? `<section class="fin__sec rcbook"><h4 class="fin__sect">${t('Libro de récords')}</h4>` +
+        ? `<section class="p5panel p5mgr__side"><div class="p5mgr__band"><b>${t('Libro de récords')}</b></div><div class="rcbook">` +
           rb.marks.map(m => `<div class="rcbook__mark">
             <span class="rcbook__k">${esc(t(m.label))}</span>
             <span class="rcbook__name">${esc(m.name)}</span>
             ${m.era ? `<span class="rcbook__era">${esc(t('TU ERA'))}</span>` : ''}
             <span class="rcbook__n">${m.n}${m.season ? ` <small>${esc((PCF.perfil && PCF.perfil.seasonFmt ? PCF.perfil.seasonFmt(parseInt(m.season, 10)) : m.season))}</small>` : ''}</span>
-            ${m.prev ? `<span class="note"> · ${t('antes {n} de {name}', { n: m.prev.n, name: m.prev.name })}</span>` : ''}
+            ${m.prev ? `<span class="note"> · ${m.prev.name ? t('antes {n} de {name}', { n: m.prev.n, name: m.prev.name }) : t('antes {n}', { n: m.prev.n })}</span>` : ''}
           </div>`).join('') +
           (rb.run > 2 ? `<p class="note">${t('Racha viva: {n} partidos sin perder.', { n: rb.run })}</p>` : '') +
-          (rb.legends.length ? `<h4 class="fin__sect">${t('Leyendas del club')}</h4><div class="rcbook__leg">` +
-            rb.legends.map(l => `<span class="tag ${l.era ? 'tag--legend' : 'tag--award'}" title="${esc(t('{pj} partidos · {g} goles', { pj: l.pj, g: l.g }))}">${esc(l.name)}${l.era ? ' · ' + esc(t('TU ERA')) : ''}</span>`).join('') + '</div>' : '') +
-          `</section>`
+          (rb.legends.length ? `<div class="p5mgr__leg"><b>${t('Leyendas del club')}</b><div class="rcbook__leg">` +
+            rb.legends.map(l => `<span class="tag ${l.era ? 'tag--legend' : 'tag--award'}" title="${esc(t('{pj} partidos · {g} goles', { pj: l.pj, g: l.g }))}">${esc(l.name)}${l.era ? ' · ' + esc(t('TU ERA')) : ''}</span>`).join('') + '</div></div>' : '') +
+          `</div></section>`
         : '';
+      const palmRows = palm.length
+        ? `<section class="p5panel p5mgr__side"><div class="p5mgr__band"><b>${t('Tu palmarés con el club')}</b></div><div class="p5mgr__plist">` +
+          palm.map(w => `<div class="p5mgr__prow"><span class="p5mgr__pname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}</span>
+            <span class="p5mgr__pvs">${esc(w.season)}</span></div>`).join('') + '</div></section>'
+        : '';
+      const sinMemoria = !hist.length && !played
+        ? `<p class="note">${t('Aún no hay historial escrito: la primera temporada se está escribiendo.')}</p>` : '';
       return {
-        tag: t('Club'), title: `${t('Club')} · ${tm.name} ${D.season}`,
-        html: `<div class="cards cards--3">
-            ${card(t('Prestigio deportivo'), numDec1(info.rep), t('lo que el club es a ojos de los futbolistas'))}
-            ${card(t('Plantilla actual'), numDec1(info.S), t('la mitad del prestigio'))}
-            ${card(t('Memoria y títulos'), memoriaTxt + (info.bonus ? ` <small>+${numDec1(info.bonus)}</small>` : ''), t('la otra mitad: resultados recientes'))}
+        tag: t('Club'), title: `${t('Club')} · ${tm.name} ${D.season}`, p5: true,
+        html: `<div class="p5mgr">
+          <div class="p5mgr__main">
+            <section class="p5panel p5mgr__histp">
+              <div class="p5mgr__band"><b>${t('Tu historial en el club')}</b>
+                <button class="p5mgr__tot${mgrSel === 'total' ? ' is-on' : ''}" data-action="mgr-pick" data-arg="total">${t('Totales')}</button>
+              </div>
+              <div class="p5mgr__head">
+                <span>${t('Temp.')}</span><span>${t('Equipo')}</span><span>${t('Liga')}</span>
+                <i>${t('Div.')}</i><i>${t('Pos.')}</i><i>${t('Obj.')}</i>
+                <i data-tip="${esc(t('Confianza de los directivos'))}">${t('Dir.')}</i>
+                <i data-tip="${esc(t('Confianza del público'))}">${t('Afi.')}</i>
+              </div>
+              <div class="p5mgr__book">${rows.map(rowHtml).join('') ||
+                `<p class="note">${t('Aún no hay historial escrito: la primera temporada se está escribiendo.')}</p>`}</div>
+            </section>
+            <section class="p5panel p5mgr__det">
+              <div class="p5mgr__band"><b>${esc(detLabel)}</b></div>
+              ${mgrSel === 'total' ? detTotal() : rows[mgrSel] ? detSeason(rows[mgrSel]) : ''}
+            </section>
+            <div class="p5status">${esc(notaArranque || t('Pincha una temporada para ver su detalle; TOTALES acumula la carrera.'))}</div>
+            ${sinMemoria}
           </div>
-          <p class="note">${t('El prestigio pesa tanto lo que la plantilla dice como lo que la memoria certifica: los cracks quieren venir a los clubes grandes y se quedan en los proyectos que ganan. Construir compra voluntad.')}</p>
-          ${notaArranque}
-          ${rcbookHtml}
-          <div class="fin__layout">${palmRows}${histRows}</div>
-          ${sinMemoria}`
+          <aside class="p5rail p5mgr__rail">
+            <div class="cards cards--3">
+              ${card(t('Prestigio deportivo'), numDec1(info.rep), t('lo que el club es a ojos de los futbolistas'))}
+              ${card(t('Plantilla actual'), numDec1(info.S), t('la mitad del prestigio'))}
+              ${card(t('Memoria y títulos'), memoriaTxt + (info.bonus ? ` <small>+${numDec1(info.bonus)}</small>` : ''), t('la otra mitad: resultados recientes'))}
+            </div>
+            ${rcbookHtml}
+            ${palmRows}
+          </aside>
+        </div>`
       };
     },
 
@@ -8401,6 +8529,7 @@
       if (name === 'caja' && screenName !== 'caja') { cajaView = 'ambos'; cajaPeriodo = 'semana'; cajaSem = null; }
       if (name === 'decisiones' && screenName !== 'decisiones') { juntaPrima = null; juntaPrimaObj = null; juntaCred = null; }
       if (name === 'salidas' && screenName !== 'salidas' && screenName !== 'fichar') { ofrScope = 'pais'; ofrPool = 'liga'; ofrClub = ''; ofrCountry = ''; }
+      if (name === 'club' && screenName !== 'club') mgrSel = null;
       showScreen(name, arg);
       return;
     }
@@ -9023,6 +9152,14 @@
            temporada cerrada se funde en career.signings — la memoria
            del historial de fichajes por país del mapa de Fichar. */
         signings: Array.isArray(s.signLog) ? s.signLog.slice() : [],
+        /* PV-17 (INFO MANAGER): el cierre sella en la entrada del
+           historial el equipo, el objetivo resuelto y las valoraciones
+           finales de directivos y grada — las columnas de la tabla
+           temporada a temporada del calco PCF5. */
+        club: L.team(U).name, clubId: U,
+        obj: L.boardStatus(),
+        dir: Math.round(clamp((L.board().confidence || 0) / 10, 0, 10)),
+        afi: Math.round(clamp(((L.pressFansMood().fans || 0.85) - 0.6) / 0.7 * 10, 0, 10)),
       };
       if (decidido && decidido.kind === 'foreign') {
         PCF.packboot.prepare({
@@ -9322,6 +9459,7 @@
     'ofr-scope'(d) { ofrScope = d === 'europa' ? 'europa' : 'pais'; ofrPool = ''; ofrClub = ''; ofrCountry = ''; Sound.click(); refresh(); },
     'ofr-pool'(d) { ofrPool = String(d); ofrClub = ''; Sound.click(); refresh(); },
     'ofr-club'(d) { ofrClub = ofrClub === String(d) ? '' : String(d); Sound.click(); refresh(); },
+    'mgr-pick'(d) { mgrSel = d === 'total' ? 'total' : Number(d); Sound.click(); refresh(); },
     'news-scope'(d) { newsScope = d; Sound.click(); refresh(); },
     'news-sec'(d) { newsSec = d; Sound.click(); refresh(); },
     'news-sem'(d) { newsSem = d; Sound.click(); refresh(); },
