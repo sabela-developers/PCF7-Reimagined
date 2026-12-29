@@ -1,6 +1,42 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-22 CONFIGURACIÓN DEL PARTIDO calcada al Panel de control de PCF5 (sesión 72)
+
+**Hecho**: `partidocfg()` pasa a pantalla `p5` — calco del «Panel de
+control» de PCF5 (`~/pcf5-work/panelo.png` + `assets/grid_son.png` +
+`assets/chk_panel.png` + spec `IF5PAPAN.HTM`). Panel TECLADO con el
+diagrama retintado al teclado del original (base oscura, caps dormidas
+gris-azul y las ligadas en beige con su acción) + lista REDEFINIR en
+filas navy con keycap beige; columna «OPCIONES DE JUEGO» con filas
+navy-naranja de sección — SONIDO calcado a grid_son (columnas
+FX/AMBIENTE/COMENTARIOS con icono SVG y conmutador ON/OFF: FX→`SET.sfx`
+y AMBIENTE→`SET.music` por `data-setting` con `:checked` en vivo,
+COMENTARIOS→`mcfg.comments` en el save) y TIEMPO DE JUEGO (×1/×2/×4,
+activo oro) —; banda inferior «OPCIONES DE JUEGO» con los 4 modos en
+tiles ilustrados (joystick/monitor/micro/marcador SVG, etiquetas
+INTERACTIVO verde / PARTIDO VISUAL rojo / CRÓNICA naranja / RESULTADO
+RÁPIDO verde, activo oro, chip JUGABLE) y `.p5status`. Las opciones del
+PCF5 sin existencia en el motor 2D (resolución, calidad gráfica,
+cámaras, joystick) se omiten — nada de placeholders.
+
+**Iteraciones**: 2 — la primera versión encendía ON y OFF a la vez en
+los conmutadores de setting (`:not(.is-on)` también casaba con las
+labels; scoping a `button.p5snd__sw`) y el panel SONIDO quedó
+`flex:1` para repartir el aire de la columna.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+partido-interactivo (contratos UI verdes en las 3 corridas; dos fails
+de la capa arcade — palo/marcador tardío — son flakes de timing del
+propio harness, la 3ª pasada salió 0 fails), pantallas PASS,
+i18n-zonas VERDE. Capturas
+`docs/factory/capturas/pv22-partidocfg-{1920,1440}.png` (prep
+`partidocfg`).
+
+**Estado**: PV-22 **POR APROBAR**. Siguiente: PV-23 — Opciones
+(`opciones`, modal).
+
+
 ## 2026-12-29 — PV-21 PARTIDO EN DIRECTO calcado al cromo de PCF5 (sesión 71)
 
 **Hecho**: el visor 2D en vivo (`matchviz`) recibe el cromo del 3D de

@@ -10898,3 +10898,196 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 @media (max-height:950px){
  .modal--panel5 .mviz{max-width:780px}
 }
+
+/* ── PV-22 — CONFIGURACIÓN DEL PARTIDO calcada del «Panel de control»
+   de PCF5 (panelo.png: teclado iso con caps beige, lista «OPCIONES DE
+   JUEGO» navy-naranja y tiles ilustrados; grid_son.png: columnas de
+   sonido con ON/OFF; spec IF5PAPAN.HTM). La pantalla es .scr--p5 por
+   cfg.p5 de la sección. ── */
+.p5mcfg{display:flex;flex-direction:column;gap:10px;width:100%;max-width:none;
+ margin:0;flex:1;min-height:0}
+.p5mcfg .p5status{flex:none;margin-top:0}
+
+/* banda navy de panel (TECLADO / OPCIONES DE JUEGO) */
+.p5mcfg__band{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:6px 14px;flex:none;
+ background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+ border-bottom:2px solid #000060}
+.p5mcfg__band>span{font:700 18px/1 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.p5mcfg__bnote{font-size:12px!important;color:#ffdf00!important;letter-spacing:.05em!important}
+.p5mcfg__def{padding:4px 14px;cursor:pointer;border-radius:2px;
+ font:700 12px/1 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;
+ color:#ffdf00;background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.p5mcfg__def:hover{color:#ffe95c}
+
+/* zona superior: panel TECLADO + columna OPCIONES DE JUEGO */
+.p5mcfg__top{flex:1;min-height:0;display:grid;
+ grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:12px}
+.p5mcfg__keysp{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.p5mcfg__kbdc{flex:1;min-height:0;display:grid;
+ grid-template-columns:minmax(0,1.45fr) minmax(230px,1fr);gap:10px;padding:10px}
+
+/* teclado retintado al PCF5: base oscura, caps dormidas gris-azul y las
+   ligadas en beige con la acción (como las teclas Arr/PASE/TIRO del
+   diagrama real). Scoped bajo .p5mcfg — .keycap vive también en .mviz. */
+.p5mcfg .keybd{align-self:center;display:flex;flex-direction:column;gap:6px;
+ padding:12px;margin:0;border-radius:4px;
+ background:linear-gradient(180deg,#3a4150,#232833);
+ border:2px solid #14181f;border-top-color:#5a6478;border-left-color:#5a6478;
+ box-shadow:inset 0 2px 6px rgba(0,0,0,.5),0 2px 6px rgba(20,30,50,.4)}
+.p5mcfg .keybd__row{display:flex;gap:6px}
+.p5mcfg .keybd__row--low{align-items:flex-end}
+.p5mcfg .keybd__arrows{margin-left:auto;display:grid;
+ grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,34px);gap:6px}
+.p5mcfg .keybd__arrows .keycap:nth-child(1){grid-column:2;grid-row:1}
+.p5mcfg .keybd__arrows .keycap:nth-child(2){grid-column:1;grid-row:2}
+.p5mcfg .keybd__arrows .keycap:nth-child(3){grid-column:2;grid-row:2}
+.p5mcfg .keybd__arrows .keycap:nth-child(4){grid-column:3;grid-row:2}
+.p5mcfg .keycap{display:flex;flex-direction:column;align-items:center;justify-content:center;
+ min-width:38px;height:38px;padding:2px 4px;flex:1 0 0;border-radius:4px;
+ background:linear-gradient(180deg,#4a5264,#363d4c);
+ border:1px solid #14181f;border-top-color:#6a7488;border-left-color:#6a7488;
+ box-shadow:0 2px 0 #14181f}
+.p5mcfg .keycap i{font:800 11px/1 var(--font-sport);font-style:normal;
+ letter-spacing:.02em;color:#8a94a8}
+.p5mcfg .keycap small{font:700 7.5px/1.1 var(--font-sport);letter-spacing:.03em;
+ text-transform:uppercase;color:#1a2a5a;margin-top:1px}
+.p5mcfg .keycap--wide{flex-grow:1.7}
+.p5mcfg .keycap--space{flex:4 0 0}
+.p5mcfg .keycap.is-bound{background:linear-gradient(180deg,#efe6cf,#d8c9a8);
+ border-color:#8a7a4a;border-top-color:#fff8e0;border-left-color:#fff8e0;
+ box-shadow:0 2px 0 #6a5c34,0 0 0 1px #d4bf00}
+.p5mcfg .keycap.is-bound i{color:#1a2a5a}
+
+/* lista REDEFINIR: filas navy como la lista de opciones del PCF5 */
+.p5mcfg .mcfg__acts{display:flex;flex-direction:column;gap:5px;min-height:0;
+ margin:0;padding:8px;overflow-y:auto;scrollbar-width:thin;
+ background:linear-gradient(180deg,#f4f6f9,#e8ecf2);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+ border-radius:2px}
+.p5mcfg .mcfg__acts::-webkit-scrollbar{width:10px}
+.p5mcfg .mcfg__acts::-webkit-scrollbar-track{background:#e4e6ea;border:1px solid #aaa}
+.p5mcfg .mcfg__acts::-webkit-scrollbar-thumb{background:#000080;border:2px solid #e4e6ea}
+.p5mcfg .mcfg__acts-head{display:flex;align-items:center;justify-content:space-between;
+ gap:8px;margin:0 0 2px}
+.p5mcfg .mcfg__acts-head h3{margin:0;font:700 13px/1 var(--font-sport);
+ letter-spacing:.12em;text-transform:uppercase;color:#0000be}
+.p5mcfg .mcfg-act{display:flex;align-items:center;justify-content:space-between;
+ gap:8px;padding:5px 8px 5px 12px;cursor:pointer;text-align:left;border-radius:2px;
+ background:linear-gradient(180deg,#1a1a6e,#0000be 55%,#000096);
+ border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0;
+ box-shadow:1px 2px 4px rgba(20,30,50,.3)}
+.p5mcfg .mcfg-act:hover{background:linear-gradient(180deg,#2626a0,#0000dc 55%,#0000b4)}
+.p5mcfg .mcfg-act.is-armed{border-color:#ffdf00;border-top-color:#ffe95c;border-left-color:#ffe95c;
+ background:linear-gradient(180deg,#3a3a00,#8a7800 55%,#5a4e00)}
+.p5mcfg .mcfg-act__name{font:700 13px/1 var(--font-sport);letter-spacing:.06em;
+ text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.p5mcfg .mcfg-act__wait{font:700 11px/1 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#ffdf00;animation:pulse 1s infinite}
+.p5mcfg .keycap--act{flex:none;min-width:52px;height:30px;
+ background:linear-gradient(180deg,#efe6cf,#d8c9a8);
+ border:1px solid #8a7a4a;border-top-color:#fff8e0;border-left-color:#fff8e0;
+ box-shadow:0 2px 0 #6a5c34}
+.p5mcfg .keycap--act i{color:#1a2a5a;font-size:10.5px}
+.p5mcfg .mcfg__hint{margin:2px 2px 0;font:600 11.5px/1.25 var(--font-sport);
+ letter-spacing:.02em;color:#4a5a70}
+.p5mcfg .mcfg__warn{padding:5px 10px;border-radius:2px;
+ font:700 12px/1.25 var(--font-sport);color:#a01000;
+ background:#ffe8e0;border:1px solid #d87860}
+
+/* columna «OPCIONES DE JUEGO» (el menú del panelo.png: filas navy con
+   texto naranja; son cabeceras de las secciones reales, no botones
+   muertos — debajo de cada fila va su panel de control) */
+.p5mcfg__side{display:flex;flex-direction:column;gap:8px;min-height:0;
+ padding:10px;border-radius:2px;
+ background:linear-gradient(180deg,#fff,#f0f0f0);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+ box-shadow:2px 3px 8px rgba(20,30,50,.35)}
+.p5mcfg__menuhead{flex:none;padding:6px 12px;margin:-10px -10px 2px;
+ font:700 17px/1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;
+ color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);
+ background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border-bottom:3px solid #a02020;border-radius:1px 1px 0 0}
+.p5mcfg__mrow{flex:none;display:flex;align-items:center;min-height:30px;
+ padding:5px 14px;border-radius:2px;
+ font:700 15px/1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;
+ color:#ff9c00;text-shadow:0 1px 2px rgba(0,0,0,.7);
+ background:linear-gradient(180deg,#1a1a6e,#0000be 55%,#000096);
+ border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0;
+ box-shadow:1px 2px 5px rgba(20,30,50,.35)}
+
+/* SONIDO — calco de grid_son.png: 3 columnas con rótulo, ilustración y
+   conmutador ON/OFF (el encendido luce en verde como el original) */
+.p5snd{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+ padding:8px;border-radius:2px;align-content:center;
+ background:linear-gradient(180deg,#232c3f,#141b2a);
+ border:2px solid #101418;border-top-color:#3a4a66;border-left-color:#3a4a66}
+.p5snd__col{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.p5snd__lab{font:700 12px/1 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#c8d4e8;text-align:center;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.p5snd__col svg{width:100%;max-width:64px;height:auto;display:block;
+ border:1px solid #3a4a66;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.p5snd__sw{display:inline-flex;margin:0;padding:0;cursor:pointer;overflow:hidden;
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ border-radius:2px;background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000)}
+.p5snd__sw input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.p5snd__sw i{font:800 11px/1 var(--font-sport);font-style:normal;letter-spacing:.05em;
+ padding:5px 10px;color:#6a7488;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.p5snd__sw i.on{border-right:1px solid #565680}
+/* el estado llega por dos vías: el checkbox data-setting gobierna las
+   labels por :checked y el botón de comentarios por .is-on (scoped a
+   button para que la regla no pise a las labels, que nunca la llevan) */
+.p5snd__sw input:checked~i.on,button.p5snd__sw.is-on i.on{color:#38e038;background:rgba(56,224,56,.12)}
+.p5snd__sw input:not(:checked)~i.off,button.p5snd__sw:not(.is-on) i.off{color:#ff5040;background:rgba(255,80,64,.14)}
+.p5snd__sw:hover i{color:#b8c4d8}
+.p5snd__sw:hover input:checked~i.on,button.p5snd__sw.is-on:hover i.on{color:#38e038}
+.p5snd__sw:hover input:not(:checked)~i.off,button.p5snd__sw:not(.is-on):hover i.off{color:#ff5040}
+
+/* TIEMPO DE JUEGO — la velocidad del partido (×1/×2/×4) como la fila
+   de opciones del PCF5; el activo va en oro */
+.p5tmp{flex:none;display:flex;gap:8px;padding:8px;border-radius:2px;
+ align-items:center;
+ background:linear-gradient(180deg,#232c3f,#141b2a);
+ border:2px solid #101418;border-top-color:#3a4a66;border-left-color:#3a4a66}
+.p5tmp__v{flex:1;padding:8px 0;cursor:pointer;border-radius:2px;
+ font:800 15px/1 var(--font-sport);letter-spacing:.05em;
+ color:#ff9c00;text-shadow:0 1px 2px rgba(0,0,0,.7);
+ background:linear-gradient(180deg,#1a1a6e,#0000be 55%,#000096);
+ border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0}
+.p5tmp__v:hover{background:linear-gradient(180deg,#2626a0,#0000dc 55%,#0000b4)}
+.p5tmp__v.is-on{color:#1a2a5a;text-shadow:none;
+ background:linear-gradient(180deg,#ffe95c,#ffd750);
+ border-color:#8a6f00;border-top-color:#fff4b0;border-left-color:#fff4b0}
+
+/* tiles de modo (calco de INTERACTIVO/VISIONADO/RESULTADOS del panelo:
+   marco oscuro biselado, escena ilustrada y etiqueta coloreada) */
+.p5mcfg__modes{flex:none;overflow:hidden}
+.p5mcfg .mcfg__modes{display:grid;grid-template-columns:repeat(4,1fr);
+ gap:10px;padding:10px}
+.p5mcfg .mcfg-mode{position:relative;display:flex;flex-direction:column;
+ margin:0;padding:0;cursor:pointer;overflow:hidden;border-radius:3px;
+ background:#141b2a;
+ border:2px solid #3a4a66;border-top-color:#6a7488;border-left-color:#6a7488;
+ box-shadow:2px 3px 7px rgba(20,30,50,.4)}
+.p5mcfg .mcfg-mode:hover{border-color:#8a9ab8;border-top-color:#c8d4e2;
+ border-left-color:#c8d4e2}
+.p5mcfg .mcfg-mode.is-on{border-color:#ffdf00;border-top-color:#fff4b0;
+ border-left-color:#fff4b0;box-shadow:0 0 0 1px #d4bf00,0 0 12px rgba(255,223,0,.4)}
+.p5mcfg .mcfg-mode__scene{flex:1;min-height:0;display:block}
+.p5mcfg .mcfg-mode__scene svg{display:block;width:100%;height:100%}
+.p5mcfg .mcfg-mode b{flex:none;padding:6px 4px;text-align:center;
+ font:800 15px/1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+ background:linear-gradient(180deg,#1a1a6e,#0000be 55%,#000096);
+ border-top:2px solid #000060;text-shadow:0 1px 2px rgba(0,0,0,.75)}
+.p5mcfg .mcfg-mode--interactive b{color:#38e038}
+.p5mcfg .mcfg-mode--viz b{color:#ff5040}
+.p5mcfg .mcfg-mode--cronica b{color:#ff9c00}
+.p5mcfg .mcfg-mode--quick b{color:#38e038}
+.p5mcfg .mcfg-mode__soon{position:absolute;top:6px;right:6px;padding:2px 7px;
+ font:700 10px/1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;
+ color:#1a2a5a;background:linear-gradient(180deg,#ffe95c,#ffd750);
+ border:1px solid #8a6f00;border-radius:2px}

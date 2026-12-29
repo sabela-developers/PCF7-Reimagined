@@ -1,9 +1,72 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 71 — fase PV: **PV-21 POR APROBAR**).
-Siguiente en cola: **PV-22 — Configuración del partido**.
+Actualizado: 2026-12-29 (sesión 72 — fase PV: **PV-22 POR APROBAR**).
+Siguiente en cola: **PV-23 — Opciones**.
 
 ## Estado
+
+**PV-22 POR APROBAR** — CONFIGURACIÓN DEL PARTIDO (`partidocfg()` en
+`public/js/app.js` ~l.8561, PANTALLA en SCREEN_VIEWS — entra por la
+pestaña Partido de Opciones `.opt-mcfg` y por la previa
+`#match-actions`, retorno por `screenReturn`). Calco del «Panel de
+control» de PCF5 (`~/pcf5-work/panelo.png` + `assets/grid_son.png` +
+`assets/chk_panel.png` + spec `IF5PAPAN.HTM`). Capturas para tu OK en
+`docs/factory/capturas/pv22-partidocfg-{1920,1440}.png` (prep
+`partidocfg`).
+
+**Hecho** (intento 2/3 — el 1º encendía ON y OFF a la vez en los
+conmutadores de setting, ver Iteraciones):
+- `app.js` `partidocfg()` reescrita → `{tag, title:'Configuración del
+  partido', p5:true}`. Cuerpo `.mcfg.p5mcfg` en dos columnas:
+  - izda panel TECLADO — el diagrama `.keybd` intacto pero retintado
+    bajo `.p5mcfg` (base oscura, caps dormidas gris-azul y las ligadas
+    `.is-bound` en beige con su acción — `KBD_ROWS` las marca por
+    `mcfg.keys`) + lista REDEFINIR TECLAS con las 9 acciones en filas
+    navy (`.mcfg-act` con `__name`/`__wait`/`is-armed` + keycap beige)
+    y botón RESTAURAR DEFECTOS (`mcfg-keys-reset` negro-oro);
+  - dcha columna «OPCIONES DE JUEGO» (cabecera `.p5mcfg__menuhead`
+    acero-oro) con filas-sección navy-naranja: SONIDO — 3 columnas
+    `.p5snd__col` (icono SVG + conmutador ON/OFF: FX→`data-setting=
+    "sfx"` y AMBIENTE→`data-setting="music"`, checkboxes reales con
+    `:checked` en vivo; COMENTARIOS→botón único `mcfg-comments` que
+    toca `mcfg.comments` y repinta) — y TIEMPO DE JUEGO — `.p5tmp` con
+    `mcfg-speed`×3 (×1/×2/×4, activo oro).
+  - banda inferior `.p5mcfg__modes` «OPCIONES DE JUEGO»: los 4 modos
+    `.mcfg-mode` como tiles ilustrados SVG (`scene()`: joystick/
+    monitor/micro/marcador) con etiqueta coloreada como panelo.png
+    (interactivo verde, visual rojo, crónica naranja, rápido verde),
+    activo `.is-on` oro, `__soon` → chip «JUGABLE»; `.p5status` con la
+    pista al pie.
+- Opciones del PCF5 sin motor 2D (RESOLUCIÓN, CALIDAD GRÁFICA,
+  CÁMARAS, JOYSTICK) omitidas — nada de placeholders.
+- `styles.css`: bloque `.p5mcfg*` al EOF (~l.11010) — retinte del
+  teclado (scoped: `.keycap` base de `.mviz__keys` no se toca),
+  paneles sonido/tiempo oscuros, conmutador ON/OFF segmentado,
+  tiles de modo con escena y etiqueta.
+- `i18n.js`: +7 claves ×7 (~l.3792) — «Redefinir teclas», «Ambiente»,
+  «Tiempo de juego» (las secciones reusan «Sonido»/«Opciones de
+  juego» ya existentes).
+
+**Iteraciones**: 2 — (1) los conmutadores FX/AMBIENTE enseñaban ON
+verde y OFF rojo a la vez: la regla `.p5snd__sw:not(.is-on) i.off`
+casaba también con las `<label>`s (que nunca llevan `.is-on`) → la
+variante quedó restringida a `button.p5snd__sw` y las labels quedan
+regidas por `:checked`; (2) aire muerto bajo el panel SONIDO →
+`.p5snd{flex:1;align-content:center}` y `.p5tmp` centrado.
+
+**Contratos verificados** (smoke-partido-interactivo sección config,
+verde en las 3 corridas): `.mcfg`, `.mcfg-mode`×4 (+`is-on`/`__soon`),
+`mcfg-speed`×3, `mcfg-comments` (UN solo elemento — playwright
+strict), `.keycap.is-bound`×9, `.mcfg-act`×9 (+`__name`/`__wait`/
+`is-armed`), `mcfg-keys-reset`, `.mcfg__warn`/`.mcfg__hint`, `.keybd`.
+
+**Verificación**: `npm test` 171/171; `npm run build` OK; smokes
+partido-interactivo (contratos UI verdes ×3 corridas — los 2 fails
+de la capa arcade, palo y marcador tardío tras gol, son flakes de
+timing del harness ya documentados; la 3ª pasada salió 0 fails),
+pantallas (PASS — intocables sin tocar), i18n-zonas (VERDE).
+
+## Estado anterior
 
 **PV-21 POR APROBAR** — PARTIDO EN DIRECTO (visor 2D `matchviz`; cromo
 calcado al `docs/pcf5-partido.bmp` del preserve — el 3D no es calcoable

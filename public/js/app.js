@@ -8558,19 +8558,38 @@
       };
     },
 
-    /* Configuración del partido (F-39, spec partido-interactivo PI-1):
-       modo por defecto, velocidad, comentarios y redefinición de teclas
-       del modo interactivo. Pantalla visual: tarjetas de modo, diagrama
-       de teclado con las asignadas iluminadas y lista de acciones con
-       captura al pulsar — nada de formulario de texto. Viaja en el save
-       (S.mcfg), no en las opciones del navegador. */
+    /* Configuración del partido (F-39, spec partido-interactivo PI-1;
+       PV-22 calco PCF5 del «Panel de control» — panelo.png): panel
+       TECLADO con el diagrama retintado al teclado del original (base
+       oscura, caps beige, teclas ligadas iluminadas), columna
+       «OPCIONES DE JUEGO» con las secciones reales SONIDO (FX / AMBIENTE
+       / COMENTARIOS con ON-OFF, calco de grid_son.png) y TIEMPO DE JUEGO
+       (la velocidad ×1/×2/×4), y la banda inferior con los 4 modos en
+       tiles ilustrados como el original. Las opciones del PCF5 que no
+       existen en el motor 2D (resolución, calidad gráfica, cámaras,
+       joystick) se omiten — nada de placeholders. S.mcfg viaja en el
+       save; sfx/music son del navegador (data-setting genérico). */
     partidocfg() {
       const c = L.matchCfg();
+      /* Escenas de los tiles de modo (calco de las ilustraciones del
+         panelo.png: joystick / monitor / micro / marcador). */
+      const scene = k => `<svg viewBox="0 0 100 56" aria-hidden="true">${{
+        interactive: `<rect width="100" height="56" fill="#232c3f"/><ellipse cx="50" cy="45" rx="34" ry="8" fill="#141b2a"/><rect x="36" y="34" width="28" height="9" rx="2" fill="#3a4a66" stroke="#77839c"/><path d="M47 36 L49 16 h3 l2 20 Z" fill="#c8ccd4"/><circle cx="50" cy="13" r="7" fill="#d20000"/><circle cx="47.5" cy="10.5" r="2" fill="#ff7a7a"/>`,
+        viz: `<rect width="100" height="56" fill="#232c3f"/><rect x="24" y="5" width="52" height="37" rx="3" fill="#3a3f4a" stroke="#14181f" stroke-width="2"/><rect x="28" y="9" width="44" height="27" rx="1" fill="#1a7a1a"/><line x1="50" y1="9" x2="50" y2="36" stroke="#e8f0e8"/><circle cx="50" cy="22.5" r="5" fill="none" stroke="#e8f0e8"/><rect x="28" y="18" width="8" height="9" fill="none" stroke="#e8f0e8"/><rect x="64" y="18" width="8" height="9" fill="none" stroke="#e8f0e8"/><rect x="43" y="42" width="14" height="4" fill="#3a3f4a"/><rect x="34" y="46" width="32" height="4" rx="1" fill="#2a2f3a"/>`,
+        cronica: `<rect width="100" height="56" fill="#232c3f"/><rect x="44" y="6" width="12" height="20" rx="6" fill="#c8ccd4" stroke="#6a7488"/><line x1="44" y1="13" x2="56" y2="13" stroke="#6a7488"/><line x1="44" y1="17" x2="56" y2="17" stroke="#6a7488"/><line x1="44" y1="21" x2="56" y2="21" stroke="#6a7488"/><path d="M40 21 v5 a10 10 0 0 0 20 0 v-5" stroke="#8a94a8" fill="none" stroke-width="2.5"/><rect x="49" y="34" width="2" height="9" fill="#8a94a8"/><rect x="37" y="43" width="26" height="5" rx="2" fill="#5a6478"/>`,
+        quick: `<rect width="100" height="56" fill="#232c3f"/><rect x="22" y="11" width="56" height="32" rx="3" fill="#101418" stroke="#3a4a66" stroke-width="2"/><rect x="28" y="17" width="10" height="18" fill="#0a3a0a"/><rect x="62" y="17" width="10" height="18" fill="#0a3a0a"/><text x="50" y="34" text-anchor="middle" font-size="17" font-weight="bold" fill="#ffdf00" font-family="monospace">0-0</text><circle cx="33" cy="26" r="3" fill="#d20000"/><circle cx="67" cy="26" r="3" fill="#d20000"/>`
+      }[k]}</svg>`;
+      /* Iconos del SONIDO (calco de grid_son.png: altavoz, grada, micro). */
+      const sndIc = k => `<svg viewBox="0 0 60 44" aria-hidden="true">${{
+        fx: `<rect width="60" height="44" fill="#141a28"/><rect x="20" y="4" width="20" height="36" rx="3" fill="#3a3f4a" stroke="#14181f"/><circle cx="30" cy="15" r="7" fill="#14181f" stroke="#5a6478" stroke-width="1.5"/><circle cx="30" cy="15" r="2.5" fill="#5a6478"/><circle cx="30" cy="31" r="5" fill="#14181f" stroke="#5a6478" stroke-width="1.5"/><circle cx="30" cy="31" r="1.8" fill="#5a6478"/>`,
+        amb: `<rect width="60" height="44" fill="#141a28"/><path d="M8 40 Q30 16 52 40 Z" fill="#3a4a66"/><g fill="#d8b46a"><circle cx="18" cy="34" r="1.7"/><circle cx="26" cy="29" r="1.7"/><circle cx="34" cy="29" r="1.7"/><circle cx="42" cy="34" r="1.7"/><circle cx="22" cy="38" r="1.7"/><circle cx="30" cy="35" r="1.7"/><circle cx="38" cy="38" r="1.7"/><circle cx="30" cy="24" r="1.7"/><circle cx="30" cy="30" r="1.7"/></g><rect x="8" y="40" width="44" height="3" fill="#232c3f"/>`,
+        mic: `<rect width="60" height="44" fill="#141a28"/><rect x="25" y="3" width="10" height="17" rx="5" fill="#c8ccd4" stroke="#6a7488"/><line x1="25" y1="9" x2="35" y2="9" stroke="#6a7488"/><line x1="25" y1="13" x2="35" y2="13" stroke="#6a7488"/><path d="M21 16 v4 a9 9 0 0 0 18 0 v-4" stroke="#8a94a8" fill="none" stroke-width="2"/><rect x="29.5" y="28" width="1.5" height="8" fill="#8a94a8"/><rect x="21" y="36" width="18" height="4" rx="2" fill="#5a6478"/>`
+      }[k]}</svg>`;
       const MODES = [
-        ['quick', 'i3-results', 'Resultado rápido', 'El resultado se decide al instante'],
-        ['cronica', 'i3-news', 'Crónica', 'El partido narrado minuto a minuto'],
-        ['viz', 'i3-goals', 'Partido visual', 'El partido sobre el campo 2D'],
-        ['interactive', 'i3-keys', 'Partido interactivo', 'Juega tú con el teclado'],
+        ['interactive', 'Partido interactivo', 'Juega tú con el teclado'],
+        ['viz', 'Partido visual', 'El partido sobre el campo 2D'],
+        ['cronica', 'Crónica', 'El partido narrado minuto a minuto'],
+        ['quick', 'Resultado rápido', 'El resultado se decide al instante'],
       ];
       const byCode = {};
       L.MCFG_ACTIONS.forEach(a => { byCode[c.keys[a]] = a; });
@@ -8586,44 +8605,65 @@
       const warn = mcfgWarn
         ? `<div class="mcfg__warn">⚠ ${esc(t('«{k}» ya está asignada a {a}', { k: keyLabel(mcfgWarn.code), a: t(MCFG_ACT_LABEL[mcfgWarn.other] || mcfgWarn.other) }))}</div>`
         : '';
+      /* Columna ON/OFF del panel SONIDO (calco grid_son): FX y AMBIENTE
+         son settings del navegador (data-setting, :checked los enciende
+         sin repintar); COMENTARIOS viaja en S.mcfg (un solo elemento con
+         data-action — playwright strict). */
+      const sndCol = (ic, lab, ctrl) => `<div class="p5snd__col">
+        <span class="p5snd__lab">${lab}</span>${sndIc(ic)}${ctrl}</div>`;
+      const sndSw = (key, on) => `<label class="p5snd__sw">
+        <input type="checkbox" data-setting="${key}"${on ? ' checked' : ''}><i class="on">ON</i><i class="off">OFF</i></label>`;
       return {
-        tag: t('Opciones'), title: t('Configuración del partido'),
-        html: `<div class="mcfg">
-          <div class="mcfg__modes" role="radiogroup" aria-label="${esc(t('Modo por defecto'))}">
-            ${MODES.map(([m, ic, lab, tipTxt]) => `<button class="mcfg-mode${c.mode === m ? ' is-on' : ''}" role="radio" aria-checked="${c.mode === m}" data-action="mcfg-mode" data-arg="${m}" data-tip="${esc(t(tipTxt))}">
-              ${G.icon(ic, 'mcfg-mode__ic', PCF.icons3d.viewBox(ic))}
-              <b>${t(lab)}</b>
-              ${m === 'interactive' ? `<span class="mcfg-mode__soon">${t('jugable')}</span>` : ''}
-            </button>`).join('')}
-          </div>
-          <div class="mcfg__bar">
-            <div class="mcfg__cell">
-              <span class="mcfg__lab">${t('Velocidad')}</span>
-              <div class="seg">${[1, 2, 4].map(k => `<button type="button" class="${c.speed === k ? 'is-on' : ''}" data-action="mcfg-speed" data-arg="${k}">×${k}</button>`).join('')}</div>
-            </div>
-            <button class="opt-switch opt-switch--btn" role="switch" aria-checked="${c.comments}" data-action="mcfg-comments">
-              <span class="opt-switch__text"><b>${t('Comentarios')}</b><small>${t('Narración hablada al cerrar el partido')}</small></span>
-              <span class="opt-switch__track${c.comments ? ' is-on' : ''}" aria-hidden="true"><span class="opt-switch__knob"></span></span>
-            </button>
-          </div>
-          <div class="mcfg__keys">
-            <div class="keybd">
-              ${KBD_ROWS.map(r => `<div class="keybd__row">${r.map(kcap).join('')}</div>`).join('')}
-              <div class="keybd__row keybd__row--low">${kcap('Space')}
-                <div class="keybd__arrows">${kcap('ArrowUp')}${kcap('ArrowLeft')}${kcap('ArrowDown')}${kcap('ArrowRight')}</div>
+        tag: t('Partido'), title: t('Configuración del partido'), p5: true,
+        html: `<div class="mcfg p5mcfg">
+          <div class="p5mcfg__top">
+            <section class="p5mcfg__keysp p5panel">
+              <div class="p5mcfg__band"><span>${t('Teclado')}</span>
+                <button class="p5mcfg__def" data-action="mcfg-keys-reset">${t('Restaurar defectos')}</button></div>
+              <div class="p5mcfg__kbdc">
+                <div class="keybd">
+                  ${KBD_ROWS.map(r => `<div class="keybd__row">${r.map(kcap).join('')}</div>`).join('')}
+                  <div class="keybd__row keybd__row--low">${kcap('Space')}
+                    <div class="keybd__arrows">${kcap('ArrowUp')}${kcap('ArrowLeft')}${kcap('ArrowDown')}${kcap('ArrowRight')}</div>
+                  </div>
+                </div>
+                <div class="mcfg__acts">
+                  <div class="mcfg__acts-head"><h3>${t('Redefinir teclas')}</h3></div>
+                  ${warn}
+                  ${L.MCFG_ACTIONS.map(a => `<button class="mcfg-act${mcfgArmed === a ? ' is-armed' : ''}" data-action="mcfg-key" data-arg="${a}">
+                    <span class="mcfg-act__name">${t(MCFG_ACT_LABEL[a])}</span>
+                    ${mcfgArmed === a ? `<span class="mcfg-act__wait">${t('Pulsa una tecla…')}</span>` : `<kbd class="keycap keycap--act"><i>${keyLabel(c.keys[a])}</i></kbd>`}
+                  </button>`).join('')}
+                  <p class="mcfg__hint">${mcfgArmed ? t('Pulsa una tecla…') + ' · ' + t('Esc para cancelar') : t('Pulsa una acción para redefinir su tecla')}</p>
+                </div>
               </div>
-            </div>
-            <div class="mcfg__acts">
-              <div class="mcfg__acts-head"><h3>${t('Teclas')}</h3>
-                <button class="btn btn--ghost" data-action="mcfg-keys-reset">${t('Restaurar defectos')}</button></div>
-              ${warn}
-              ${L.MCFG_ACTIONS.map(a => `<button class="mcfg-act${mcfgArmed === a ? ' is-armed' : ''}" data-action="mcfg-key" data-arg="${a}">
-                <span class="mcfg-act__name">${t(MCFG_ACT_LABEL[a])}</span>
-                ${mcfgArmed === a ? `<span class="mcfg-act__wait">${t('Pulsa una tecla…')}</span>` : `<kbd class="keycap keycap--act"><i>${keyLabel(c.keys[a])}</i></kbd>`}
-              </button>`).join('')}
-              <p class="mcfg__hint">${mcfgArmed ? t('Pulsa una tecla…') + ' · ' + t('Esc para cancelar') : t('Pulsa una acción para redefinir su tecla')}</p>
-            </div>
+            </section>
+            <aside class="p5mcfg__side">
+              <div class="p5mcfg__menuhead">${t('Opciones de juego')}</div>
+              <div class="p5mcfg__mrow">${t('Sonido')}</div>
+              <div class="p5snd">
+                ${sndCol('fx', 'FX', sndSw('sfx', SET.get('sfx')))}
+                ${sndCol('amb', t('Ambiente'), sndSw('music', SET.get('music')))}
+                ${sndCol('mic', t('Comentarios'), `<button class="p5snd__sw${c.comments ? ' is-on' : ''}" data-action="mcfg-comments"><i class="on">ON</i><i class="off">OFF</i></button>`)}
+              </div>
+              <div class="p5mcfg__mrow">${t('Tiempo de juego')}</div>
+              <div class="p5tmp">
+                ${[1, 2, 4].map(k => `<button class="p5tmp__v${c.speed === k ? ' is-on' : ''}" data-action="mcfg-speed" data-arg="${k}">×${k}</button>`).join('')}
+              </div>
+            </aside>
           </div>
+          <section class="p5mcfg__modes p5panel">
+            <div class="p5mcfg__band"><span>${t('Opciones de juego')}</span>
+              <span class="p5mcfg__bnote">${t('Modo por defecto')}</span></div>
+            <div class="mcfg__modes" role="radiogroup" aria-label="${esc(t('Modo por defecto'))}">
+              ${MODES.map(([m, lab, tipTxt]) => `<button class="mcfg-mode mcfg-mode--${m}${c.mode === m ? ' is-on' : ''}" role="radio" aria-checked="${c.mode === m}" data-action="mcfg-mode" data-arg="${m}" data-tip="${esc(t(tipTxt))}">
+                <span class="mcfg-mode__scene">${scene(m)}</span>
+                <b>${t(lab)}</b>
+                ${m === 'interactive' ? `<span class="mcfg-mode__soon">${t('jugable')}</span>` : ''}
+              </button>`).join('')}
+            </div>
+          </section>
+          <div class="p5status">${t('El modo, la velocidad y las teclas se guardan con la partida.')}</div>
         </div>`
       };
     },

@@ -3789,6 +3789,10 @@ PCF.i18n = (() => {
     "Restaurar defectos": ["Ripristina predefiniti", "Restaurer les défauts", "Standard wiederherstellen", "Przywróć domyślne", "Сбросить по умолчанию", "デフォルトに戻す", "恢复默认"],
     "El modo, la velocidad y las teclas se guardan con la partida.": ["Modalità, velocità e tasti si salvano con la partita.", "Le mode, la vitesse et les touches se sauvegardent avec la partie.", "Modus, Tempo und Tasten werden mit dem Spielstand gespeichert.", "Tryb, prędkość i klawisze zapisują się razem z grą.", "Режим, скорость и клавиши сохраняются вместе с матчем.", "モード・速度・キーはセーブデータに保存される。", "模式、速度和按键随存档保存。"],
     "El partido interactivo llega con el modo jugable: tus teclas ya quedan guardadas.": ["La partita interattiva arriva con la modalità giocabile: i tuoi tasti restano già salvati.", "Le match interactif arrive avec le mode jouable : tes touches sont déjà enregistrées.", "Das interaktive Spiel kommt mit dem spielbaren Modus: deine Tasten sind schon gespeichert.", "Mecz interaktywny pojawi się z trybem grywalnym: twoje klawisze są już zapisane.", "Интерактивный матч придёт с играбельным режимом: твои клавиши уже сохранены.", "インタラクティブ試合はプレイ可能モードと共に登場：キー設定はすでに保存済み。", "互动比赛将随可玩模式到来：你的按键已保存。"],
+    // ----- Configuración del partido (PV-22, calco PCF5 panelo/grid_son) -----
+    "Redefinir teclas": ["Ridefinire i tasti", "Redéfinir les touches", "Tasten neu belegen", "Zmień klawisze", "Переназначить клавиши", "キー再設定", "重新定义按键"],
+    "Ambiente": ["Ambiente", "Ambiance", "Stimmung", "Atmosfera", "Атмосфера", "雰囲気", "氛围"],
+    "Tiempo de juego": ["Tempo di gioco", "Temps de jeu", "Spielzeit", "Czas gry", "Время игры", "プレイ時間", "游戏时间"],
     // ----- Goleadores (PV-18, calco PCF5 de real640/gol.png) -----
     "Compara": ["Confronta", "Compare", "Vergleiche", "Porównaj", "Сравни", "比較", "对比"],
     "Comparar en el hueco {n}": ["Confronta nello slot {n}", "Comparer dans l'emplacement {n}", "In Platz {n} vergleichen", "Porównaj w slocie {n}", "Сравнить в слоте {n}", "スロット{n}で比較", "在槽位{n}中对比"],
