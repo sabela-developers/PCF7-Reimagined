@@ -1,8 +1,101 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 67 — fase PV: PV-17 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 68 — fase PV: PV-18 POR APROBAR).
 
 ## Estado
+
+**PV-18 POR APROBAR** — GOLEADORES (`goles()` en `public/js/app.js`
+~l.7916), calco de la pantalla de goleadores de PCF5
+(`~/pcf5-work/real640/gol.png` + `rk_e2e_gol.png` + `gol_cmp.png`;
+spec del CD `INFOFUT/IF5MAGOL.HTM`). Capturas para tu OK en
+`docs/factory/capturas/pv18-goleadores-{1920,1440}.png` (prep
+`goleadores`: 8 jornadas + los 3 huecos COMPARA ocupados por la vía
+real — armar → pinchar fila).
+
+**Cambio estructural**: la sección `goles` ERA la Moviola del
+post-partido (`S().lastMatch`), no el Pichichi — los botones rail
+«Goleadores» de resultados/clasificacion abrían la Moviola por falta
+de pantalla propia. Ahora `goles` es la PANTALLA p5 GOLEADORES
+(entra en SCREEN_VIEWS) y la Moviola vive en la sección `moviola`
+(modal, mismo cuerpo); el botón post-partido de `#match-actions`
+cambió a `data-open="moviola"`.
+
+**Qué cambió**:
+- `app.js`: `goles()` → `p5: true`, título «Goleadores». Cuerpo
+  `.p5gol` en dos columnas como `gol.png` — izda `.p5gol__chart`:
+  SVG 470×330 con `<pattern id="p5golgrid">` de puntos khaki (la
+  trama del original), ejes etiquetados GOLES (vertical, rotado) y
+  JORNADAS + balón `i-ball`; la evolución ACUMULADA de cada jugador
+  comparado dibuja en el color de su hueco (acero `#4a72b0` / rojo
+  `#d20000` / azul `#1a1ab4`) con puntos por jornada; xMax =
+  `L.ROUNDS`. Dcha `.p5gol__board`: etiquetas GOL.|JUGADOR|EQUIPO
+  sobre banda navy y tabla con TODOS los goleadores (`L.scorers()`)
+  en scroll propio — celda GOL. con barra navy proporcional al
+  máximo, mini-crest `G.crest` + corto del equipo, fila del usuario
+  marcada `is-user`, filas elegidas `is-pick` con dot del color.
+  Abajo `.p5gol__cmp`: los 3 huecos subrayados por color (nombre +
+  crest + «N goles», o «Hueco libre»/«Elige un jugador…») con su
+  botón COMPARA negro de flechas coloreadas `◀ ▶`. `.p5status`
+  explica la mecánica (spec IF5MAGOL: «pincha primero sobre el
+  icono de compara y, a continuación, sobre el jugador»).
+- Estado `golSlots = [null,null,null]` (claves `equipo|corto` de
+  pstats) + `golArm` (hueco armado esperando clic en fila), reset
+  al entrar a la pantalla (~l.8671). Acciones: `gol-arm`
+  (arma/desarma hueco), `gol-pick` (coloca el jugador de la fila;
+  si ya estaba en otro hueco lo libera — sin duplicados),
+  `gol-clear` (vacía hueco pinchando su nombre).
+- `league.js`: `noteGoal()` sella `st.hist[j]` (goles por jornada
+  `e.round`, 0-based) — rivales vía `attributeGoals`, usuario vía
+  los eventos de crónica (~l.11212); las entradas de saves
+  anteriores no tienen `hist` y se marcan «sin evolución
+  registrada» (degradación honesta, como la cantera). Export nuevo
+  `L.scorers()`: la lista COMPLETA de pstats con clave `k`
+  (`pichichi()` seguía cortando a 10 para la ficha).
+- Honestidad de liga inventada: sin `D.leaguePlayers` la pantalla
+  muestra la nota de emergencia (misma regla que `trofeosLiga`).
+- `styles.css`: bloque `.p5gol*` al final (~l.10363) — layout en
+  columnas, SVG con `.gl`/`.gt`/`.ax`/`.plot`, filas con barra
+  `--w`, huecos `--sc` y botones COMPARA negro brillante.
+- `i18n.js`: +13 claves ×7 (sección «Goleadores (PV-18…)»):
+  Compara, Hueco libre, Elige un jugador…, Quitar de la
+  comparación, pistas armado, sin evolución registrada…
+- `captura-factory.mjs`: prep `goleadores` (~l.1216) — 8 jornadas
+  seed 7, `openVia(page,'goles')`, arma los 3 huecos por la vía
+  real (clic `.p5gol__cmpb` → clic `.p5gol__row`).
+- Harnesses migrados a `moviola`: `smoke-i18n-zonas.mjs` (2
+  lugares), `tour-pantallas.mjs` (disparo `32-moviola`),
+  `smoke-partido-visual.mjs` (botón del post-partido).
+  `smoke-pantallas.mjs` §7: aserciones nuevas — `moviola` sigue
+  modal y `goles` es pantalla con gráfica + 3 COMPARA. Fix
+  preexistente del tour: `.empg-btn--hire` ya no existía en el
+  motor → `.empcard__hire` (hueco vacante) con reserva por la
+  ficha («Comparar con el mercado»).
+
+**Iteraciones**: 1 — el tour caía en `07-empleados-bolsa` por el
+selector podrido `.empg-btn--hire` (anterior a PV-18, la rejilla
+de empleados usa ahora `.empcard__hire` por vacante) → migrado con
+reserva por ficha; el resto salió a la primera.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+pantallas (PASS con las aserciones nuevas), i18n-zonas (VERDE, 0
+fallback ×7 — moviola incluida), partido-visual (OK, botón moviola
+presente en la final) y tour-pantallas (TOUR OK, `32-moviola`
+disparado). Capturas a 1920 y 1440 revisadas contra `gol.png`:
+gráfica con trama + 3 curvas coloreadas, tabla completa legible,
+huecos subrayados y flechas por color — sin scroll de página ni
+muñecotes.
+
+## Siguiente
+
+**PV-19** — COMPETICIÓN / copas (`competicion` modal en
+`public/js/app.js`, referencia `~/pcf5-work/real640/competiciones.png`).
+
+**Primer paso exacto**: mirar la captura real `competiciones.png`
+(y `rk_e2e_*.png`/`gol_cmp` afines si existen) + la spec del CD
+(INFOFUT `IF5MA*.HTM` correspondiente) y localizar `competicion()`
++ los harnesses que la leen antes de deducir el cromo.
+
+## Estado anterior
 
 **PV-17 POR APROBAR** — CLUB / INFO MANAGER (`club()` en
 `public/js/app.js`), calco de la pantalla INFO MANAGER de PCF5

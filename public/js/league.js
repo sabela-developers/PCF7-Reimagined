@@ -9056,15 +9056,22 @@ PCF.league = (() => {
     return (D.leaguePlayers && D.leaguePlayers[id]) || null;
   };
 
-  /* Anotación única de un gol en la carrera Pichichi (clave equipo|corto). */
-  function noteGoal(teamId, p) {
+  /* Anotación única de un gol en la carrera Pichichi (clave equipo|corto).
+     `j` es la jornada 0-based: alimenta `hist` para la gráfica de evolución
+     de GOLEADORES (PV-18). Las entradas de saves anteriores no tienen
+     `hist` y la pantalla las dibuja sin evolución — degradación honesta. */
+  function noteGoal(teamId, p, j) {
     const k = teamId + '|' + p.s;
     const st = S.pstats[k] || (S.pstats[k] = { team: teamId, name: p.s, pos: p.pos, g: 0 });
     st.g++;
+    if (j != null) {
+      if (!Array.isArray(st.hist)) st.hist = [];
+      st.hist[j] = (st.hist[j] || 0) + 1;
+    }
     awardAcc(teamId, p.s, p.pos).g++;
   }
 
-  function attributeGoals(teamId, n) {
+  function attributeGoals(teamId, n, j) {
     if (!n) return;
     const roster = rosterFor(teamId);
     if (!roster || !roster.length) return;
@@ -9074,7 +9081,7 @@ PCF.league = (() => {
       const w = Math.max(1, Math.round((weight[p.pos] || 1) * (0.6 + p.med / 100) * 4));
       for (let i = 0; i < w; i++) pool.push(p);
     });
-    for (let i = 0; i < n; i++) noteGoal(teamId, pool[randInt(0, pool.length - 1)]);
+    for (let i = 0; i < n; i++) noteGoal(teamId, pool[randInt(0, pool.length - 1)], j);
   }
 
   /* El Zamora es del portero que REALMENTE juega: en el equipo del usuario,
@@ -9105,6 +9112,15 @@ PCF.league = (() => {
     return Object.values(S.pstats || {})
       .sort((a, b) => b.g - a.g || a.name.localeCompare(b.name))
       .slice(0, 10);
+  }
+
+  /* La tabla completa de goleadores (PV-18): la pantalla GOLEADORES de
+     PCF5 lista a todos los que han marcado, no solo el top-10 del
+     Pichichi resumido. Cada fila lleva su clave `k` para el COMPARA. */
+  function scorers() {
+    return Object.entries(S.pstats || {})
+      .map(([k, st]) => ({ k, ...st }))
+      .sort((a, b) => b.g - a.g || a.name.localeCompare(b.name));
   }
 
   /* Zamora: mejor ratio gc/pj con MÍNIMO de partidos — regla del usuario:
@@ -10719,8 +10735,8 @@ PCF.league = (() => {
          playNext con los goleadores que la crónica narra de verdad — sin
          esto el Pichichi podía contradecir la crónica y la pantalla de
          Estadísticas delante del usuario en el primer partido. */
-      if (m.h !== U) attributeGoals(m.h, m.hg);
-      if (m.a !== U) attributeGoals(m.a, m.ag);
+      if (m.h !== U) attributeGoals(m.h, m.hg, e.round);
+      if (m.a !== U) attributeGoals(m.a, m.ag, e.round);
       attributeKeeper(m.h, m.ag); attributeKeeper(m.a, m.hg);
     };
     round.forEach(m => { if (!m.open) applyMatch(m); });
@@ -11193,7 +11209,7 @@ PCF.league = (() => {
       events.forEach(ev => {
         if (ev.type !== 'goal' || !ev.user || !ev.pid) return;
         const pl = player(ev.pid);
-        if (pl) noteGoal(U, { s: pl.short, pos: pl.pos });
+        if (pl) noteGoal(U, { s: pl.short, pos: pl.pos }, e.round);
       });
     }
     const roundLabel = e.comp === 'liga' ? '' : { key: e.legs > 1 ? (e.leg === 0 ? '{r} · ida' : '{r} · vuelta') : '{r}', params: { r: '@' + C[e.comp].rounds[e.round].name } };
@@ -12052,7 +12068,7 @@ PCF.league = (() => {
     round: j => SCHEDULE[clamp(j, 0, ROUNDS - 1)],
     eventAt: i => EVENTS[clamp(i, 0, EVENTS.length - 1)],
     fixtureAt, playable, visible, nextPlayable, tieFor,
-    standings, standingsAt, positionOf, pichichi, zamora,
+    standings, standingsAt, positionOf, pichichi, scorers, zamora,
     awardsOn, awards, awardsMonthly, awardsYearly,
     awardPlayerHonours, awardUserHonours,
     championOn, championTitles, championPending, championSeen,

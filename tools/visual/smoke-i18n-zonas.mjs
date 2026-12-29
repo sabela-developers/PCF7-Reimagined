@@ -445,7 +445,7 @@ for (const lang of ['it', 'fr', 'de']) {
   await clearMissing();
   await page.locator('#modal [data-action="quick"]').first().click();
   await page.waitForFunction(() => {
-    return !!document.querySelector('#modal #match-actions [data-open="goles"]');
+    return !!document.querySelector('#modal #match-actions [data-open="moviola"]');
   }, { timeout: 15000 });
   await page.waitForTimeout(600);
   miss = missSinWhite(await missingNow());
@@ -464,7 +464,7 @@ for (const lang of ['it', 'fr', 'de']) {
 
   /* moviola: botón real del post-partido */
   await clearMissing();
-  await page.locator('#modal #match-actions [data-open="goles"]').first().click();
+  await page.locator('#modal #match-actions [data-open="moviola"]').first().click();
   await page.waitForFunction(() => {
     const md = document.querySelector('#modal');
     return md && !md.hidden && !!md.querySelector('.match, .list');

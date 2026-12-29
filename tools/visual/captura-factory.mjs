@@ -1213,6 +1213,23 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(500);
   }
 
+  if (prep === 'goleadores') {
+    /* PV-18: la tabla del Pichichi tras ocho jornadas reales y los tres
+       huecos COMPARA ocupados por la vía real (armar → pinchar fila)
+       para que la gráfica dibuje las tres evoluciones coloreadas. */
+    await avanzarJornadas(page, 8, { seed: 7 });
+    await openVia(page, 'goles');
+    await page.waitForSelector('#scr-body .p5gol__row', { timeout: 10000 });
+    for (let i = 0; i < 3; i++) {
+      await page.locator(`#scr-body .p5gol__cs:nth-child(${i + 1}) .p5gol__cmpb`).first().click();
+      await page.waitForTimeout(250);
+      await page.locator('#scr-body .p5gol__row').nth(i).click();
+      await page.waitForTimeout(250);
+    }
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.waitForTimeout(400);
+  }
+
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
   console.log(`[${tag}] → ${outDir}/${slug}-${tag}.png`);
   errores.push(...errors.map(e => `[${tag}] ${e}`));

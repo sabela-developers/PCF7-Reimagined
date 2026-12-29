@@ -624,7 +624,7 @@
      del desk son pantallas independientes con su cabecera y su «Volver»;
      el modal queda para sub-flujos dentro de ellas (fichas, negociación,
      crédito) y diálogos de utilidad (opciones, abandonar, partido). */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1, partidocfg: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, goles: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1, partidocfg: 1 };
   /* Marcador de auto-apertura de la pretemporada (F-18): cuántos
      amistosos jugados ya vio la pantalla en esta carga — efímero, cada
      recarga la muestra una vez. */
@@ -647,6 +647,10 @@
   /* Info manager (PV-17): fila elegida de la tabla de carrera —
      índice o 'total' (el icono TOTALES de PCF5). */
   let mgrSel = null;
+  /* Goleadores (PV-18): los 3 huecos de COMPARA guardan la clave
+     `equipo|corto` del pichichi elegido; `golArm` es el hueco armado
+     que espera el clic sobre una fila de la tabla. */
+  let golSlots = [null, null, null], golArm = null;
   /* Junta (PV-14): los campos de prima del calco PCF5 llevan el valor
      pendiente (los ◀▶ lo preparan y el ok lo firma) y la tabla de
      créditos recuerda la fila marcada con el checkbox rosa. */
@@ -7872,7 +7876,10 @@
       };
     },
 
-    goles() {
+    /* La Moviola del post-partido: antes vivía en la sección `goles`,
+       que desde PV-18 es la pantalla GOLEADORES del calco PCF5 — el
+       nombre viejo quedaba reservado a su pantalla natural. */
+    moviola() {
       const m = S().lastMatch;
       if (!m) return { tag: t('Goles'), title: t('Moviola'), html: `<p class="note">${t('Todavía no se ha disputado ningún partido. Pulsa SEGUIR para jugar la jornada.')}</p>` };
       const goals = m.events.filter(e => e.type === 'goal');
@@ -7887,6 +7894,137 @@
           <div class="list">${goals.length
             ? goals.map(g => `<div class="item item--goal${g.user ? ' is-user' : ''}"><span class="minute">${g.min}'</span><span class="item__main"><span class="item__title">${esc(textOf(g))}</span></span>${G.icon('i-ball', 'goal-ball')}</div>`).join('')
             : `<p class="note">${t('Partido sin goles: los porteros fueron los protagonistas.')}</p>`}</div>`
+      };
+    },
+
+    /* PV-18 — calco PCF5 de GOLEADORES (~/pcf5-work/real640/gol.png +
+       rk_e2e_gol.png/gol_cmp.png; spec del CD INFOFUT/IF5MAGOL.HTM):
+       «en la parte izquierda de la pantalla existe una gráfica para
+       establecer comparaciones de evolución. Para ello pincha primero
+       sobre el icono de compara y, a continuación, sobre el jugador.
+       Podrás comparar hasta a tres jugadores distintos.»
+       Izquierda: gráfica GOLES (vertical) × JORNADAS (horizontal) sobre
+       trama punteada khaki, con la evolución acumulada de cada jugador
+       comparado en el color de su hueco (acero/rojo/azul del original).
+       Derecha: tabla GOL.|JUGADOR|EQUIPO con TODOS los goleadores de la
+       liga — la barra navy de la celda GOL. es proporcional al máximo.
+       Debajo, los tres huecos subrayados por color y sus botones
+       COMPARA negros con flechas del color del hueco.
+       Datos: `hist` de pstats sella goles por jornada en noteGoal; las
+       entradas legadas sin hist se marcan «sin evolución» y no se
+       dibujan — degradación honesta, como la cantera. */
+    goles() {
+      const s = S();
+      const SLOT_C = ['#4a72b0', '#d20000', '#1a1ab4'];
+      /* Honestidad de la liga inventada (misma regla que trofeosLiga):
+         sin plantillas rivales la tabla sería una media verdad. */
+      if (!D.leaguePlayers || !Object.keys(D.leaguePlayers).length) {
+        return {
+          tag: t('Liga'), title: t('Goleadores'), p5: true,
+          html: `<div class="p5gol"><div class="p5panel p5gol__void"><p class="note">${t('La carrera de goleadores necesita las plantillas de la liga: esta partida de emergencia no las trae.')}</p></div></div>`
+        };
+      }
+      const lista = L.scorers ? L.scorers() : [];
+      const maxG = Math.max(1, lista.length ? lista[0].g : 1);
+      const played = s.results.length;
+      const equipo = id => L.team(id) || { name: '', short: '·', colors: ['#64748b', '#f8fafc'], pattern: 'solid' };
+      const slotKey = i => golSlots[i] && (s.pstats || {})[golSlots[i]] ? golSlots[i] : null;
+
+      /* ── gráfica SVG: acumulado de goles por jornada ── */
+      const W = 470, H = 330, ML = 34, MR = 10, MT = 10, MB = 34;
+      const pw = W - ML - MR, ph = H - MT - MB;
+      const xMax = Math.max(played, L.ROUNDS || played, 1);
+      const cumOf = st => {
+        let c = 0; const pts = [];
+        for (let j = 0; j < played; j++) { c += (st.hist && st.hist[j]) || 0; pts.push([j + 1, c]); }
+        return pts;
+      };
+      const serieOf = i => {
+        const k = slotKey(i);
+        const st = k && s.pstats[k];
+        return st && Array.isArray(st.hist) ? cumOf(st) : null;
+      };
+      const series = [0, 1, 2].map(serieOf);
+      const topLine = Math.max(maxG, ...series.filter(Boolean).map(p => p.length ? p[p.length - 1][1] : 0));
+      const yStep = topLine > 30 ? 10 : topLine > 12 ? 5 : 2;
+      const yMax = Math.max(yStep * 2, Math.ceil(topLine / yStep) * yStep);
+      const xStep = xMax > 30 ? 5 : xMax > 14 ? 4 : 2;
+      const X = j => ML + (j / xMax) * pw;
+      const Y = g => MT + ph - (g / yMax) * ph;
+      const grid = [];
+      for (let g = yStep; g <= yMax; g += yStep)
+        grid.push(`<line class="gl" x1="${ML}" y1="${Y(g)}" x2="${W - MR}" y2="${Y(g)}"/><text class="gt" x="${ML - 5}" y="${Y(g) + 4}" text-anchor="end">${g}</text>`);
+      for (let j = xStep; j <= xMax; j += xStep)
+        grid.push(`<line class="gl gl--v" x1="${X(j)}" y1="${MT}" x2="${X(j)}" y2="${MT + ph}"/><text class="gt" x="${X(j)}" y="${MT + ph + 15}" text-anchor="middle">${j}</text>`);
+      const paths = series.map((pts, i) => {
+        if (!pts || !pts.length) return '';
+        let d = `M ${X(0)} ${Y(0)}`;
+        pts.forEach(([j, g]) => { d += ` L ${X(j)} ${Y(g)}`; });
+        const dots = pts.filter(([j]) => j <= played).map(([j, g]) =>
+          `<circle class="gp" cx="${X(j)}" cy="${Y(g)}" r="3"/>`).join('');
+        return `<g class="p5gol__ser" style="--sc:${SLOT_C[i]}"><path d="${d}"/>${dots}</g>`;
+      }).join('');
+      const svg = `<svg class="p5gol__svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs><pattern id="p5golgrid" width="9" height="9" patternUnits="userSpaceOnUse">
+          <circle cx="1.4" cy="1.4" r="1.1" fill="#8a8a52"/></pattern></defs>
+        <rect class="plot" x="${ML}" y="${MT}" width="${pw}" height="${ph}"/>
+        <rect x="${ML}" y="${MT}" width="${pw}" height="${ph}" fill="url(#p5golgrid)" opacity=".8"/>
+        ${grid.join('')}${paths}
+        <line class="ax" x1="${ML}" y1="${MT + ph}" x2="${W - MR}" y2="${MT + ph}"/>
+      </svg>`;
+
+      /* ── tabla GOL.|JUGADOR|EQUIPO de todos los goleadores ── */
+      const pickOf = k => golSlots.indexOf(k);
+      const fila = p => {
+        const k = pickOf(p.k);
+        const tm = equipo(p.team);
+        const cls = `p5gol__row${k >= 0 ? ' is-pick' : ''}${p.team === U ? ' is-user' : ''}${golArm != null ? ' is-armable' : ''}`;
+        const sty = k >= 0 ? ` style="--sc:${SLOT_C[k]}"` : '';
+        return `<div class="${cls}"${sty} data-action="gol-pick" data-arg="${esc(p.k)}" ${golArm != null ? `data-tip="${esc(t('Comparar en el hueco {n}', { n: golArm + 1 }))}"` : ''}>
+          <span class="p5gol__g"><b>${p.g}</b><i style="--w:${Math.max(6, Math.round(p.g / maxG * 100))}%"></i></span>
+          <span class="p5gol__p">${k >= 0 ? `<i class="p5gol__dot" style="--sc:${SLOT_C[k]}"></i>` : ''}${esc(p.name)}</span>
+          <span class="p5gol__e"><span class="team-cell">${G.crest(tm, 'mini-crest')}<span class="team-cell__n">${esc(tm.short || tm.name)}</span></span></span>
+        </div>`;
+      };
+
+      /* ── los 3 huecos de COMPARA con su botón coloreado ── */
+      const hueco = i => {
+        const k = slotKey(i);
+        const st = k && s.pstats[k];
+        const cuerpo = st
+          ? `<b>${esc(st.name)}</b><span class="p5gol__steam">${G.crest(equipo(st.team), 'mini-crest')} ${esc(equipo(st.team).short || equipo(st.team).name)} · ${st.g} ${t('Goles').toLowerCase()}${!Array.isArray(st.hist) ? ` <i class="p5gol__nohist">${t('sin evolución registrada')}</i>` : ''}</span>`
+          : `<span class="p5gol__fre">${golArm === i ? t('Elige un jugador…') : t('Hueco libre')}</span>`;
+        return `<div class="p5gol__cs" style="--sc:${SLOT_C[i]}">
+          <button class="p5gol__slot${st ? ' is-full' : ''}${golArm === i ? ' is-arm' : ''}" data-action="${st ? 'gol-clear' : 'gol-arm'}" data-arg="${i}"
+            data-tip="${esc(st ? t('Quitar de la comparación') : t('Pulsa y luego elige un jugador de la tabla'))}">${cuerpo}</button>
+          <button class="p5gol__cmpb${golArm === i ? ' is-arm' : ''}" data-action="gol-arm" data-arg="${i}"
+            data-tip="${esc(t('Arma este hueco y pincha un jugador de la tabla'))}"><i>◀</i><span>${t('Compara')}</span><i>▶</i></button>
+        </div>`;
+      };
+
+      return {
+        tag: t('Liga'), title: t('Goleadores'), p5: true,
+        html: `<div class="p5gol">
+          <div class="p5gol__cols">
+            <section class="p5panel p5gol__chart">
+              <span class="p5gol__ylab">${t('Goles')}</span>
+              ${svg}
+              <span class="p5gol__xlab">${t('Jornadas')}</span>
+              <span class="p5gol__ball">${G.icon('i-ball', 'goal-ball')}</span>
+            </section>
+            <section class="p5panel p5gol__board">
+              <div class="p5gol__labels"><span>${t('Gol.')}</span><span>${t('Jugador')}</span><span>${t('Equipo')}</span></div>
+              <div class="p5gol__band"></div>
+              <div class="p5gol__rows">${lista.length
+                ? lista.map(fila).join('')
+                : `<p class="note">${t('Todavía no hay goleadores: la tabla se llena al jugar la primera jornada.')}</p>`}</div>
+            </section>
+          </div>
+          <div class="p5gol__cmp">${[0, 1, 2].map(hueco).join('')}</div>
+          <div class="p5status">${esc(golArm != null
+            ? t('Hueco {n} armado: pincha un jugador de la tabla para dibujar su evolución.', { n: golArm + 1 })
+            : t('La tabla recoge a todos los goleadores de la liga. Pulsa COMPARA y luego un jugador para comparar su evolución (hasta 3).'))}</div>
+        </div>`
       };
     },
 
@@ -8530,6 +8668,7 @@
       if (name === 'decisiones' && screenName !== 'decisiones') { juntaPrima = null; juntaPrimaObj = null; juntaCred = null; }
       if (name === 'salidas' && screenName !== 'salidas' && screenName !== 'fichar') { ofrScope = 'pais'; ofrPool = 'liga'; ofrClub = ''; ofrCountry = ''; }
       if (name === 'club' && screenName !== 'club') mgrSel = null;
+      if (name === 'goles' && screenName !== 'goles') { golSlots = [null, null, null]; golArm = null; }
       showScreen(name, arg);
       return;
     }
@@ -8798,7 +8937,7 @@
         ? `<button class="btn" data-open="pretemporada">${t('Pretemporada')}</button>`
         : res.comp === 'liga' ? `<button class="btn" data-open="resultados">${t('Resultados de la jornada')}</button>` : `<button class="btn" data-open="competicion" data-arg="${res.comp}">${compName(L.COMPS[res.comp])}</button>`;
       $('#match-actions').innerHTML = `<button class="btn btn--go" data-action="close">${t('Continuar')}</button>
-        <button class="btn btn--ghost" data-open="goles">${t('Moviola')}</button>
+        <button class="btn btn--ghost" data-open="moviola">${t('Moviola')}</button>
         ${compBtn}
         <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>`;
       renderAll();
@@ -9460,6 +9599,20 @@
     'ofr-pool'(d) { ofrPool = String(d); ofrClub = ''; Sound.click(); refresh(); },
     'ofr-club'(d) { ofrClub = ofrClub === String(d) ? '' : String(d); Sound.click(); refresh(); },
     'mgr-pick'(d) { mgrSel = d === 'total' ? 'total' : Number(d); Sound.click(); refresh(); },
+    /* Goleadores (PV-18): COMPARA arma un hueco (otro clic lo desarma),
+       gol-pick coloca en él al jugador de la fila pinchada y gol-clear
+       vacía un hueco lleno — la mecánica del spec del CD. */
+    'gol-arm'(d) { const i = Number(d); golArm = golArm === i ? null : i; Sound.click(); refresh(); },
+    'gol-pick'(d) {
+      if (golArm == null) { Sound.click(); return; }
+      const s = S();
+      if (!(s.pstats || {})[d]) return;
+      /* el mismo jugador no puede ocupar dos huecos */
+      const old = golSlots.indexOf(d);
+      if (old >= 0 && old !== golArm) golSlots[old] = null;
+      golSlots[golArm] = d; golArm = null; Sound.click(); refresh();
+    },
+    'gol-clear'(d) { golSlots[Number(d)] = null; Sound.click(); refresh(); },
     'news-scope'(d) { newsScope = d; Sound.click(); refresh(); },
     'news-sec'(d) { newsSec = d; Sound.click(); refresh(); },
     'news-sem'(d) { newsSem = d; Sound.click(); refresh(); },

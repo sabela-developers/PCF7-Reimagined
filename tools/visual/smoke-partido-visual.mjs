@@ -299,7 +299,7 @@ const parity = await page.evaluate(() => {
     subEvents: m.events.filter(e => e.type === 'sub').length,
     buttons: {
       continuar: !!document.querySelector('[data-action="close"]'),
-      moviola: !!document.querySelector('[data-open="goles"]'),
+      moviola: !!document.querySelector('[data-open="moviola"]'),
     },
     saved: L.save(),
   };

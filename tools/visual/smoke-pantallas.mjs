@@ -274,9 +274,19 @@ await openVia('abandonar');
 check(await vis('#modal') && !(await vis('#screen')), 'abandonar sigue siendo diálogo modal');
 await page.locator('#modal [data-action="close"]').first().click();
 await page.waitForTimeout(900);
-await openVia('goles');
+await openVia('moviola');
 check(await vis('#modal') && !(await vis('#screen')), 'la Moviola sigue siendo modal (detalle del partido)');
 await page.locator('#modal-close').click();
+await page.waitForTimeout(900);
+/* PV-18: `goles` ya no es la Moviola — es la pantalla GOLEADORES del
+   calco PCF5 (gráfica de evolución + tabla del Pichichi). */
+await openVia('goles');
+check(await vis('#screen') && !(await vis('#modal')), 'goles es pantalla (calco PCF5 del Pichichi)');
+check(await page.locator('#scr-body .p5gol__chart, #scr-body .p5gol__void').count() > 0, 'goleadores: gráfica de evolución presente');
+check(await page.locator('#scr-body .p5gol__cmpb').count() === 3 || await page.locator('#scr-body .p5gol__void').count() > 0, 'goleadores: los 3 huecos COMPARA');
+const backGol = page.locator('.scr__foot .scr__back:visible');
+if (await backGol.count()) await backGol.first().click();
+else await page.keyboard.press('Escape');
 await page.waitForTimeout(900);
 
 /* ---------- resultado ---------- */

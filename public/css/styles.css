@@ -10361,3 +10361,107 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
   .p5mgr{flex-direction:column;overflow:hidden}
   .p5mgr__rail{flex:none;width:auto;max-height:none}
 }
+
+/* ── PV-18 — GOLEADORES calcada de ~/pcf5-work/real640/gol.png ──
+   Gráfica de evolución GOLES×JORNADAS sobre trama punteada khaki a la
+   izquierda (líneas acumuladas en el color del hueco), tabla
+   GOL.|JUGADOR|EQUIPO con barra navy proporcional a la derecha y la
+   fila inferior de huecos COMPARA (caja clara subrayada en su color +
+   botón negro con flechas coloreadas y texto oro). */
+.p5gol{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px}
+.p5gol__cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:10px}
+.p5gol__void{padding:18px}
+
+/* panel de la gráfica */
+.p5gol__chart{position:relative;display:flex;align-items:center;justify-content:center;
+  padding:12px 14px 30px 40px;min-height:0}
+.p5gol__svg{width:100%;height:100%;max-height:100%}
+.p5gol__svg .plot{fill:#ece8c2}
+.p5gol__svg .gl{stroke:#9a9a62;stroke-width:1;opacity:.7}
+.p5gol__svg .gt{font:700 11px/1 var(--font-sport);fill:#3a3a20}
+.p5gol__svg .ax{stroke:#3a3a20;stroke-width:2}
+.p5gol__ser path{fill:none;stroke:var(--sc);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.p5gol__ser .gp{fill:var(--sc)}
+.p5gol__ylab{position:absolute;left:12px;top:50%;transform:translateY(-50%) rotate(180deg);
+  writing-mode:vertical-rl;font:800 15px/1 var(--font-sport);letter-spacing:.14em;
+  text-transform:uppercase;color:#1a2a5a;font-style:italic}
+.p5gol__xlab{position:absolute;left:40px;right:14px;bottom:7px;text-align:center;
+  font:800 15px/1 var(--font-sport);letter-spacing:.16em;text-transform:uppercase;
+  color:#1a2a5a;font-style:italic}
+.p5gol__ball{position:absolute;left:8px;bottom:4px;width:34px;height:34px;opacity:.9}
+.p5gol__ball svg{width:100%;height:100%}
+
+/* tabla de goleadores */
+.p5gol__board{display:flex;flex-direction:column;min-height:0;padding:10px 10px 8px}
+.p5gol__labels{display:grid;grid-template-columns:86px minmax(0,1fr) minmax(0,46%);
+  align-items:end;padding:0 4px 4px}
+.p5gol__labels span{font:700 12.5px/1 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;
+  color:#0000be;font-style:italic;text-align:center}
+.p5gol__labels span:nth-child(2){text-align:left;padding-left:10px}
+.p5gol__band{height:8px;background:linear-gradient(180deg,#141464,#000030);
+  border-radius:2px;box-shadow:0 1px 0 #d8dce4}
+.p5gol__rows{flex:1;min-height:0;overflow-y:auto;margin-top:4px;padding-right:2px;scrollbar-width:thin}
+.p5gol__rows::-webkit-scrollbar{width:12px}
+.p5gol__rows::-webkit-scrollbar-track{background:#e4e6ea;border:1px solid #aaa}
+.p5gol__rows::-webkit-scrollbar-thumb{background:#000080;border:2px solid #e4e6ea}
+.p5gol__row{display:grid;grid-template-columns:86px minmax(0,1fr) minmax(0,46%);
+  align-items:center;gap:6px;padding:3px 4px;min-height:32px;cursor:pointer;
+  border-bottom:1px solid #c8ccd4}
+.p5gol__row:nth-child(odd){background:#f4f6f9}
+.p5gol__row.is-armable:hover{outline:2px solid #0000be;outline-offset:-2px}
+.p5gol__row.is-pick{box-shadow:inset 4px 0 0 var(--sc);background:#eef2fa}
+.p5gol__row.is-user .p5gol__e .team-cell__n{color:#a05a00}
+.p5gol__g{position:relative;display:flex;align-items:center;gap:6px;height:24px}
+.p5gol__g b{flex:none;min-width:16px;font:800 15px/1 var(--font-sport);color:#000080;text-align:right}
+.p5gol__g i{flex:none;height:16px;width:var(--w);max-width:calc(100% - 22px);
+  background:linear-gradient(180deg,#2626c8,#000080);border-radius:2px;
+  box-shadow:inset 0 1px 0 #4a4ae0,0 1px 2px rgba(0,0,0,.4)}
+.p5gol__p{display:flex;align-items:center;gap:7px;height:28px;padding:0 10px;
+  font:700 15px/1.05 var(--font-sport);color:#fff;text-transform:uppercase;letter-spacing:.03em;
+  background:#000080;border-radius:3px;box-shadow:inset 0 1px 0 #2a2ae0,inset 0 -1px 0 #000040;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5gol__dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--sc);
+  border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.p5gol__e{min-width:0}
+.p5gol__e .team-cell{display:flex;align-items:center;gap:7px;min-width:0}
+.p5gol__e .mini-crest{width:22px;height:22px;flex:none}
+.p5gol__e .team-cell__n{font:700 14px/1.05 var(--font-sport);color:#1a2a5a;
+  text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* fila inferior: huecos COMPARA */
+.p5gol__cmp{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  padding-right:0}
+.p5gol__cs{display:flex;flex-direction:column;gap:5px}
+.p5gol__slot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;
+  padding:4px 10px;cursor:pointer;width:100%;
+  background:linear-gradient(180deg,#f4f7fb,#dde4ec);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  border-bottom:4px solid var(--sc);border-radius:2px;
+  box-shadow:1px 2px 4px rgba(20,30,50,.3)}
+.p5gol__slot b{font:800 14px/1.1 var(--font-sport);letter-spacing:.04em;text-transform:uppercase;
+  color:#1a2a5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5gol__steam{display:inline-flex;align-items:center;gap:5px;
+  font:700 12px/1.1 var(--font-sport);color:#33465e;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5gol__steam .mini-crest{width:18px;height:18px}
+.p5gol__nohist{font:600 italic 11px/1 var(--font-sport);color:#960000;text-transform:none}
+.p5gol__fre{font:600 italic 13px/1 var(--font-sport);color:#5a6a84;letter-spacing:.05em}
+.p5gol__slot.is-arm{outline:3px solid #ffdf00;outline-offset:-1px}
+.p5gol__slot.is-full b{color:#000080}
+.p5gol__cmpb{display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:7px 10px;cursor:pointer;
+  font:800 14px/1 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;
+  color:#ffdf00;text-shadow:0 1px 2px rgba(0,0,0,.7);
+  background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;border-radius:2px;
+  box-shadow:2px 3px 6px rgba(0,0,0,.4)}
+.p5gol__cmpb i{font-style:normal;color:var(--sc);font-size:12px;
+  text-shadow:0 0 3px rgba(255,255,255,.25)}
+.p5gol__cmpb:hover{background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a);color:#ffe95c}
+.p5gol__cmpb.is-arm{outline:3px solid #ffdf00;outline-offset:-1px;
+  background:linear-gradient(180deg,#2626a0,#0000dc 45%,#0000b4)}
+.p5gol .p5status{flex:none;margin-top:0}
+
+@media (max-width:1180px){
+  .p5gol__cols{grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+}

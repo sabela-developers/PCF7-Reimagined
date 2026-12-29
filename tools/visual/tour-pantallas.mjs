@@ -105,7 +105,17 @@ await page.waitForTimeout(700); await shot('05-empleados-ficha');
 await page.locator('.empcard__tab[data-arg="arboles"]').first().click().catch(() => {});
 await page.waitForTimeout(500); await shot('06-empleados-arbol');
 await blurAll(); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
-await page.locator('.empg-btn--hire[data-open="contratar"]').first().click();
+/* la bolsa se abre desde el hueco VACANTE de la rejilla (.empcard__hire);
+   si el fixture cubre todos los puestos se entra por la ficha del empleado
+   («Comparar con el mercado» abre la misma mesa de contratación) */
+await nav('empleados'); await page.waitForTimeout(900);
+let hireBtn = page.locator('.empcard__hire[data-open="contratar"]').first();
+if (!(await hireBtn.count())) {
+  await page.locator('.empg-btn--ficha[data-open="empleado"]').first().click();
+  await page.waitForTimeout(700);
+  hireBtn = page.locator('[data-open="contratar"]:visible').first();
+}
+await hireBtn.click();
 await page.waitForTimeout(700); await shot('07-empleados-bolsa');
 await closeAll();
 
@@ -194,7 +204,7 @@ if (await quick.count()) {
   await quick.click();
   await page.waitForSelector('.report,[data-action="close"]', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(800); await shot('31-informe-partido');
-  const mov = page.locator('[data-open="goles"]').first();
+  const mov = page.locator('[data-open="moviola"]').first();
   if (await mov.count()) {
     await mov.click(); await page.waitForTimeout(700); await shot('32-moviola');
     await blurAll(); await page.keyboard.press('Escape'); await page.waitForTimeout(500);

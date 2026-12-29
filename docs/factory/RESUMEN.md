@@ -1,6 +1,40 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-18 GOLEADORES calcado a la pantalla de PCF5 (sesión 68)
+
+**Hecho**: cambio estructural — la sección `goles` ERA la Moviola
+del post-partido; pasa a ser la PANTALLA p5 GOLEADORES (entra en
+SCREEN_VIEWS) y la Moviola migra a la sección `moviola` (modal,
+mismo cuerpo; botón post-partido renombrado). Cuerpo `.p5gol`
+calcado a `real640/gol.png` + spec `IF5MAGOL.HTM`: izda gráfica
+SVG GOLES×JORNADAS sobre trama punteada khaki con balón, dibujando
+la evolución acumulada de hasta 3 jugadores comparados en el color
+de su hueco (acero/rojo/azul); dcha tabla GOL.|JUGADOR|EQUIPO con
+TODOS los goleadores (`L.scorers()` nuevo — `pichichi()` corta a
+10), barra navy proporcional y mini-crest; abajo los 3 huecos
+COMPARA subrayados por color con botones negros de flechas
+coloreadas. Estado `golSlots`/`golArm` + acciones `gol-arm`/
+`gol-pick`/`gol-clear` (sin duplicados). `noteGoal()` sella
+`hist` por jornada en `pstats`; legadas sin `hist` → «sin
+evolución registrada»; honestidad de liga inventada como
+`trofeosLiga`. +13 claves i18n ×7.
+
+**Iteraciones**: 1 — el tour caía en `07-empleados-bolsa` por el
+selector podrido `.empg-btn--hire` (preexistente: la rejilla usa
+`.empcard__hire` por vacante) → migrado con reserva por la ficha.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+pantallas (con aserciones nuevas de goles/moviola), i18n-zonas,
+partido-visual y tour-pantallas verdes; harnesses migrados a
+`moviola`. Capturas `docs/factory/capturas/pv18-goleadores-
+{1920,1440}.png` (prep `goleadores`: 8 jornadas + 3 COMPARA por
+la vía real).
+
+**Estado**: PV-18 **POR APROBAR**. Siguiente: PV-19 — Competición
+/copas (`competicion`, referencia `real640/competiciones.png`).
+
+
 ## 2026-12-29 — PV-17 CLUB / INFO MANAGER calcado al spec IF5PRINF de PCF5 (sesión 67)
 
 **Hecho**: `club()` → `p5: true`. Sin captura real de la pantalla
