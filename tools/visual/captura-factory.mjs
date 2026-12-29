@@ -1312,6 +1312,34 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(600);
   }
 
+  if (prep === 'util-abandonar') {
+    /* PV-30: el navydlg de «¿Volver al menú principal?» — una jornada
+       jugada para que haya progreso sin grabar y el modal abra por la
+       vía real (sin progreso open('abandonar') vuelve directo). */
+    await avanzarJornadas(page, 1, { seed: 7 });
+    await openVia(page, 'abandonar');
+    await page.waitForSelector('.modal--util5 .confirm__actions', { timeout: 8000 });
+    await page.waitForTimeout(400);
+  }
+
+  if (prep === 'util-appcf') {
+    /* PV-30: la confirmación destructiva calcada — DESPEDIR del
+       secretario por la vía real (la tarjeta de empleados es
+       intocable; lo que se captura es la capa .appcf encima) y un
+       toast de aviso montado en la esquina para ver el mini-navydlg
+       en la misma toma. */
+    await openVia(page, 'empleados');
+    await page.waitForSelector('.empcard[data-role="secretario"] [data-action="fire-staff"]', { timeout: 10000 });
+    await page.locator('.empcard[data-role="secretario"] [data-action="fire-staff"]').first().click();
+    await page.waitForSelector('.appcf [data-appcf="yes"]', { timeout: 8000 });
+    await page.evaluate(() => {
+      const el = document.getElementById('toast');
+      el.querySelector('.toast__text').textContent = 'Póliza de Rufete cancelada';
+      el.hidden = false;
+    });
+    await page.waitForTimeout(400);
+  }
+
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
   console.log(`[${tag}] → ${outDir}/${slug}-${tag}.png`);
   errores.push(...errors.map(e => `[${tag}] ${e}`));

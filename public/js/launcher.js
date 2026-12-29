@@ -581,6 +581,7 @@ PCF.launcher = (() => {
       salir() {
         return {
           tag: t('Salir'), title: t('¿Salir de PC Fútbol 7?'),
+          cls: 'modal--util5',
           html: `<div class="confirm"><p>${t('¿Estás seguro?')}</p>
             <div class="confirm__actions"><button class="btn" data-action="close">${t('Cancelar')}</button>
             <button class="btn btn--danger" data-action="quit">${t('Salir')}</button></div></div>`

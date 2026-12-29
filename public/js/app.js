@@ -8394,13 +8394,17 @@
       // progreso sin grabar (open() vuelve directo si no lo hay), así que
       // aquí siempre hay algo que perder — la frase distingue partida ya
       // grabada (lo avanzado desde entonces) de partida nunca grabada.
+      /* PV-30 — navydlg de PCF5 (post_alarma): banda navy rayada con la
+         «i» amarilla y la pregunta en plata, cuerpo claro, botones
+         claros biselados — «Salir sin grabar» va en rojo de peligro. */
       return {
         tag: t('Menú principal'), title: t('¿Volver al menú principal?'),
+        cls: 'modal--util5',
         html: `<div class="confirm">
           <p>${t(L.hasSave() ? 'Hay progreso sin grabar desde la última grabación: si sales sin grabar, lo perderás.' : 'No hay ninguna partida grabada: si sales sin grabar perderás el progreso de la liga actual.')}</p>
           <div class="confirm__actions"><button class="btn btn--ghost" data-action="close">${t('Cancelar')}</button>
           <button class="btn" data-action="save-exit">${t('Grabar y salir')}</button>
-          <button class="btn" data-action="to-launcher">${t('Salir sin grabar')}</button></div></div>`
+          <button class="btn btn--danger" data-action="to-launcher">${t('Salir sin grabar')}</button></div></div>`
       };
     },
 

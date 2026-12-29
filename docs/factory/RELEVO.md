@@ -1,10 +1,68 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 79 — fase PV: **PV-29 POR APROBAR**).
-Siguiente en cola: **PV-30 — Utilitarios** (abandonar, confirmaciones,
-toast, appcf — el último PV; tras él la fase PV queda cerrada).
+Actualizado: 2026-12-29 (sesión 80 — fase PV: **PV-30 POR APROBAR** —
+el último PV: la fase PV queda cerrada en cuanto des el OK).
 
 ## Estado
+
+**PV-30 POR APROBAR** — UTILITARIOS: calco del **navydlg** de PCF5
+(`~/pcf5-work/post_alarma.png` + `analysis_navydlg_zoom.png` — banda
+navy rayada `#2A3FAA`/`#000080` con icono «i» amarillo y título
+plata, cuerpo claro `#f4f4f4→#e2e2e2`, botón claro biselado tipo
+«Aceptar») a las superficies de diálogo/aviso. Capturas para tu OK:
+`docs/factory/capturas/pv30-abandonar-{1920,1440}.png` y
+`pv30-appcf-{1920,1440}.png` (esta última lleva el toast montado).
+
+**Hecho** (a la primera):
+- `app.js` `abandonar()` → `cls:'modal--util5'`; «Salir sin grabar»
+  gana `btn--danger` (rojo de peligro semántico).
+- `launcher.js` `salir()` → `cls:'modal--util5'` (mismo cromo).
+- `styles.css` bloque PV-30 al EOF (~l.12100):
+  - `.modal--util5` — panel claro con borde navy biselado;
+    `.modal__head` = banda navy rayada; `.modal__tag` reconvertido
+    en el chip amarillo «i» (Georgia itálica, `font-size:0` +
+    `::after`); `.modal__title` = la pregunta en plata centrada;
+    `.modal__close` negro biselado (gramática neg5/panel5);
+    `.modal__foot` oculto; `.confirm p` en tinta navy y
+    `.confirm__actions` con botones claros biselados.
+  - `.appcf` — la confirmación destructiva (despido, cancelar
+    investigación, amortizar, rescatar) con la misma gramática:
+    `.appcf__title` pasa a ser la banda navy rayada con `::before`
+    «i» amarillo + la pregunta en plata; `.appcf__body` claro con
+    las filas `.empcf__*` re-tintadas a tinta navy/rojo oscuro;
+    `.appcf__btns` en botones claros biselados (`yes` = rojo).
+  - `#toast` — mini-navydlg: tarjeta clara con borde navy biselado,
+    `.toast__dot` reconvertido en el chip «i» amarillo a todo lo
+    alto (rojo «!» en `toast--error`), `.toast__text` navy.
+- `captura-factory.mjs`: preps `util-abandonar` (jornada + open real)
+  y `util-appcf` (DESPEDIR real del secretario + toast montado).
+- i18n: cero claves nuevas (todo reutiliza títulos/botones ya
+  traducidos).
+
+**Contratos intactos**: `abandonar` sigue modal
+(smoke-pantallas:276); `.appcf`/`.appcf__title`/`[data-appcf]`;
+`.confirm`/`.confirm__actions`/`data-action`s;
+`#toast`/`.toast__text`/`.toast--error`/`hidden`; el `.empcf`
+inline de la ficha de empleado (intocable) no se tocó.
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+smoke-pantallas PASS; smoke-staff VERDE (despido por appcf);
+smoke-finanzas VERDE (amortizar/rescatar por appcf);
+smoke-grabacion VERDE (abandonar+grabar e2e); smoke-alineacion-ds
+82/82 VERDE (intocables intactas); toast ad-hoc verde (disparo real
+por `loan-take`, «!» roja, auto-ocultado, 0 errores JS).
+OJO: `smoke-alineacion.mjs` (el harness viejo, distinto del -ds)
+cae al montar alipro en su fixture — podrido preexistente ajeno al
+cambio (mi diff es solo modales/CSS de utilitarios).
+
+**Nota de diseño**: en el navydlg la banda lleva la PREGUNTA en plata
+(no la marca «PCFUTBOL 5.0» literal) — la misma gramática que
+`modal--neg5`/`modal--panel5` (banda = título de la ventana); la «i»
+amarilla y el resto del molde son 1:1 con post_alarma.
+
+Servidor dev usado: `http://localhost:5194/` (vite vivo).
+
+## Estado anterior
 
 **PV-29 POR APROBAR** — FIN DE TEMPORADA (`fin()` en
 `public/js/app.js` ~l.8412, pantalla p5 — el balón SEGUIR la abre por

@@ -1,6 +1,28 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-30 UTILITARIOS calcados al navydlg de PCF5 (sesión 80)
+
+**Hecho**: las superficies de diálogo/aviso del juego adoptan el
+navydlg de PCF5 (`post_alarma.png` + `analysis_navydlg_zoom.png`):
+banda navy rayada `#2A3FAA`/`#000080` con el icono «i» en caja
+amarilla `#ffd700` y la pregunta en plata (gramática de banda =
+título de ventana, como `modal--neg5`/`panel5`), cuerpo claro
+`#f4f4f4→#e2e2e2` y botones claros biselados tipo «Aceptar».
+`abandonar` y el `salir` del launcher abren con `modal--util5`
+(«Salir sin grabar» en rojo de peligro); la confirmación destructiva
+`.appcf` (despido, cancelar investigación, amortizar, rescatar) lleva
+la misma banda `[i]`+pregunta y las filas `.empcf__*` re-tintadas a
+tinta navy sobre claro; el `#toast` es un mini-navydlg (chip «i»
+amarillo, «!» rojo en error, texto navy). Cero claves i18n nuevas.
+Capturas: `capturas/pv30-abandonar-{1920,1440}.png` y
+`pv30-appcf-{1920,1440}.png` (con el toast montado). Verificación:
+`npm test` 171/171, build OK, smokes pantallas/staff/finanzas/
+grabacion/alineacion-ds (82/82) verdes + toast ad-hoc real.
+**Estado: POR APROBAR** — era el último PV; con su OK la fase PV
+queda cerrada.
+
+
 ## 2026-12-29 — PV-29 FIN DE TEMPORADA calcada al cierre de PCF5 (sesión 79)
 
 **Hecho**: el cierre de temporada deja de ser el modal `.fin` dentro de
