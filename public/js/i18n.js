@@ -734,6 +734,7 @@ PCF.i18n = (() => {
     "Transiciones": ["Transizioni", "Transitions", "Übergänge", "Przejścia", "Переходы", "画面切替", "过渡"],
     "Fondo": ["Sfondo", "Fond", "Hintergrund", "Tło", "Фон", "背景", "背景"],
     "Efectos de sonido": ["Effetti sonori", "Effets sonores", "Soundeffekte", "Efekty dźwiękowe", "Звуковые эффекты", "効果音", "音效"],
+    "Sonido FX": ["Audio FX", "Son FX", "Sound FX", "Dźwięk FX", "Звук FX", "効果音FX", "音效FX"],
     "Pitidos, clics, goles y silbatos": ["Bip, clic, gol e fischi", "Bips, clics, buts et coups de sifflet", "Pieptöne, Klicks, Tore und Pfiffe", "Sygnały, kliknięcia, gole i gwizdki", "Сигналы, щелчки, голы и свистки", "ビープ音・クリック・ゴール・ホイッスル", "提示音、点击、进球与哨声"],
     "Volumen de efectos": ["Volume effetti", "Volume des effets", "Effektlautstärke", "Głośność efektów", "Громкость эффектов", "効果音の音量", "音效音量"],
     "Música del menú": ["Musica del menu", "Musique du menu", "Menümusik", "Muzyka menu", "Музыка меню", "メニュー音楽", "菜单音乐"],

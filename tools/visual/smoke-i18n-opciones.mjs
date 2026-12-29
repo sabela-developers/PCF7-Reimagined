@@ -317,6 +317,12 @@ async function revisarStaff(lang) {
 async function revisarDiario(lang) {
   await clearMissing();
   await abrirModal('noticias');
+  /* PV-05 repartió el diario por pestañas y semanas: la noticia de la
+     directiva se siembra con played=0 (antes de los playNext del
+     harness) y vive en FICHAJES·ANTERIOR — hay que hojear la semana
+     anterior antes de leerla. */
+  await page.locator('#scr-body .p5news__sem[data-arg="anterior"]').click().catch(() => {});
+  await page.waitForTimeout(400);
   const missAll = await missingNow();
   const miss = missSinWhite(missAll);
   const ox = await medirXModal();
@@ -329,7 +335,9 @@ async function revisarDiario(lang) {
     const item = PCF.league.state.news.find((n) => typeof n.key === 'string' && n.key.startsWith('La directiva'));
     if (!item) return { item: false };
     const esperado = PCF.i18n.t(item.key, item.params);
-    const visibles = [...document.querySelectorAll('#scr-body .news__item p')].map((p) => p.textContent.trim());
+    /* PV-05 migró el papel a .p5news: la línea de noticia vive en
+       .p5news__txt (antes .news__item p — selector podrido). */
+    const visibles = [...document.querySelectorAll('#scr-body .p5news__txt')].map((p) => p.textContent.trim());
     return { item: true, esperado, visible: visibles.some((v) => v === esperado.trim()), unidad: PCF.i18n.t('pesetas') };
   });
   console.log(`  ${lang}/diario: fallback=${miss.length} overflowX=${ox}`);

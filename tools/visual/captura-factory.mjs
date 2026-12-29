@@ -130,7 +130,11 @@
          captura de PV-19).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
-         onces con fotos dentro del registro (la captura de PV-20). */
+         onces con fotos dentro del registro (la captura de PV-20).
+         'opciones' = el diálogo OPCIONES calcado (PV-23) abierto por
+         la vía real: panel único oscuro con las barras de volumen
+         segmentadas, las casillas ON/OFF y todas las secciones a la
+         vista (la captura de PV-23). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, openVia, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -993,15 +997,28 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(1200);
   }
 
+  if (prep === 'opciones') {
+    /* PV-23: el diálogo OPCIONES calcado — se abre por la vía real del
+       escritorio (el modal enseña todas las secciones a la vez). OJO:
+       si el feedpop del staff quedó abierto, el primer clic solo lo
+       cierra (el handler "fuera cierra" se traga el clic) — se retira
+       antes de pulsar OPCIONES. */
+    await page.evaluate(() => document.querySelector('#feedpop')?.remove());
+    await page.locator('[data-open="opciones"]:visible').first().click({ timeout: 8000 });
+    await page.waitForSelector('#modal-body .opc5 .opc5-vol input[type="range"]', { timeout: 10000 });
+    await page.waitForTimeout(700);
+  }
+
   if (prep === 'partidocfg') {
-    /* F-39: la pantalla de configuración del partido (PI-1) abierta
-       por la vía real — Opciones → pestaña Partido → Configurar. */
+    /* F-39/PV-23: la pantalla de configuración del partido (PI-1)
+       abierta por la vía real — Opciones → Configuración del partido
+       (el calco ya no tiene pestañas: el botón está a la vista). */
     await page.evaluate(() => {
       const b = document.createElement('button');
       b.dataset.open = 'opciones';
       document.body.appendChild(b); b.click(); b.remove();
     });
-    await page.locator('.opt-tab[data-arg="partido"]').click();
+    await page.waitForSelector('.opt-mcfg [data-open="partidocfg"]', { timeout: 8000 });
     await page.locator('.opt-mcfg [data-open="partidocfg"]').click();
     await page.waitForSelector('#scr-body .mcfg', { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(900);

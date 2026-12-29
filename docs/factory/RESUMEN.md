@@ -1,6 +1,34 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-23 OPCIONES calcada al diálogo de PCF5 (sesión 73)
+
+**Hecho**: `opciones()` pasa a `cls:'modal--opc5'` — calco de
+`opciones_fondo.png` siguiendo modal (el harness i18n lee
+`#modal-body`). Panel único sin pestañas como el original: filas con
+etiqueta amarilla itálica — SONIDO (Música/Sonido FX con barra de
+volumen segmentada verde→rojo posicional, steppers −/+ y casilla
+ON/OFF blanca), PANTALLA (Transiciones con seg de velocidad + Probar,
+Mostrar fondo), COLOR DEL JUEGO (`.opt-color` intacto), IDIOMA DEL
+JUEGO (lang-grid retintado en una fila), PARTIDO (icono + chips +
+«Configuración del partido») — y pie «Las opciones se guardan…» +
+CERRAR negro-rojo estilo OK. `optTab`/`opt-tab` retirados;
+`optionsTab` del launcher abre el modal y hace scroll a
+`[data-opc5]`. Contratos de harness conservados.
+
+**Iteraciones**: 3 — (2) la barra comprimía el gradiente → máscara
+transparente por `--v` sobre pista verde→rojo fija; (2-3) el modal
+rebasaba el alto (PARTIDO bajo el pliegue) → compactación hasta
+`bodyScroll==bodyClient` a 1440×900 y lang-grid en fila con
+`auto-fit` (I.LANGS son 8 idiomas, no 9).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-pantallas PASS, smoke-i18n-opciones VERDE tras arreglar el
+harness (la noticia de la directiva vive en la semana anterior desde
+PV-05) y el prep `opciones` de captura-factory (el feedpop del staff
+se tragaba el clic). Capturas: `capturas/pv23-opciones-{1920,1440}.png`.
+
+
 ## 2026-12-29 — PV-22 CONFIGURACIÓN DEL PARTIDO calcada al Panel de control de PCF5 (sesión 72)
 
 **Hecho**: `partidocfg()` pasa a pantalla `p5` — calco del «Panel de

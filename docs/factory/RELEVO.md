@@ -1,9 +1,62 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 72 — fase PV: **PV-22 POR APROBAR**).
-Siguiente en cola: **PV-23 — Opciones**.
+Actualizado: 2026-12-29 (sesión 73 — fase PV: **PV-23 POR APROBAR**).
+Siguiente en cola: **PV-24 — Guardar/Cargar liga** (`saveui.js`,
+modal; referencia `~/pcf5-work/assets/s_cargar.png`).
 
 ## Estado
+
+**PV-23 POR APROBAR** — OPCIONES (`opciones()` en `public/js/app.js`
+~l.8481, sigue MODAL — el harness i18n-opciones lee `#modal-body` y
+la previa abre partidocfg desde su panel). Calco del diálogo OPCIONES
+de PCF5 (`~/pcf5-work/assets/opciones_fondo.png`). Capturas para tu
+OK en `docs/factory/capturas/pv23-opciones-{1920,1440}.png`
+(prep `opciones`).
+
+**Hecho** (3 iteraciones, ver abajo):
+- `opciones()` → `cls:'modal--opc5'`, panel ÚNICO sin pestañas (PCF5
+  no las tenía: todo a la vista). Filas `.opc5-row` con etiqueta
+  amarilla itálica: SONIDO (MÚSICA→`music`/`musicVol`, SONIDO FX→
+  `sfx`/`sfxVol`), PANTALLA (TRANSICIONES→`transitions` + `.seg`/
+  `tspeed` + Probar; MOSTRAR FONDO→`background`), COLOR DEL JUEGO
+  (`.opt-color` intacto), IDIOMA DEL JUEGO (`.lang-grid` retintado,
+  auto-fit en fila), PARTIDO (`.opt-mcfg`→`data-open="partidocfg"`),
+  pie `.opc5-status` + CERRAR negro-rojo estilo OK.
+- Helpers `chk` (casilla `.opc5-sw`: input + `.opc5-sw__box` blanca +
+  ON/OFF) y `vol` (`.opc5-vol`: range real con pista segmentada por
+  `--v`, steppers −+ y `#out-{k}`).
+- Contratos conservados: `.opt-group h3`, `.opt-color__txt`,
+  `color-reset`, `.opt-mcfg [data-open="partidocfg"]`, `.opt-speed`/
+  `.seg`/`tspeed`, `data-setting`/`data-vol`/`#out-*`, `.lang-card`.
+- Retirados: `optTab` del let, acción `opt-tab` → stub comentado,
+  resets en `closeModal`; `optionsTab` del launcher ahora abre el
+  modal y hace scroll a `[data-opc5="{k}"]`.
+- `styles.css`: bloque `.modal--opc5*` al EOF (cromo negro/granate,
+  grupos con banda navy h3, barra con gradiente posicional
+  verde→amarillo→rojo sobre enmascaramiento por `--v`).
+- `i18n.js`: +«Sonido FX» ×7.
+- Harnesses: `smoke-i18n-opciones` — fix de `revisarDiario` (la
+  noticia de directiva vive en la semana anterior desde PV-05 → clic
+  `p5news__sem[anterior]`); `captura-factory` — preps `opciones` y
+  `partidocfg` sin `.opt-tab`, y el feedpop del staff se retira antes
+  del clic (el handler «fuera cierra» se tragaba el primero).
+
+**Iteraciones**: 3 — (1) implementación inicial; (2) la barra de
+volumen comprimía el gradiente (rojo temprano) → gradiente
+posicional `verde→rojo` con máscara transparente por `--v`, y
+compactación primera (PARTIDO quedaba bajo el pliegue); (3) aún
+rebasaba 113px a 1440×900 → compactación final (cabecera/pie/filas/
+h3/lang-grid 1 fila/icono partido) hasta `bodyScroll==bodyClient`
+(653px) y lang-grid `auto-fit` (el hueco de la 9ª columna sobraba —
+I.LANGS tiene 8 idiomas).
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+smoke-pantallas PASS; smoke-i18n-opciones VERDE (it/fr/de, ambas
+ramas del aviso de abandonar, opciones, staff, diario); medición de
+encaje con `tools/visual/mide-opc5.mjs` (1920×1080 y 1440×900 sin
+scroll interno).
+
+## Estado anterior
 
 **PV-22 POR APROBAR** — CONFIGURACIÓN DEL PARTIDO (`partidocfg()` en
 `public/js/app.js` ~l.8561, PANTALLA en SCREEN_VIEWS — entra por la

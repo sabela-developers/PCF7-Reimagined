@@ -638,7 +638,7 @@
      al cerrarla queda el escritorio congelado para el repaso — el save
      muere como carrera pero se conserva (spec directiva regla 3). */
   let ceseShown = false;
-  let resultsView = null, clasView = null, calView = null, rivView = 'info', selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
+  let resultsView = null, clasView = null, calView = null, rivView = 'info', selSlot = null, matchTimer = null, vizCtl = null, tkKind = 'pen', ficharTab = 'entradas';
   /* PV-11 — solapas de la ficha pjug: tramo superior (perfil/técnicas/
      palmarés/trayectoria) y mini-solapa de PERFIL (datos/seguimiento/notas). */
   let fichaTab = 'perfil', fichaSub = 'datos';
@@ -8477,28 +8477,54 @@
       };
     },
 
-    /* Opciones agrupadas en pestañas: Pantalla · Sonido · Idioma */
+    /* Opciones del juego (PV-23): calco del diálogo OPCIONES de PCF5
+       (pcf5-work/assets/opciones_fondo.png) — panel único azul noche
+       con trama diagonal, etiquetas amarillas itálicas, barras de
+       volumen segmentadas verde→amarillo→rojo, casillas blancas ON/OFF
+       y el OK negro-rojo (el «Cerrar» del pie). PCF5 enseñaba todas las
+       opciones a la vez — sin pestañas; nuestras opciones extra (fondo,
+       color, idioma, partido) van en la misma gramática de filas. La
+       entrada de idioma del launcher aterriza en su sección por
+       scroll (optionsTab → [data-opc5]).
+       Contratos: .opt-group h3, .opt-color__txt, color-reset,
+       .opt-mcfg [data-open=partidocfg], .opt-speed/.seg/tspeed,
+       data-setting/data-vol/#out-*, .lang-card. */
     opciones() {
       const v = SET.all();
-      const sw = (key, label, desc) => `
-        <label class="opt-switch">
-          <span class="opt-switch__text"><b>${t(label)}</b><small>${t(desc)}</small></span>
-          <input type="checkbox" role="switch" data-setting="${key}" ${v[key] ? 'checked' : ''}>
-          <span class="opt-switch__track" aria-hidden="true"><span class="opt-switch__knob"></span></span>
-        </label>`;
-      const vol = (key, label, on) => `
-        <div class="opt-volume${on ? '' : ' is-off'}" data-vol="${key}">
-          <span class="opt-volume__label">${t(label)}</span>
-          <button class="opt-step" data-action="vol" data-arg="${key}:-5" aria-label="${esc(t('Bajar'))}">−</button>
-          <input type="range" min="1" max="100" step="1" value="${v[key]}" data-setting="${key}" aria-label="${esc(t(label))}" style="--v:${v[key]}%">
-          <button class="opt-step" data-action="vol" data-arg="${key}:5" aria-label="${esc(t('Subir'))}">+</button>
-          <output class="opt-volume__value" id="out-${key}">${v[key]}</output>
-        </div>`;
-      const tabs = [['pantalla', 'Pantalla'], ['sonido', 'Sonido'], ['idioma', 'Idioma'], ['partido', 'Partido']];
       const mc = L.matchCfg();
-      const panels = {
-        partido: `
-          <section class="opt-group"><h3>${t('Partido')}</h3>
+      /* casilla ON/OFF — la caja blanca con check navy del original */
+      const chk = (key, lab) => `<label class="opc5-sw">
+        <input type="checkbox" data-setting="${key}"${v[key] ? ' checked' : ''} aria-label="${esc(t(lab))}"><span class="opc5-sw__box" aria-hidden="true"></span><i class="on">ON</i><i class="off">OFF</i></label>`;
+      /* barra de volumen segmentada (el range real lleva la pista) */
+      const vol = (key, swKey, lab) => `<span class="opc5-vol${v[swKey] ? '' : ' is-off'}" data-vol="${key}">
+        <button class="opc5-vol__step" data-action="vol" data-arg="${key}:-5" aria-label="${esc(t('Bajar'))}">−</button><input type="range" min="1" max="100" step="1" value="${v[key]}" data-setting="${key}" aria-label="${esc(t(lab))}" style="--v:${v[key]}%"><button class="opc5-vol__step" data-action="vol" data-arg="${key}:5" aria-label="${esc(t('Subir'))}">+</button><output class="opc5-vol__out" id="out-${key}">${v[key]}</output></span>`;
+      const row = (lab, ctl, tip) => `<div class="opc5-row"><span class="opc5-row__lab"${tip ? ` data-tip="${esc(t(tip))}"` : ''}>${t(lab)}</span><span class="opc5-row__ctl">${ctl}</span></div>`;
+      return {
+        tag: t('Opciones'), title: t('Opciones'), cls: 'modal--opc5',
+        html: `<div class="options opc5">
+          <section class="opt-group opc5__grp" data-opc5="sonido"><h3>${t('Sonido')}</h3>
+            ${row('Música', vol('musicVol', 'music', 'Volumen de música') + chk('music', 'Música'), 'Música del menú')}
+            ${row('Sonido FX', vol('sfxVol', 'sfx', 'Volumen de efectos') + chk('sfx', 'Sonido FX'), 'Efectos de sonido')}
+          </section>
+          <section class="opt-group opc5__grp" data-opc5="pantalla"><h3>${t('Pantalla')}</h3>
+            ${row('Transiciones', chk('transitions', 'Transiciones entre pantallas') + `<span class="opt-speed${v.transitions ? '' : ' is-off'}" data-vol="transitionsVol"><span class="seg">${[['muy-lenta', 'Muy lenta'], ['lenta', 'Lenta'], ['normal', 'Normal'], ['rapida', 'Rápida']].map(([k, n]) =>
+              `<button class="${v.transitionSpeed === k ? 'is-on' : ''}" data-action="tspeed" data-arg="${k}">${t(n)}</button>`).join('')}</span><button class="opc5-btn" data-action="try-transition">${t('Probar')}</button></span>`, 'Barrido de izquierda a derecha que se desvanece poco a poco')}
+            ${row('Mostrar fondo', chk('background', 'Mostrar fondo'), 'Estadio difuminado detrás del menú')}
+          </section>
+          <section class="opt-group opc5__grp"><h3>${t('Color del juego')}</h3>
+            <div class="opt-color">
+              <input type="color" data-setting="themeColor" value="${typeof v.themeColor === 'string' && v.themeColor ? v.themeColor : '#2244aa'}" aria-label="${esc(t('Color principal'))}">
+              <div class="opt-color__txt"><b>${t('Color principal')}</b><span class="muted">${t('Recolorea la interfaz manteniendo el contraste. Las fotos y los dorados no cambian.')}</span></div>
+              <button class="opc5-btn" data-action="color-reset">${t('Azul por defecto')}</button>
+            </div>
+          </section>
+          <section class="opt-group opc5__grp" data-opc5="idioma"><h3>${t('Idioma del juego')}</h3>
+            <div class="lang-grid" role="radiogroup" aria-label="${esc(t('Idioma del juego'))}">
+              ${I.LANGS.map(l => `<button class="lang-card${l.code === I.lang ? ' is-on' : ''}" role="radio" aria-checked="${l.code === I.lang}" data-action="lang" data-arg="${l.code}" lang="${l.code}">
+                <span class="lang-card__flag">${I.flag(l.code)}</span><span class="lang-card__name">${l.name}</span></button>`).join('')}
+            </div>
+          </section>
+          <section class="opt-group opc5__grp" data-opc5="partido"><h3>${t('Partido')}</h3>
             <div class="opt-mcfg">
               ${G.icon('i3-keys', 'opt-mcfg__ic', PCF.icons3d.viewBox('i3-keys'))}
               <div class="opt-mcfg__chips">
@@ -8506,54 +8532,10 @@
                 <span class="opt-mcfg__chip">×${mc.speed}</span>
                 <span class="opt-mcfg__chip">${t(mc.comments ? 'Comentarios' : 'Sin comentarios')}</span>
               </div>
-              <button class="btn" data-open="partidocfg">${t('Configuración del partido')}</button>
-            </div>
-            <p class="note">${t('El modo, la velocidad y las teclas se guardan con la partida.')}</p>
-          </section>`,
-        sonido: `
-          <section class="opt-group"><h3>${t('Efectos')}</h3>
-            ${sw('sfx', 'Efectos de sonido', 'Pitidos, clics, goles y silbatos')}
-            ${vol('sfxVol', 'Volumen de efectos', v.sfx)}
-          </section>
-          <section class="opt-group"><h3>${t('Música')}</h3>
-            ${sw('music', 'Música del menú', 'Melodía en bucle mientras gestionas el club')}
-            ${vol('musicVol', 'Volumen de música', v.music)}
-          </section>`,
-        pantalla: `
-          <section class="opt-group"><h3>${t('Transiciones')}</h3>
-            ${sw('transitions', 'Transiciones entre pantallas', 'Barrido de izquierda a derecha que se desvanece poco a poco')}
-            <div class="opt-speed${v.transitions ? '' : ' is-off'}" data-vol="transitionsVol">
-              <span class="opt-volume__label">${t('Velocidad')}</span>
-              <div class="seg">${[['muy-lenta', 'Muy lenta'], ['lenta', 'Lenta'], ['normal', 'Normal'], ['rapida', 'Rápida']].map(([k, n]) =>
-                `<button class="${v.transitionSpeed === k ? 'is-on' : ''}" data-action="tspeed" data-arg="${k}">${t(n)}</button>`).join('')}</div>
-              <button class="btn btn--ghost opt-try" data-action="try-transition">${t('Probar')}</button>
+              <button class="opc5-btn" data-open="partidocfg">${t('Configuración del partido')}</button>
             </div>
           </section>
-          <section class="opt-group"><h3>${t('Fondo')}</h3>
-            ${sw('background', 'Mostrar fondo', 'Estadio difuminado detrás del menú')}
-          </section>
-          <section class="opt-group"><h3>${t('Color del juego')}</h3>
-            <div class="opt-color">
-              <input type="color" data-setting="themeColor" value="${typeof v.themeColor === 'string' && v.themeColor ? v.themeColor : '#2244aa'}" aria-label="${esc(t('Color principal'))}">
-              <div class="opt-color__txt"><b>${t('Color principal')}</b><span class="muted">${t('Recolorea la interfaz manteniendo el contraste. Las fotos y los dorados no cambian.')}</span></div>
-              <button class="btn btn--ghost" data-action="color-reset">${t('Azul por defecto')}</button>
-            </div>
-          </section>`,
-        idioma: `
-          <section class="opt-group"><h3>${t('Idioma del juego')}</h3>
-            <div class="lang-grid" role="radiogroup" aria-label="${esc(t('Idioma del juego'))}">
-              ${I.LANGS.map(l => `<button class="lang-card${l.code === I.lang ? ' is-on' : ''}" role="radio" aria-checked="${l.code === I.lang}" data-action="lang" data-arg="${l.code}" lang="${l.code}">
-                <span class="lang-card__flag">${I.flag(l.code)}</span><span class="lang-card__name">${l.name}</span></button>`).join('')}
-            </div>
-          </section>`
-      };
-      return {
-        tag: t('Opciones'), title: t('Opciones del juego'),
-        html: `<div class="options">
-          <div class="opt-tabs" role="tablist">${tabs.map(([k, n]) =>
-            `<button class="opt-tab${optTab === k ? ' is-on' : ''}" role="tab" aria-selected="${optTab === k}" data-action="opt-tab" data-arg="${k}">${t(n)}</button>`).join('')}</div>
-          <div class="opt-panel" role="tabpanel">${panels[optTab]}</div>
-          <p class="note">${t('Las opciones se guardan en este navegador.')}</p>
+          <div class="opc5-status">${t('Las opciones se guardan en este navegador.')}</div>
         </div>`
       };
     },
@@ -9030,11 +9012,7 @@
     if (m.hidden || leaving) return;
     current = null;
     selSlot = null;
-    /* La pestaña de opciones no persiste entre aperturas: entrar por OPCIONES
-       abre siempre en Pantalla; solo el acceso directo de idioma del launcher
-       abre en Idioma (la fija tras este reset). */
-    optTab = 'pantalla';
-    /* la pestaña de la ficha de empleado tampoco persiste entre aperturas:
+    /* la pestaña de la ficha de empleado no persiste entre aperturas:
        cada ficha aterriza en Resumen (F4.1), y el visor del árbol vuelve
        a la vista de conjunto sin selección ni filtro (F4.2) */
     empTab = 'resumen';
@@ -9667,7 +9645,6 @@
       if (SET.get('sfx')) Sound.click();
       refresh();
     },
-    'opt-tab'(k) { optTab = k; Sound.click(); refresh(); swapAnim(); },
     /* ---------- configuración del partido (F-39) ---------- */
     'mcfg-mode'(m) { L.matchCfgSet({ mode: m }); Sound.click(); refresh(); },
     'mcfg-speed'(k) { L.matchCfgSet({ speed: Number(k) }); Sound.click(); refresh(); },
@@ -10657,7 +10634,7 @@
     const { loaded } = L.init();
     const LA = PCF.launcher;
     LA.mount({ t, esc, fmt, G, L, D, I, SET, Sound, card, open, closeModal, renderAll, tip, transitionMs, fxLabel, textOf,
-      optionsTab(k) { optTab = k; open('opciones'); } });
+      optionsTab(k) { open('opciones'); const el = $(`#modal-body [data-opc5="${k}"]`); if (el) el.scrollIntoView({ block: 'start' }); } });
     PCF.setup.mount({ t, esc, L, G, SET, Sound, transitionMs, renderAll, speak });
     if (PCF.saveui) PCF.saveui.mount({ t, esc, L, Sound });
     PCF.teamsel.mount({ t, esc, G, SET, Sound, transitionMs });
