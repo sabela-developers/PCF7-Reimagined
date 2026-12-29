@@ -1,6 +1,46 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-06 FICHAR calcado a PCF5 «Jugadores a la venta» (sesión 57)
+
+**Hecho**: `fichar()` (pestaña Entradas) reproduce la tabla de
+`real640/venta.png` + `fichar_real.png` sobre el cromo `.scr--p5`.
+Panel blanco con rótulos itálicos JUGADOR|ME|MO|RESCISIÓN|FICHA|
+EDAD (RESCISIÓN en rojo como el original; los AÑOS de contrato del
+original no existen en la agenda — se muestra la edad real), bandas
+navy de demarcación (PORTEROS/DEFENSAS/MEDIOS/DELANTEROS) y filas
+`.item--mkt` regridadas: mini-crest del club vendedor (tag de
+demarcación si no resuelve), nombre+`.item__sub`+flags honestas,
+estrellas oro por media (fantasma mientras la ME es horquilla),
+ME como rango/exacto (`.item__media`), MO potencial del informe,
+RESCISIÓN=`buyClauseOf` real rojo, FICHA=`marketWage` semanal real,
+EDAD y la celda de acción con el ask (`.item__price`), Ojear/Ojeando
+y `data-open="negociar"`. Bandeja navy «JUGADORES A LA VENTA» +
+presupuesto a la derecha; `.p5status` con el pie `.list__foot`.
+Rail: SECRETARIO (`fichar-sec` — pliega el panel F-19 retintado con
+la figura del secretario técnico: retrato, sueldo real, metro de
+nivel y «Función sin cubrir»+Contratar si vacante, cromo de
+`sectec.png`), pestañas FICHAJES/SALIDAS como `.p5railbtn.opt-tab`
+(contrato de los smokes intacto) y caja de las 4 `card--kpi`
+compactas. Salidas conserva el cromo viejo hasta PV-07. CSS nuevo
+bloque `.p5mkt*` (~110 reglas) + retinte `.fmap`/`.card--kpi`/`.item`
+bajo `.scr--p5`; i18n ×7 (+4 claves: Rescisión, Secretario,
+Criterios de búsqueda — Ficha semanal ya existía).
+
+**Harnesses**: sin roturas de selector — migrados por semántica:
+`smoke-ojeadores-rango` (`.rival__est`→`.p5rivteam__est`, deuda de
+PV-04) y `smoke-ojeadores-expedicion` (la ME ya no lleva prefijo
+«Media» en la celda — assert a número); choque strict-mode
+`fichar-map-toggle`×2 resuelto con acción `fichar-sec` en el rail.
+`smoke-i18n-zonas` LOTE +9 claves de mercado. Todos verdes:
+pantallas, ficharmapa, f29-mapa, mercado (51), ojeadores×2, ventas,
+negociacion, staff, i18n-economia, i18n-zonas. `npm test` 171/171,
+`npm run build` OK.
+
+**Estado**: PV-06 **POR APROBAR**. Capturas para tu OK en
+`docs/factory/capturas/pv06-fichar-{1920,1440}.png` (comparar con
+`~/pcf5-work/real640/venta.png`). Siguiente: PV-07 según `VISUAL.md`.
+
 ## 2026-12-29 — PV-05 NOTICIAS calcadas a PCF5 «News extra» (sesión 56)
 
 **Hecho**: `noticias()` reproduce la ventana «News extra» de

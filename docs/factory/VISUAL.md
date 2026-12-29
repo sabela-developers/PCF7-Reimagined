@@ -30,7 +30,7 @@ Ref = captura real PCF5 en `~/pcf5-work/` o el repo preserve.
 | PV-03 | Calendario | `calendario` | `real640/cal.png` | POR APROBAR (2026-12-29, sesión 54) — `capturas/pv03-calendario-{1920,1440}.png` |
 | PV-04 | Ver rival | `rival` | `real640/verrival.png` | POR APROBAR (2026-12-29, sesión 55) — `capturas/pv04-rival-{1920,1440}.png` |
 | PV-05 | Noticias | `noticias` | `rk_notextra.png` (News extra) | POR APROBAR (2026-12-29, sesión 56) — `capturas/pv05-noticias-{1920,1440}.png` |
-| PV-06 | Fichar (mercado compra) | `fichar` | `fichar_real.png`, `real640/venta.png`, `real640/sectec.png` | pendiente |
+| PV-06 | Fichar (mercado compra) | `fichar` | `fichar_real.png`, `real640/venta.png`, `real640/sectec.png` | **POR APROBAR** (sesión 57): tabla por demarcaciones ME/MO/RESCISIÓN/FICHA/EDAD, rail SECRETARIO+pestañas, capturas `pv06-fichar-{1920,1440}.png` |
 | PV-07 | Salidas / ofertas | `salidas` | `real640/ofertas.png` | pendiente |
 | PV-08 | Negociación compra | `negociar` (modal) | cromo tabla PCF5 | pendiente |
 | PV-09 | Negociación venta | `negociarVenta` (modal) | cromo tabla PCF5 | pendiente |

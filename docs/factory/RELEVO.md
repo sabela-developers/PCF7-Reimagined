@@ -1,8 +1,20 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 56 — fase PV: PV-05 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 57 — fase PV: PV-06 POR APROBAR).
 
 ## Estado
+
+**PV-06 POR APROBAR** — FICHAR (mercado compra) calcado a «JUGADORES A LA
+VENTA» de PCF5 (`~/pcf5-work/real640/venta.png` + `fichar_real.png`,
+cromo `real640/sectec.png`), intento 1/3, a la primera. Capturas para
+tu OK en `docs/factory/capturas/pv06-fichar-{1920,1440}.png`.
+PV-01…PV-05 siguen POR APROBAR (`capturas/pv01…pv05-*-{1920,1440}.png`).
+Siguiente: **PV-07 — salidas/ofertas** (`real640/ofertas.png`, orden
+de `VISUAL.md`). Restricciones: la pestaña Salidas conserva su cromo
+viejo a propósito (PV-07 la calca); el rail usa acción `fichar-sec`
+(el `fichar-map-toggle` del panel queda único — strict-mode).
+
+## Estado anterior
 
 **PV-05 POR APROBAR** — NOTICIAS calcadas a la ventana «News extra» de
 PCF5 (`~/pcf5-work/rk_notextra.png`), intento 1/3, a la primera.

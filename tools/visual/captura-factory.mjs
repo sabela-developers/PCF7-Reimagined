@@ -1072,6 +1072,30 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(500);
   }
 
+  if (prep === 'fichar') {
+    /* PV-06: «JUGADORES A LA VENTA» con los tres estados de ojeo a la
+       vista — un informe completo (ME/MO exactas), un encargo en curso
+       («Ojeando») y el resto en horquilla honesta; la tabla se agrupa
+       por demarcación como en la pantalla original. */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      const vis = L.visibleTransfers();
+      s.know = s.know || {};
+      /* Los estados se siembran por demarcación (la tabla los agrupa
+         así): primer portero y primer defensa con informe completo,
+         segundo portero con ojeo en curso — al abrir se ven las tres
+         lecturas sin hacer scroll. */
+      const por = vis.filter(t => t.pos === 'POR'), def = vis.filter(t => t.pos === 'DEF');
+      if (por[0]) s.know[por[0].id] = 99;
+      if (por[1]) { s.know[por[1].id] = 2; L.scoutFocusToggle(por[1].id); }
+      if (def[0]) s.know[def[0].id] = 99;
+      if (def[1]) s.know[def[1].id] = 3;
+    });
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#scr-body .p5mkt .item[data-tr]', { timeout: 10000 });
+    await page.waitForTimeout(400);
+  }
+
   if (prep === 'interactivo') {
     /* F-40: el partido JUGABLE por la vía real — SEGUIR → previa →
        «Partido interactivo». La captura coge la jugada en marcha:

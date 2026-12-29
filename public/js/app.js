@@ -3781,6 +3781,20 @@
           <button class="fmap__clear" data-action="fichar-map-clear">${esc(t('Quitar filtro'))}</button>` : ''}
       </div>
       ${fmapOpen ? `<div class="fmap__panel">
+        ${(() => {
+          /* PV-06 · calco de sectec.png: la figura del secretario técnico
+             preside la búsqueda — retrato, sueldo real y metro de nivel;
+             la vacante se declara con Contratar (patrón F-04). */
+          const sec = staffPerson('secretario');
+          return `<div class="fmap__sec">
+            ${sec && sec.emp ? `<span class="fmap__face">${G.portrait(sec, true)}</span>` : '<span class="fmap__face fmap__face--vac"></span>'}
+            <div class="fmap__secwho"><b>${esc(sec && sec.emp ? sec.name : t('Función sin cubrir'))}</b>
+              <span>${esc(t('Secretario técnico'))}${sec && sec.emp ? ` · ${esc(t('Sueldo'))} ${mMoney1(sec.emp.salary)}/${esc(t('año'))}` : ''}</span>
+              ${sec && sec.emp ? `<span class="fmap__secmeter"><i style="width:${clamp((sec.emp.level || 1) * 10, 0, 100)}%"></i></span>`
+                : `<button class="btn btn--small" data-open="empleados">${t('Contratar')}</button>`}</div>
+            <div class="fmap__secrit">${esc(t('Criterios de búsqueda'))}</div>
+          </div>`;
+        })()}
         <div class="fmap__modes" role="tablist">
           <button class="fmap-club${fmapMode === 'agenda' ? ' is-on' : ''}" role="tab" aria-selected="${fmapMode === 'agenda'}" data-action="fichar-map-mode" data-arg="agenda">${esc(t('Agenda'))}</button>
           <button class="fmap-club${fmapMode === 'historial' ? ' is-on' : ''}" role="tab" aria-selected="${fmapMode === 'historial'}" data-action="fichar-map-mode" data-arg="historial">${esc(t('Historial'))}</button>
@@ -4243,63 +4257,117 @@
       const winTitle = (s.results || []).length < (L.WINTER_ROUND || 19)
         ? t('Mercado de fichajes · Verano {y}', { y: parseInt(D.season, 10) || 2000 })
         : t('Mercado de fichajes · Invierno {y}', { y: (parseInt(D.season, 10) || 2000) + 1 });
+      /* PV-06 — calco PCF5 «JUGADORES A LA VENTA» (~/pcf5-work/real640/
+         venta.png + fichar_real.png; cromo de sectec.png): panel blanco
+         con la tabla por demarcaciones, rótulos ME/MO/RESCISIÓN/FICHA/
+         EDAD (los AÑOS del original eran contrato — dato que la agenda
+         no transporta; la edad real sí), y rail con SECRETARIO (pliega
+         el panel de búsqueda F-19) + las pestañas del mercado. */
+      const POS_SEC = [['POR', 'Porteros'], ['DEF', 'Defensas'], ['MED', 'Medios'], ['DEL', 'Delanteros']];
+      const teamOf = tr => (D.teams || []).find(x => x && (x.name === tr.club || x.short === tr.club));
+      const rowP5 = tr => {
+        const done = s.signed.includes(tr.id);
+        /* La negativa del jugador (slice 15) queda visible el resto de
+           la temporada — no hay re-intento infinito: el futbolista ya
+           dijo que no y su respuesta es de la temporada, no del día. */
+        const refused = !done && Array.isArray(s.signRefused) && s.signRefused.includes(tr.id);
+        const price = L.transferPrice(tr);
+        /* F2-1a: la media se ve como RANGO hasta el informe completo
+           (la incertidumbre de la spec, nunca una cifra inventada). */
+        const sr = L.scoutRange ? L.scoutRange(tr) : { lo: tr.med, hi: tr.med, med: tr.med, exact: true, stage: 'informe' };
+        const enFoco = focusN > 0 && s.scoutFocus.indexOf(tr.id) >= 0;
+        const pr = L.potReadEntry ? L.potReadEntry(tr) : null;
+        /* F-07: fichar es negociar — la fila abre el modal de la
+           operación; una negociación rota deja veto unas semanas y
+           la abierta se reanuda donde quedó. */
+        const neg = L.negotiationFor ? L.negotiationFor(tr.id) : null;
+        const negOpen = neg && neg.status === 'open';
+        const negLocked = neg && !negOpen && (neg.closedUntil || 0) > (s.results || []).length;
+        const negTxt = done ? 'Fichado' : refused ? 'No quiere venir' : negLocked ? 'En espera' : negOpen ? 'Negociando…' : 'Negociar';
+        const can = !done && !refused && !negLocked && price <= s.budget;
+        /* F-28 §10: la llamada del agente dejó la entrada en la
+           agenda — el sello honesto de que él la ofreció. */
+        const agentCall = L.agentCalls && L.agentCalls()[tr.id];
+        const rep = L.reportOf ? L.reportOf(tr.id) : null;
+        const flags =
+          (tr.scout === 'inferior' ? `<b class="mkt-flag">${esc(t('Cantera'))}</b>` : '') +
+          (tr.note && tr.note.trim() ? `<b class="mkt-flag">${esc(t(tr.note))}</b>` : '') +
+          (rep && rep.kind === 'exp' ? `<b class="item__scouttag">${esc(t('informe de expedición'))}</b>`
+            : sr.stage === 'informe' ? `<b class="item__scouttag">${esc(t('informe completo'))}</b>`
+            : tr.scout ? `<b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : '') +
+          (agentCall ? `<b class="item__scouttag">${esc(t('ofrecido por su agente'))}</b>` : '') +
+          (refused ? `<b class="item__refused">${esc(t('no quiere venir'))}</b>` : '') +
+          (negLocked ? `<b class="item__refused">${esc(t('negociación rota'))}</b>` : '');
+        const tm = teamOf(tr);
+        const chip = tm ? G.crest(tm, 'mini-crest p5mkt__chip')
+          : `<span class="tag tag--sm pos-${tr.pos}">${esc(t(POS_SHORT[tr.pos] || tr.pos))}</span>`;
+        const medRead = sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}`;
+        const starN = clamp(Math.round((sr.exact ? sr.med : (sr.lo + sr.hi) / 2) / 20), 1, 5);
+        const clausula = L.buyClauseOf ? L.buyClauseOf(tr) : null;
+        return `<div class="item item--mkt${tr.scout ? ' item--scouted' : ''}${done ? ' is-done' : ''}${negOpen ? ' is-neg' : ''}${(refused || negLocked) ? ' is-off' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}>
+          <span class="p5mkt__c">${chip}</span>
+          <div class="item__main p5mkt__who"><div class="item__title">${esc(tr.name)}</div>
+            <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}</div>
+            ${flags ? `<div class="mkt-flags">${flags}</div>` : ''}</div>
+          <span class="p5mkt__stars${sr.exact ? '' : ' is-ghost'}" title="${esc(t(sr.exact ? 'Media' : 'Media {n}', { n: medRead }))}">${'★'.repeat(starN)}<i>${'★'.repeat(5 - starN)}</i></span>
+          <span class="p5mkt__me"><span class="item__media">${medRead}</span></span>
+          <span class="p5mkt__mo">${pr ? (pr.exact ? pr.pot : '≈' + pr.pot) : '·'}</span>
+          <span class="p5mkt__clau">${clausula != null ? mMoney(clausula) : '·'}</span>
+          <span class="p5mkt__wage">${mMoney1(L.marketWage(tr.med, tr.age))}</span>
+          <span class="p5mkt__age">${tr.age != null ? tr.age : '·'}</span>
+          <span class="p5mkt__ops"><span class="item__price" data-tip="${esc(t('El {club} pide {n}', { club: tr.club, n: mMoney(price) }))}">${mMoney(price)}</span>
+          ${sr.exact ? '' : `<button class="btn btn--ghost btn--small" data-action="tr-scout" data-arg="${tr.id}" title="${esc(t(enFoco ? 'Ojeo encargado: la red lo sigue de cerca' : 'Encargar informe de ojeadores'))}">${esc(t(enFoco ? 'Ojeando' : 'Ojear'))}</button>`}
+          <button class="btn p5mkt__neg" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></span></div>`;
+      };
+      const secRows = POS_SEC.map(([pos, lbl]) => {
+        const rows = fvis.filter(tr => tr.pos === pos);
+        if (!rows.length) return '';
+        return `<div class="p5mkt__sec">${t(lbl)}</div>${rows.map(rowP5).join('')}`;
+      }).join('');
+      /* Rail del original: SECRETARIO abre el panel de búsqueda del
+         secretario técnico (nuestro mapa-filtro F-19 con la figura del
+         responsable dentro) y las pestañas del mercado se llevan como
+         botones negro+oro (la clase opt-tab conserva el contrato). */
+      const rail = `<aside class="p5rail">
+        <button class="p5railbtn${fmapOpen ? ' is-on' : ''}" data-action="fichar-sec" aria-expanded="${fmapOpen ? 'true' : 'false'}">
+          ${G.icon('i3-scout', 'p5railbtn__ic', PCF.icons3d.viewBox('i3-scout'))}
+          <span class="p5railbtn__t">${t('Secretario')}</span></button>
+        <button class="p5railbtn p5railbtn--nav opt-tab is-on" role="tab" aria-selected="true" data-action="fichar-tab" data-arg="entradas"><span class="p5railbtn__t">${t('Fichajes')}</span></button>
+        <button class="p5railbtn p5railbtn--nav opt-tab" role="tab" aria-selected="false" data-action="fichar-tab" data-arg="salidas"><span class="p5railbtn__t">${t('Salidas')}</span>${abiertas ? ` <span class="opt-tab__n">${abiertas}</span>` : ''}</button>
+        <div class="p5mkt__info">
+          ${kpiCard('i3-cash', t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
+          ${kpiCard('i3-stadium', t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
+          ${kpiCard('i3-sign', t('Fichados'), s.signed.length, t('esta temporada'))}
+          ${kpiCard('i3-scout', t('Informes de ojeadores'), `${focusN}/${focusCap}`, t('en curso'))}
+        </div>
+      </aside>`;
       return {
-        tag: t('Fichar'), title: winTitle,
-        html: tabs + `<div class="cards cards--4">
-            ${kpiCard('i3-cash', t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
-            ${kpiCard('i3-stadium', t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
-            ${kpiCard('i3-sign', t('Fichados'), s.signed.length, t('esta temporada'))}
-            ${kpiCard('i3-scout', t('Informes de ojeadores'), `${focusN}/${focusCap}`, t('en curso'))}
+        tag: t('Fichar'), title: winTitle, p5: true,
+        html: `<div class="p5mkt">
+          <div class="p5mkt__main">
+            <div class="p5bar"><span class="p5bar__t">${t('Jugadores a la venta')}</span>
+              <span class="p5mkt__bud">${t('Presupuesto de fichajes')}: <b>${fmtMoney(s.budget)} ${unitM()}</b></span></div>
+            ${fmapHtml(vis)}
+            <div class="p5panel p5mkt__panel">
+              <div class="p5mkt__head">
+                <span class="p5mkt__h p5mkt__h--who">${t('Jugador')}</span>
+                <span class="p5mkt__h"></span>
+                <span class="p5mkt__h">${t('ME')}</span>
+                <span class="p5mkt__h">${t('MO')}</span>
+                <span class="p5mkt__h p5mkt__h--red">${t('Rescisión')}</span>
+                <span class="p5mkt__h">${t('Ficha semanal')}</span>
+                <span class="p5mkt__h">${t('Edad')}</span>
+                <span class="p5mkt__h"></span>
+              </div>
+              <div class="list p5mkt__list">${fvis.length ? secRows : `<p class="note">${esc(t('Sin jugadores de {o} en la agenda.', { o: fmapClub || fmapName(fmapCountry) }))}</p>`}</div>
+            </div>
+            <div class="p5status">${(() => {
+              const ocultos = (D.transfers || []).filter(tr => tr.scout).length - L.visibleTransfers().filter(tr => tr.scout).length;
+              return ocultos > 0 ? `<span class="list__foot">${esc(t('{n} jugadores sin rastrear — un mejor ojeador ampliaría la agenda.', { n: ocultos }))}</span>` : '';
+            })()}</div>
           </div>
-          ${fmapHtml(vis)}
-          <div class="list">${fvis.length ? fvis.map(tr => {
-            const done = s.signed.includes(tr.id);
-            /* La negativa del jugador (slice 15) queda visible el resto de
-               la temporada — no hay re-intento infinito: el futbolista ya
-               dijo que no y su respuesta es de la temporada, no del día. */
-            const refused = !done && Array.isArray(s.signRefused) && s.signRefused.includes(tr.id);
-            const price = L.transferPrice(tr);
-            /* F2-1a: la media se ve como RANGO hasta el informe completo
-               (la incertidumbre de la spec, nunca una cifra inventada). */
-            const sr = L.scoutRange ? L.scoutRange(tr) : { lo: tr.med, hi: tr.med, med: tr.med, exact: true, stage: 'informe' };
-            const enFoco = focusN > 0 && s.scoutFocus.indexOf(tr.id) >= 0;
-            const pr = L.potReadEntry ? L.potReadEntry(tr) : null;
-            /* F-07: fichar es negociar — la fila abre el modal de la
-               operación; una negociación rota deja veto unas semanas y
-               la abierta se reanuda donde quedó. */
-            const neg = L.negotiationFor ? L.negotiationFor(tr.id) : null;
-            const negOpen = neg && neg.status === 'open';
-            const negLocked = neg && !negOpen && (neg.closedUntil || 0) > (s.results || []).length;
-            const negTxt = done ? 'Fichado' : refused ? 'No quiere venir' : negLocked ? 'En espera' : negOpen ? 'Negociando…' : 'Negociar';
-            const can = !done && !refused && !negLocked && price <= s.budget;
-            /* F-28 §10: la llamada del agente dejó la entrada en la
-               agenda — el sello honesto de que él la ofreció. */
-            const agentCall = L.agentCalls && L.agentCalls()[tr.id];
-            const rep = L.reportOf ? L.reportOf(tr.id) : null;
-            const flags =
-              (tr.scout === 'inferior' ? `<b class="mkt-flag">${esc(t('Cantera'))}</b>` : '') +
-              (pr ? `<b class="mkt-flag mkt-flag--pot">${esc(t('Potencial {n}', { n: (pr.exact ? '' : '≈') + pr.pot }))}</b>` : '') +
-              (tr.note && tr.note.trim() ? `<b class="mkt-flag">${esc(t(tr.note))}</b>` : '') +
-              (rep && rep.kind === 'exp' ? `<b class="item__scouttag">${esc(t('informe de expedición'))}</b>`
-                : sr.stage === 'informe' ? `<b class="item__scouttag">${esc(t('informe completo'))}</b>`
-                : tr.scout ? `<b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : '') +
-              (agentCall ? `<b class="item__scouttag">${esc(t('ofrecido por su agente'))}</b>` : '') +
-              (refused ? `<b class="item__refused">${esc(t('no quiere venir'))}</b>` : '') +
-              (negLocked ? `<b class="item__refused">${esc(t('negociación rota'))}</b>` : '');
-            return `<div class="item item--mkt${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}>
-              ${mktFaceHtml(tr.id, tr.pos)}
-              <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}</div>
-              ${flags ? `<div class="mkt-flags">${flags}</div>` : ''}</div>
-              <div class="item__side"><span class="item__price">${mMoney(price)}</span>
-              <div class="item__btns">
-              ${sr.exact ? '' : `<button class="btn btn--ghost btn--small" data-action="tr-scout" data-arg="${tr.id}" title="${esc(t(enFoco ? 'Ojeo encargado: la red lo sigue de cerca' : 'Encargar informe de ojeadores'))}">${esc(t(enFoco ? 'Ojeando' : 'Ojear'))}</button>`}
-              <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div></div></div>`;
-          }).join('') : `<p class="note">${esc(t('Sin jugadores de {o} en la agenda.', { o: fmapClub || fmapName(fmapCountry) }))}</p>`}</div>
-          ${(() => {
-            const ocultos = (D.transfers || []).filter(tr => tr.scout).length - L.visibleTransfers().filter(tr => tr.scout).length;
-            return ocultos > 0 ? `<div class="list__foot">${esc(t('{n} jugadores sin rastrear — un mejor ojeador ampliaría la agenda.', { n: ocultos }))}</div>` : '';
-          })()}`
+          ${rail}
+        </div>`
       };
     },
 
@@ -8669,6 +8737,7 @@
        el patrón swapSide de la Base de datos) y país/club repintan la
        lista ya acotada. */
     'fichar-map-toggle'() { fmapOpen = !fmapOpen; Sound.click(); refresh(); },
+    'fichar-sec'() { fmapOpen = !fmapOpen; Sound.click(); refresh(); },
     'fichar-map-region'(k) {
       fmapRegion = String(k) || 'mundo';
       Sound.click();

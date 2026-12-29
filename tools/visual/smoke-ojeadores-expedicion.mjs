@@ -307,7 +307,7 @@ const fichaUi = await page.evaluate((rid) => {
 }, repId);
 console.log('  fichaUi:', JSON.stringify(fichaUi));
 check(fichaUi.badge === 'informe de expedición', `badge del informado: «${fichaUi.badge}»`);
-check(fichaUi.media && /^Media \d+$/.test(fichaUi.media), `media real en la fila («${fichaUi.media}»)`);
+check(fichaUi.media && /^\d+$/.test(fichaUi.media), `media real en la celda ME («${fichaUi.media}»)`);
 await page.locator(`#scr-body .item[data-tr="${repId}"] [data-open="negociar"]`).first().click();
 await page.waitForSelector('#modal-body .neg__head', { timeout: 8000 });
 const negRep = await page.evaluate(() => {

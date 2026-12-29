@@ -72,6 +72,9 @@ const LOTE = [
   // papel «News extra» (PV-05): secciones, semanas y la sanción de la roja
   'Lesiones', 'Sanciones', 'Actual', 'Semanas', 'General', 'Anterior',
   'Sin noticias en esta sección.', '{p} cumplirá un partido de sanción tras la expulsión.',
+  // mercado «Jugadores a la venta» (PV-06): rótulos de la tabla y el rail
+  'Rescisión', 'Secretario', 'Criterios de búsqueda', 'Jugadores a la venta', 'Ficha semanal',
+  'Mercado de fichajes · Verano {y}', 'ME', 'MO', 'Presupuesto de fichajes',
   // crónicas del partido: tarjetas (la roja y la segunda amarilla fueron la
   // deuda real descubierta por este harness en su primer recorrido vivo)
   'Tarjeta amarilla para {p}', '¡Tarjeta roja para {p}!', 'Segunda amarilla para {p}: ¡expulsado!',
