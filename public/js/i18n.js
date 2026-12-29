@@ -1145,6 +1145,14 @@ PCF.i18n = (() => {
     "Sano": ["Sano", "Apte", "Fit", "Zdrowy", "Здоров", "健康", "健康"],
     "TOTAL EQUIPO": ["TOTALE SQUADRA", "TOTAL ÉQUIPE", "TEAM GESAMT", "SUMA ZESPOŁU", "ИТОГО КОМАНДА", "チーム合計", "全队合计"],
 
+    /* ---- PV-10: GESTION DE LA PLANTILLA (calco PCF5) — rótulos de la
+       tabla por secciones: la pareja de años del contrato (quedan/
+       total) y el sí/no de la columna CED del original. ---- */
+    "Gestión de la plantilla": ["Gestione della rosa", "Gestion de l'effectif", "Kaderverwaltung", "Zarządzanie kadrą", "Управление составом", "スカッド管理", "阵容管理"],
+    "Años": ["Anni", "Ans", "Jahre", "Lata", "Годы", "年", "年"],
+    "Sí": ["Sì", "Oui", "Ja", "Tak", "Да", "はい", "是"],
+    "No": ["No", "Non", "Nein", "Nie", "Нет", "いいえ", "否"],
+
     // ----- Familia de plantilla: ALINEACIÓN y convocatoria -----
     "Alineación y convocatoria": ["Formazione e convocati", "Composition et convocation", "Aufstellung und Kader", "Skład i powołani", "Состав и заявка", "スタメンと召集", "首发与名单"],
     "Convocatoria": ["Convocati", "Convocation", "Kader", "Powołani", "Заявка", "召集", "名单"],

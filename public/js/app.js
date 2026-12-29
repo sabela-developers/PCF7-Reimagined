@@ -2487,17 +2487,18 @@
   /* El bloque de cedidos en curso en Plantilla (slice 16): lectura
      honesta — nombre, destino y la vuelta segura al final de la
      temporada. Sin ficha interactiva en v1: el cedido no entrena, no
-     juega y no cobra del club mientras está fuera. */
+     juega y no cobra del club mientras está fuera. PV-10: sección
+     «CEDIDOS» al pie de la tabla PCF5, mismo molde de rótulo navy. */
   function cedidosHtml() {
     if (!L.userLoanList) return '';
     const list = L.userLoanList();
     if (!list.length) return '';
-    const rows = list.map(x => `<div class="item"><div class="item__main">
-      <div class="item__title">${esc(x.name)} · ${t(POS[x.pos] || x.pos)} · ${x.med}</div>
-      <div class="item__sub">${(typeof x.loanOpt === 'number' && x.loanOpt > 0)
+    const rows = list.map(x => `<div class="p5plant__cedrow">
+      <span class="p5plant__cedwho">${mktFaceHtml(x.id, x.pos)}<b>${esc(x.name)}</b><span class="p5plant__cedmeta">${t(POS[x.pos] || x.pos)} · ${x.med}</span></span>
+      <span class="p5plant__cedto">${(typeof x.loanOpt === 'number' && x.loanOpt > 0)
         ? t('Cedido en el {club} — vuelve al final de la temporada; el destino tiene opción de compra de {n}', { club: x.loanToName || '', n: mMoney(x.loanOpt) })
-        : t('Cedido en el {club} — vuelve al final de la temporada', { club: x.loanToName || '' })}</div></div></div>`).join('');
-    return `<div class="field" style="margin-top:14px"><span class="field__label">${t('Cedidos')}</span><div class="list">${rows}</div></div>`;
+        : t('Cedido en el {club} — vuelve al final de la temporada', { club: x.loanToName || '' })}</span></div>`).join('');
+    return `<div class="p5plant__ced"><div class="p5plant__sec p5plant__sec--ced">${t('Cedidos')}</div>${rows}</div>`;
   }
 
   /* El aviso de la ventana de cesiones en el cierre (slice 16): nadie
@@ -5360,42 +5361,110 @@
       };
     },
 
+    /* PV-10 — calco PCF5 de «GESTION DE LA PLANTILLA» (referencia
+       ~/pcf5-work/real640/plantilla.png + análisis del preserve
+       docs/PCF5-log 2026-12-03): panel blanco con la tabla por
+       demarcaciones — rótulo navy PORTEROS/DEFENSAS/MEDIOS/DELANTEROS,
+       orden por media descendente dentro de cada sección —, dorsal navy,
+       nombre navy con bandera del extranjero y estrellas oro con medias
+       (floor((med+1)/10) medias-estrellas, la regla medida en el
+       original), ME rojo · MO acero · CED oliva · FICHA granate ·
+       AÑOS navy en pareja QUEDAN/TOTAL (la celda TOTAL amarilla con
+       dígito rojo cuando queda un año — la llamada a renovar del
+       original). La fila conserva la © del capitán, los chips reales
+       (cedido/nuevo/transferible/INT) y el estado en la banda derecha;
+       JUVENILES y el ambiente del vestuario viven en el rail como en el
+       cromo original. */
     plantilla() {
       const s = S();
       const xi = new Set(s.xi);
       const aLaVenta = new Set(L.transferListed ? L.transferListed() : []);
-      /* F2-4 — el brazalete en la tabla: la © marca a los capitanes por
-         su orden (el primero es el capitán de referencia) y el ambiente
-         del vestuario se lee arriba con su barra propia. */
       const caps = new Map((L.captains ? L.captains() : []).map((id, i) => [id, i + 1]));
       const mood = L.lockerMood ? L.lockerMood() : null;
-      /* F-37 — la franja del parón FIFA: los convocados fuera con su cara
-         y su bandera, en vez de leerlos uno a uno en la tabla. */
       const intlOut = s.squad.filter(p => p.intlAway);
-      const intlBar = intlOut.length ? `<div class="intlbar">
-        <span class="intlbar__k">${t('Parón FIFA')}</span>
-        ${intlOut.map(p => `<span class="intlbar__p" data-tip="${esc(p.name)}${p.nat ? ' · ' + esc(p.nat) : ''}">${mktFaceHtml(p.id, p.pos)}${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}</span>`).join('')}
+      const intlBar = intlOut.length ? `<div class="p5panel p5plant__intl">
+        <span class="p5plant__intlb">${t('Parón FIFA')}</span>
+        <div class="intlbar">
+          ${intlOut.map(p => `<span class="intlbar__p" data-tip="${esc(p.name)}${p.nat ? ' · ' + esc(p.nat) : ''}">${mktFaceHtml(p.id, p.pos)}${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}</span>`).join('')}
+        </div>
         <span class="intlbar__n">${t('{n} con la selección', { n: intlOut.length })}</span></div>` : '';
-      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
-      const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
+      const y0 = parseInt(D.season, 10) || 2000;
       const targetYear = L.contractTargetYear ? L.contractTargetYear() : null;
-      const contractCell = p => {
-        const end = (typeof p.contractEnd === 'number' && isFinite(p.contractEnd)) ? p.contractEnd : null;
-        const last = end != null && end === targetYear;
-        const refused = last && p.contractRefusal === targetYear;
-        return `<td class="num ctr"><span class="ctr__year">${end || '—'}</span>${last ? `<span class="ctr__tag${refused ? ' ctr__tag--refused' : ''}">${t(refused ? 'No renueva' : 'Último año')}</span>` : ''}</td>`;
+      /* La bandera del original es la del extranjero de la liga jugada
+         (country!=22 en la DB de PCF5); la nuestra es el país del mundo
+         canonizado a ISO3 como hace la alineación. */
+      const ligaNat = natCanon(fmapName(String(D.country || '')));
+      const flagOf = p => {
+        const c = natCanon(p.nat);
+        return (c && c !== ligaNat && window.PCFFlagIcons) ? PCFFlagIcons.html(c) : '';
       };
+      const stars5 = med => {
+        const halves = clamp(Math.floor(((med || 0) + 1) / 10), 0, 10);
+        return `<span class="p5plant__stars" title="${esc(t('Media'))} ${med}"><i>★★★★★</i><b style="width:${halves * 10}%">★★★★★</b></span>`;
+      };
+      const SEC = [['POR', 'Porteros'], ['DEF', 'Defensas'], ['MED', 'Medios'], ['DEL', 'Delanteros']];
+      const anyosCells = p => {
+        const end = (typeof p.contractEnd === 'number' && isFinite(p.contractEnd)) ? p.contractEnd : null;
+        if (p.loanFrom || end == null) return `<td class="p5plant__y"><span class="p5plant__yv">—</span></td><td class="p5plant__y"><span class="p5plant__yv">—</span></td>`;
+        const quedan = Math.max(1, end - y0);
+        const total = (typeof p.contractTotal === 'number' && isFinite(p.contractTotal) && p.contractTotal >= quedan)
+          ? p.contractTotal : quedan;
+        return `<td class="p5plant__y"><span class="p5plant__yv">${quedan}</span></td>`
+          + `<td class="p5plant__y"><span class="p5plant__yv${quedan === 1 ? ' is-last' : ''}">${total}</span></td>`;
+      };
+      const statusCell = p => {
+        const st = p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>`
+          : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>`
+          : p.intlAway ? `<span class="status status--warn">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}${t('Con la selección')}</span>`
+          : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>`
+          : `<span class="status">${t('Suplente')}</span>`;
+        /* El tag de último año vive en la banda de estado: en el cromo
+           original la celda TOTAL amarilla ya es la llamada, y el tag
+           narrado no debe pisar la pareja de cifras navy. */
+        const end = p.contractEnd;
+        const last = !p.loanFrom && end === targetYear;
+        const refused = last && p.contractRefusal === targetYear;
+        const tag = last ? ` <span class="ctr__tag${refused ? ' ctr__tag--refused' : ''}">${t(refused ? 'No renueva' : 'Último año')}</span>` : '';
+        return `<td class="p5plant__st">${st}${tag}</td>`;
+      };
+      const rowP5 = p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
+        <td class="p5plant__num">${p.num}</td>
+        <td class="p5plant__name">${flagOf(p)}<b>${esc(p.name)}</b>${caps.has(p.id) ? ` <span class="tag tag--cap" title="${esc(t('Capitán'))}">©${caps.get(p.id) > 1 ? caps.get(p.id) : ''}</span>` : ''}${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}${p.intlAway ? ` <span class="tag tag--int">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}INT</span>` : ''}</td>
+        <td class="p5plant__s">${stars5(p.med)}</td>
+        <td class="p5plant__me">${p.med}</td>
+        <td class="p5plant__mo">${p.moral}</td>
+        <td class="p5plant__ced">${p.loanFrom ? t('Sí') : t('No')}</td>
+        <td class="p5plant__fich">${p.loanFrom ? '—' : mMoney1(L.wageOf(p))}</td>
+        ${anyosCells(p)}
+        ${statusCell(p)}
+      </tr>`;
+      const secRows = SEC.map(([pos, lbl]) => {
+        const sec = s.squad.filter(p => p.pos === pos).sort((a, b) => b.med - a.med);
+        if (!sec.length) return '';
+        return `<tr class="p5plant__sec"><td colspan="10">${t(lbl)}</td></tr>${sec.map(rowP5).join('')}`;
+      }).join('');
       return {
-        tag: t('Plantilla'), title: `${t('Plantilla')} · ${L.team(U).name} ${D.season}`,
-        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}${mood != null ? ` ${t('Ambiente del vestuario:')}` : ''}</p>${mood != null ? `<span class="plantilla__mood">${meter(Math.round(mood))}</span>` : ''}<button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div>${intlBar}<table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
-          <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
-            <td class="num">${p.num}</td>
-            <td><strong>${esc(p.name)}</strong>${caps.has(p.id) ? ` <span class="tag tag--cap" title="${esc(t('Capitán'))}">©${caps.get(p.id) > 1 ? caps.get(p.id) : ''}</span>` : ''}${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}${p.intlAway ? ` <span class="tag tag--int">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}INT</span>` : ''}</td>
-            <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
-            <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
-            ${contractCell(p)}
-            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : p.intlAway ? `<span class="status status--warn">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}${t('Con la selección')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
-          </tr>`).join('')}</tbody></table>${cedidosHtml()}`
+        tag: t('Plantilla'), title: t('Gestión de la plantilla'), p5: true,
+        html: `<div class="p5plant">
+          <div class="p5plant__main">
+            <div class="p5panel p5plant__panel">
+              <div class="p5plant__labels"><span class="p5plant__h p5plant__h--n">${t('Nº')}</span><span></span><span></span>
+                <span class="p5plant__h">${t('ME')}</span><span class="p5plant__h">${t('MO')}</span><span class="p5plant__h">${t('Cedido')}</span>
+                <span class="p5plant__h p5plant__h--red">${t('Ficha semanal')}</span><span class="p5plant__h p5plant__h--y" >${t('Años')}</span><span></span></div>
+              <div class="p5plant__scroll">
+                <table class="tbl tbl--p5plant"><colgroup><col class="c-num"><col><col class="c-st"><col class="c-fig"><col class="c-fig"><col class="c-fig"><col class="c-fich"><col class="c-y"><col class="c-y"><col class="c-st2"></colgroup>
+                <tbody>${secRows}</tbody></table>
+                ${cedidosHtml()}
+              </div>
+            </div>
+            <div class="plantilla__bar p5status">${t('Pulsa un jugador para ver su ficha.')}</div>
+          </div>
+          <aside class="p5rail">
+            <button class="p5railbtn" data-open="filial"><span class="p5railbtn__t">${t('Ver filial')}</span></button>
+            ${mood != null ? `<div class="p5panel p5plant__mood"><span class="p5plant__moodband">${t('Ambiente del vestuario:')}</span><span class="plantilla__mood">${meter(Math.round(mood))}</span></div>` : ''}
+            ${intlBar}
+          </aside>
+        </div>`
       };
     },
 

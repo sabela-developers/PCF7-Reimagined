@@ -2862,6 +2862,13 @@ PCF.league = (() => {
     const m = /-[py]\d+$/.test(s) ? null : /Q\d+/.exec(s);
     return (m && m[0]) || String(p.raw || p.name || p.id || 'x').toLowerCase();
   }
+  /* La duración firmada acompaña al año de fin (pareja QUEDAN/TOTAL de la
+     plantilla PCF5 — se bifurcan al avanzar la carrera): se sella en el
+     momento de la firma como fin − año de la temporada en curso. */
+  function contractSeal(p) {
+    const y0 = parseInt(D.season, 10) || 2000;
+    p.contractTotal = Math.max(1, (typeof p.contractEnd === 'number' && isFinite(p.contractEnd) ? p.contractEnd : y0) - y0);
+  }
 
   /* Migración sin subir VERSION: los legados sin año de fin firman «hoy»
      entero con las bandas — nunca expira en el verano de la migración,
@@ -2876,6 +2883,12 @@ PCF.league = (() => {
       if (p.loanFrom) return;
       if (!(typeof p.contractEnd === 'number' && isFinite(p.contractEnd) && p.contractEnd > 0)) {
         p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, contractSeedOf(p));
+      }
+      /* Los contratos de carreras anteriores al sello quedan con el
+         restante como total aproximado (el año de firma no se guardaba):
+         la pareja n/n es la apariencia honesta de toda primera temporada. */
+      if (!(typeof p.contractTotal === 'number' && isFinite(p.contractTotal) && p.contractTotal > 0)) {
+        contractSeal(p);
       }
     });
   }
@@ -3021,6 +3034,7 @@ PCF.league = (() => {
        aplica sobre la ficha ya negociada por el secretario. */
     const disc = (VCFG().promDisc || {})[promiseRole] ?? 0;
     p.contractEnd = info.contractEndNew;
+    contractSeal(p);
     p.wage = Math.max(0.3, Math.round(info.wage * (1 - disc) * 10) / 10);
     delete p.contractRefusal;
     if (disc) promiseOffer(id, promiseRole);
@@ -3363,6 +3377,7 @@ PCF.league = (() => {
     signLogAdd('in', 'fichaje', { name: p.name, club: p.loanFromName, n: price });
     delete p.loanFrom; delete p.loanFromName; delete p.loanYear; delete p.loanOpt;
     p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, String(p.id || 'x'));
+    contractSeal(p);
     p.wage = marketWage(p.med, p.age);
     addNews('{name} se queda en propiedad: el club ejerce la opción de compra y lo ficha por {n} millones.', { name: p.name, n: nprice }, 'Club');
     return true;
@@ -4310,7 +4325,7 @@ PCF.league = (() => {
       while (used.has(num)) num++;
       const signing = { id: 'f' + t.id, num, name: t.name, short: t.short, pos: t.pos, med: t.med,
         age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true,
-        trust: VCFG().trustNew ?? 70, wage, contractEnd: y0 + years };
+        trust: VCFG().trustNew ?? 70, wage, contractEnd: y0 + years, contractTotal: years };
       /* El techo transportado del mercado entra también en la plantilla —
          la misma regla que sign(). */
       if (typeof t.potential === 'number' && isFinite(t.potential)) signing.potential = t.potential;
@@ -4475,6 +4490,7 @@ PCF.league = (() => {
       pos: b.snap.pos, med, age, nat: b.snap.nat || null, f: b.snap.f || null,
       moral: 94, form: 93, injured: 0, signed: true, trust: VCFG().trustNew ?? 70,
       wage: marketWage(med, age), contractEnd: contractEndFor(med, age, med, pid) };
+    contractSeal(back);
     S.squad.push(back);
     signLogAdd('in', 'recompra', { name: b.snap.name, club: b.club, n: b.price });
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push(pid);
@@ -11237,6 +11253,7 @@ PCF.league = (() => {
     let num = 22;
     while (used.has(num)) num++;
     const signing = { id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, trust: VCFG().trustNew ?? 70, wage: marketWage(t.med, t.age), contractEnd: contractEndFor(t.med, t.age, t.potential || t.med, 'f' + id) };
+    contractSeal(signing);
     /* El techo transportado del mercado entra también en la plantilla:
        sin él la vista previa de renovación de un protegido joven usaría
        pot=med mientras el verano lee su curva real del pack. */
@@ -11272,13 +11289,15 @@ PCF.league = (() => {
        históricas se componían por máximo en esta misma línea). */
     const juvFx = Math.max(fxm.juvenil_metodo || 0, fxm.juv_tecnica || 0, fxm.juv_tactica || 0, fxm.juv_fisica || 0, fxm.juv_equilibrada || 0);
     const med = clamp(Math.round(y.potential * 0.75) - (4 - Math.round(juvFx * 3)) + (h % 3), 50, 70);
-    S.squad.push({
+    const yp = {
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
       age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true,
       trust: VCFG().trustNew ?? 70,
       potential: y.potential, wage: marketWage(med, y.age),
       contractEnd: contractEndFor(med, y.age, y.potential || med, 'y' + id)
-    });
+    };
+    contractSeal(yp);
+    S.squad.push(yp);
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('y' + id);
     addNews(y.potential >= 88
       ? '¡La perla {name} sube al primer equipo! En el filial llevan meses avisando de que es diferente.'

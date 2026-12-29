@@ -115,6 +115,10 @@
          reales (traspasos, cláusula, lesión, sanción): el papel
          «News extra» PV-05 abre en FICHAJES poblado como la
          referencia.
+         'plantilla' = 6 jornadas + dos contratos en último año +
+         transferible/lesionado/sancionado sembrados: la tabla PV-10
+         por demarcaciones con la banda de estado viva (la captura de
+         PV-10: cifras con las tintas del original y TOTAL amarillo).
          'promanager' = la SELECCIÓN DE OFERTAS del modo Pro: launcher →
          tarjeta Promanager → setup → ofertas de España 2000/01 con sus
          objetivos firmados y el Sevilla elegido (la captura de F-26;
@@ -1094,6 +1098,31 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('[data-open="fichar"]');
     await page.waitForSelector('#scr-body .p5mkt .item[data-tr]', { timeout: 10000 });
     await page.waitForTimeout(400);
+  }
+
+  if (prep === 'plantilla') {
+    /* PV-10: GESTION DE LA PLANTILLA tras varias jornadas reales — la
+       tabla por demarcaciones llega poblada y con la banda de estado
+       viva: dos contratos en su último año (celda TOTAL amarilla con
+       dígito rojo y tag «Último año»), un transferible por la vía real
+       (transferList), un lesionado y un sancionado sembrados, y los
+       titulares marcados. */
+    await avanzarJornadas(page, 6, { seed: 7 });
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      const y1 = L.contractTargetYear();
+      const cortos = [s.squad.find(p => p.pos === 'DEF'), s.squad.find(p => p.pos === 'DEL')];
+      cortos.filter(Boolean).forEach(p => { p.contractEnd = y1; p.contractTotal = 3; });
+      const ven = s.squad.find(p => p.pos === 'MED' && p.contractEnd > y1);
+      if (ven) L.transferList(ven.id);
+      const inj = s.squad.find(p => p.pos === 'DEF' && !s.xi.includes(p.id));
+      if (inj) inj.injured = 3;
+      const san = s.squad.find(p => p.pos === 'DEL' && !s.xi.includes(p.id) && !p.injured && p.contractEnd > y1);
+      if (san) { san.suspended = 1; san.suspendedAt = s.ev; }
+    });
+    await page.locator('[data-open="plantilla"]').first().click();
+    await page.waitForSelector('#scr-body .p5plant .tbl--p5plant tr.is-click', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(500);
   }
 
   if (prep === 'interactivo') {

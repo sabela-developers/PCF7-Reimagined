@@ -9296,3 +9296,112 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .modal--neg5 .neg__log-list li:last-child{border-bottom:0}
 .modal--neg5 .neg__log-list li::before{content:'▶';position:absolute;left:0;top:1px;
  font-size:9px;color:#a80000}
+
+/* ---------- PV-10 PLANTILLA p5 (GESTION DE LA PLANTILLA) ----------
+   Calco del panel blanco por demarcaciones de PCF5: rótulos navy por
+   sección, cifras con las tintas muestreadas del original (ME rojo
+   212,63,0 · MO acero 75,109,172 · CED oliva 100,130,10 · FICHA granate
+   150,0,0 · AÑOS navy 42,63,170), TOTAL en amarillo (255,255,170) con
+   dígito rojo (255,31,0) cuando queda un año de contrato. */
+.scr--p5 .p5plant{display:grid;grid-template-columns:minmax(0,1fr) 218px;
+  gap:14px;align-items:start}
+.scr--p5 .p5plant__main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.scr--p5 .p5plant__panel{padding:0;overflow:hidden;
+  background:linear-gradient(180deg,#fdfdfd,#f3f4f8)}
+.scr--p5 .p5plant__labels{display:grid;
+  grid-template-columns:52px minmax(0,1fr) 96px 48px 48px 52px 96px 44px 44px 196px;
+  align-items:end;padding:8px 10px 3px;border-bottom:2px solid #0000be;
+  background:linear-gradient(180deg,#fff,#f0f2f8)}
+.scr--p5 .p5plant__h{font:italic 700 11.5px/1.1 var(--font-sport);
+  letter-spacing:.06em;text-transform:uppercase;color:#0000be;text-align:center}
+.scr--p5 .p5plant__h--n{color:#000080;text-align:center}
+.scr--p5 .p5plant__h--red{color:#960000}
+.scr--p5 .p5plant__h--y{grid-column:8/10}
+.scr--p5 .p5plant__scroll{max-height:calc(100vh - 330px);overflow:auto}
+/* la tabla: sin la piel global de .tbl — filas claras, rótulos navy */
+.scr--p5 .tbl--p5plant{table-layout:fixed;width:100%;border-collapse:collapse;
+  background:transparent;box-shadow:none}
+.scr--p5 .tbl--p5plant col.c-num{width:52px}
+.scr--p5 .tbl--p5plant col.c-st{width:96px}
+.scr--p5 .tbl--p5plant col.c-fig{width:48px}
+.scr--p5 .tbl--p5plant col.c-fich{width:96px}
+.scr--p5 .tbl--p5plant col.c-y{width:44px}
+.scr--p5 .tbl--p5plant col.c-st2{width:196px}
+.scr--p5 .tbl--p5plant td{border:0;border-bottom:1px solid #dfe3ec;
+  padding:3px 6px;font:600 13px/1.5 var(--font-sport);color:#1a2a5a;
+  background:transparent;vertical-align:middle}
+.scr--p5 .tbl--p5plant tr.is-click:hover td{background:#eef1fa}
+.scr--p5 .tbl--p5plant tr.p5plant__sec td{padding:4px 10px 3px;
+  background:linear-gradient(180deg,#0000be,#00008f);
+  color:#fff;font:700 12.5px/1.2 var(--font-sport);letter-spacing:.22em;
+  text-transform:uppercase;border-bottom:1px solid #000070;
+  text-shadow:1px 1px 0 #000050}
+.scr--p5 .tbl--p5plant td.p5plant__num{padding-left:10px;text-align:center;
+  color:#000080;font-weight:700}
+.scr--p5 .tbl--p5plant td.p5plant__name{white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;color:#000080}
+.scr--p5 .tbl--p5plant td.p5plant__name b{font-weight:700}
+.scr--p5 .tbl--p5plant td.p5plant__name .flag{display:inline-block;
+  width:14px;height:10px;margin-right:5px;vertical-align:-1px;
+  border-radius:1px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,60,.35)}
+.scr--p5 .tbl--p5plant td.p5plant__name .flag svg{display:block;width:100%;height:100%}
+.scr--p5 .tbl--p5plant td.p5plant__s{text-align:center}
+.scr--p5 .tbl--p5plant td.p5plant__me{text-align:center;color:#d43f00;font-weight:700}
+.scr--p5 .tbl--p5plant td.p5plant__mo{text-align:center;color:#4b6dac;font-weight:700}
+.scr--p5 .tbl--p5plant td.p5plant__ced{text-align:center;color:#64820a;font-weight:700}
+.scr--p5 .tbl--p5plant td.p5plant__fich{text-align:center;color:#960000;font-weight:700}
+.scr--p5 .tbl--p5plant td.p5plant__y{text-align:center;color:#2a3faa;
+  font-weight:700;white-space:nowrap}
+.scr--p5 .tbl--p5plant .p5plant__yv{display:inline-block;min-width:20px}
+.scr--p5 .tbl--p5plant .p5plant__yv.is-last{background:#ffffaa;color:#ff1f00;
+  padding:0 4px;box-shadow:inset 0 0 0 1px #e0d890}
+.scr--p5 .tbl--p5plant td.p5plant__st{text-align:right;font-size:11.5px;
+  white-space:nowrap;overflow:hidden}
+/* el tag de contrato en la banda clara del cromo: ámbar sobre marfil,
+   no el cristal oscuro del tema global */
+.scr--p5 .tbl--p5plant td .ctr__tag{margin-left:6px;padding:1px 5px;
+  border-color:#c9a020;color:#8a6200;background:#fff3c4}
+.scr--p5 .tbl--p5plant td .ctr__tag--refused{border-color:#d04040;
+  color:#b01010;background:#ffdcdc}
+/* estrellas oro con medias (floor((med+1)/10) medias, regla del original) */
+.scr--p5 .p5plant__stars{position:relative;display:inline-block;
+  font-size:12px;letter-spacing:.06em;line-height:1}
+.scr--p5 .p5plant__stars i{color:#c9cede;font-style:normal}
+.scr--p5 .p5plant__stars b{position:absolute;inset:0 auto 0 0;overflow:hidden;
+  white-space:nowrap;color:#ffd24a;font-weight:400;
+  text-shadow:0 1px 0 rgba(120,90,0,.5)}
+/* cedidos en curso: sección al pie con el mismo molde de rótulo navy */
+.scr--p5 .p5plant__ced{border-top:2px solid #0000be}
+.scr--p5 .p5plant__sec--ced{padding:4px 10px 3px;
+  background:linear-gradient(180deg,#0000be,#00008f);color:#fff;
+  font:700 12.5px/1.2 var(--font-sport);letter-spacing:.22em;
+  text-transform:uppercase;text-shadow:1px 1px 0 #000050}
+.scr--p5 .p5plant__cedrow{display:flex;align-items:center;gap:10px;
+  padding:4px 10px;border-bottom:1px solid #dfe3ec}
+.scr--p5 .p5plant__cedwho{display:flex;align-items:center;gap:6px;min-width:230px}
+.scr--p5 .p5plant__cedwho b{color:#000080;font:700 13px/1.3 var(--font-sport)}
+.scr--p5 .p5plant__cedwho .mkt-face{width:20px;height:24px}
+.scr--p5 .p5plant__cedmeta{color:#4b6dac;font:600 11.5px/1.2 var(--font-sport)}
+.scr--p5 .p5plant__cedto{color:#3a4a6a;font:600 11.5px/1.3 var(--font-sport)}
+/* la pista bajo la tabla con la piel del cromo p5 */
+.scr--p5 .plantilla__bar.p5status{display:block;margin:0}
+/* rail: ambiente del vestuario y parón FIFA como tarjetas laterales */
+.scr--p5 .p5plant__mood{padding:0 0 8px;overflow:hidden}
+.scr--p5 .p5plant__moodband{display:block;padding:5px 10px 4px;margin-bottom:6px;
+  background:linear-gradient(180deg,#0000be,#00008f);color:#fff;
+  font:700 11.5px/1.2 var(--font-sport);letter-spacing:.14em;
+  text-transform:uppercase;text-shadow:1px 1px 0 #000050}
+.scr--p5 .p5plant__mood .plantilla__mood{display:block;margin:0;padding:0 10px}
+.scr--p5 .p5plant__intl{padding:0 0 8px;overflow:hidden}
+.scr--p5 .p5plant__intlb{display:block;padding:5px 10px 4px;margin-bottom:6px;
+  background:linear-gradient(180deg,#0000be,#00008f);color:#fff;
+  font:700 11.5px/1.2 var(--font-sport);letter-spacing:.14em;
+  text-transform:uppercase;text-shadow:1px 1px 0 #000050}
+.scr--p5 .p5plant__intl .intlbar{margin:0;padding:0 10px;background:none;
+  border:0;border-radius:0}
+.scr--p5 .p5plant__intl .intlbar__n{display:block;padding:4px 10px 0;
+  color:#3a4a6a;font:600 11.5px/1.3 var(--font-sport)}
+@media (max-width:1180px){
+  .scr--p5 .p5plant{grid-template-columns:1fr}
+  .scr--p5 .p5plant .p5rail{flex-direction:row;flex-wrap:wrap}
+}

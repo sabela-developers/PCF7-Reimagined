@@ -479,6 +479,13 @@ PCF.packboot = (() => {
           const pot = (p.pcf && p.pcf.potencial_max) || med;
           entry.contractEnd = y0ctr + CTR.yearsFor(med, entry.age, pot, p.qid || p.name);
         }
+        /* La duración firmada (TOTAL de la pareja QUEDAN/TOTAL de la
+           plantilla) viaja con el contrato; sin sello transportado la
+           aproximación honesta es el restante (pareja n/n). */
+        if (typeof entry.contractEnd === 'number' && isFinite(entry.contractEnd)) {
+          entry.contractTotal = (typeof p.contractTotal === 'number' && isFinite(p.contractTotal) && p.contractTotal > 0)
+            ? p.contractTotal : Math.max(1, entry.contractEnd - y0ctr);
+        }
         if (typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0) entry.wage = p.wage;
         /* El techo real viaja como dato derivado (no como revelación de UI):
            la vista previa de renovación del slice 14 necesita la misma
@@ -1664,7 +1671,8 @@ PCF.packboot = (() => {
           const pot = Math.round((p.pcf || {}).potencial_max || med);
           const seed = p.qid || p.name;
           if (!(typeof p.contractEnd === 'number' && isFinite(p.contractEnd))) {
-            kept.push({ ...p, contractEnd: targetYear + CTR2.yearsFor(med, age, pot, seed + '|' + targetYear) });
+            const years0 = CTR2.yearsFor(med, age, pot, seed + '|' + targetYear);
+            kept.push({ ...p, contractEnd: targetYear + years0, contractTotal: years0 });
             return;
           }
           if (p.contractEnd > targetYear) { kept.push(p); return; }  // contrato vivo: congelado bit a bit
@@ -1689,7 +1697,7 @@ PCF.packboot = (() => {
              con la media/edad nueva: el coste real de renovar a quien mejora
              y la rebaja honesta del veterano en declive. */
           const years = CTR2.yearsFor(med, age, pot, seed + '|rnw|' + targetYear);
-          const np = { ...p, contractEnd: targetYear + years };
+          const np = { ...p, contractEnd: targetYear + years, contractTotal: years };
           delete np.wage;
           renewed.push({ name: displayName(p.name), y: targetYear + years });
           kept.push(np);

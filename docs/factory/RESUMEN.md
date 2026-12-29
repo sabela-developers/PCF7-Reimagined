@@ -1,6 +1,53 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-10 PLANTILLA calcada a «GESTION DE LA PLANTILLA» PCF5 (sesión 61)
+
+**Hecho**: `plantilla()` devuelve `cfg.p5` con la composición medida
+del original (`real640/plantilla.png` + análisis del preserve en
+PCF5-log): `.p5plant` main+rail; tabla `.tbl--p5plant` dentro de
+`.p5panel` blanco con secciones navy PORTEROS/DEFENSAS/MEDIOS/
+DELANTEROS ordenadas por media desc; rótulos itálicos Nº·ME·MO·
+CEDIDO·FICHA SEMANAL·AÑOS en grid espejo del colgroup; dorsal y nombre
+navy, bandera `.flag` del extranjero (país≠liga canonizado ISO3),
+estrellas oro con medias (`floor((med+1)/10)` — la regla medida en el
+original), tintas muestreadas (ME `#d43f00` · MO `#4b6dac` · CED
+`#64820a` · FICHA `#960000` · AÑOS `#2a3faa`); la pareja AÑOS
+QUEDAN/TOTAL con la celda TOTAL `.is-last` amarillo `#ffffaa` + dígito
+rojo `#ff1f00` cuando queda un año — la llamada a renovar del
+original. Para que TOTAL sea real (no el restante duplicado) nació el
+campo `contractTotal` sellado en TODAS las vías de firma: helper
+`contractSeal` en league.js (normalize/renewPlayer/opción de compra de
+cedido/firma de negociación/recompra/`sign()`/`promote()`) y en
+packboot (payload inicial + las dos renovaciones del rollover de
+verano); las carreras pre-sello normalizan TOTAL≈restante (pareja n/n,
+apariencia honesta). © del capitán, `tag--loan`/`tag--new`/
+`tag--sale`/`tag--int` junto al nombre; estado y `.ctr__tag`
+(retinte claro ámbar/marfil) en la banda derecha; cedidos en curso
+como sección `.p5plant__ced` al pie de la tabla; rail `p5railbtn`
+«Ver filial» + tarjetas «Ambiente del vestuario» (`.plantilla__mood`)
+y «Parón FIFA» (`.intlbar` retinte panel); `.p5status` con la pista.
+La barra de Moral/Forma del diseño anterior no existe como columna en
+PCF5 (MO sí = moral en cifra; Forma se omite — queda en la ficha).
+
+**Harnesses**: contratos intactos (`.tbl`, `tr.is-click
+[data-action="open-ficha"]`, `[data-open="filial"]`, `.plantilla__bar`,
+`.plantilla__mood`, `.ctr__tag`, `.status--*`); una casilla de
+smoke-renovaciones actualizada al idioma del calco («columna Contrato»
+→ rótulo «Años» + celdas `.p5plant__yv`). i18n +4 claves ×7
+(«Gestión de la plantilla», «Años», «Sí», «No»).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-pantallas/renovaciones(65)/ventas/internacional/vestuario/
+cesiones-usuario(64)/cesiones-compra-saliente(49)/i18n-competiciones/
+ficha verdes, 0 errores JS. Capturas verificadas en
+`docs/factory/capturas/pv10-plantilla-{1920,1440}.png` (prep
+`plantilla` nuevo en captura-factory: 6 jornadas + últimos años +
+transferible/lesionado/sancionado sembrados).
+
+**Estado**: PV-10 **POR APROBAR**. Siguiente: PV-11 — ficha de
+jugador (sin captura PCF5 localizada; deducir de plantilla+sectec).
+
 ## 2026-12-29 — PV-09 NEGOCIACIÓN VENTA calcada al diálogo PCF5 (sesión 60)
 
 **Hecho**: el modal `negociarVenta()` (mesa vendedora, entrada `sale:`

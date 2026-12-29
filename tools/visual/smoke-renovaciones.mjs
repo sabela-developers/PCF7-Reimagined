@@ -229,7 +229,10 @@ ok('cirugía lista: acepta «' + prep.acc.name + '» (tirada ' + prep.acc.roll +
 
 /* ---- visibilidad pasiva en Plantilla + control negativo ---- */
 await openPlantilla();
-check(await page.locator('th', { hasText: 'Contrato' }).count() >= 1, 'columna «Contrato» visible en Plantilla');
+/* PV-10: la columna de contrato es la pareja AÑOS (quedan/total) del
+   calco PCF5 — el rótulo «Años» abarca las dos celdas del cromo. */
+check(await page.locator('.p5plant__h--y', { hasText: 'Años' }).count() >= 1, 'columna «Años» (contrato) visible en Plantilla');
+check(await page.locator('.tbl .p5plant__yv').count() >= 3, 'las celdas de años del contrato se pintan en la tabla');
 check(await page.locator('.tbl .ctr__tag').count() >= 3, 'los contratos en último año quedan marcados en la tabla');
 
 await openFicha(prep.ctrlId);

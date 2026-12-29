@@ -1,8 +1,40 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 60 — fase PV: PV-09 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 61 — fase PV: PV-10 POR APROBAR).
 
 ## Estado
+
+**PV-10 POR APROBAR** — PLANTILLA (`real640/plantilla.png` +
+análisis del preserve PCF5-log; `plantilla()` + cedidos) calcada:
+`plantilla()` devuelve `cfg.p5` con `.p5plant` main+rail — tabla
+`.tbl--p5plant` por secciones navy PORTEROS/DEFENSAS/MEDIOS/DELANTEROS
+ordenadas por media desc, rótulos itálicos Nº·ME·MO·CEDIDO·FICHA
+SEMANAL·AÑOS en grid espejo del colgroup, dorsal y nombre navy, bandera
+`.flag` del extranjero (nat≠liga, ISO3), estrellas oro con medias
+(`floor((med+1)/10)`), tintas muestreadas (ME `#d43f00`, MO `#4b6dac`,
+CED `#64820a`, FICHA `#960000`, AÑOS `#2a3faa`), pareja AÑOS
+QUEDAN/TOTAL con la celda TOTAL `.is-last` amarillo `#ffffaa` + dígito
+rojo `#ff1f00` cuando queda un año, y el cedido en curso como sección
+`.p5plant__ced` al pie. Campo nuevo `contractTotal` sellado en TODAS
+las vías de firma (league.js: helper `contractSeal` en normalize/
+renewPlayer/opción-compra/firma negoc/recompra/sign/promote; packboot:
+payload + las dos renovaciones del rollover de verano). ©/tags
+(loan/new/sale/int) en el nombre, estado y `.ctr__tag` en la banda
+derecha (retinte claro), rail `p5railbtn` Ver filial + tarjetas
+ambiente (`.plantilla__mood`) y parón FIFA (`.intlbar`), `.p5status`
+con la pista. Contratos de harness intactos (`.tbl`, `tr.is-click
+[data-action="open-ficha"]`, `[data-open="filial"]`, `.plantilla__bar`).
+smoke-renovaciones actualizado: la check «columna Contrato» pasa a
+«Años» + celdas `.p5plant__yv`. i18n +4 claves ×7. `npm test` 171/171,
+build OK, smokes pantallas/renovaciones/ventas/internacional/vestuario/
+cesiones-usuario/cesiones-compra-saliente/i18n-competiciones/ficha
+verdes; capturas `capturas/pv10-plantilla-{1920,1440}.png` verificadas.
+
+**Siguiente**: PV-11 — FICHA DE JUGADOR (modal `ficha`); no hay
+captura PCF5 localizada — deducir el cromo de plantilla+sectec (la
+nota de VISUAL.md lo advierte).
+
+## Estado anterior
 
 **PV-09 POR APROBAR** — NEGOCIACIÓN VENTA (modal `negociarVenta`,
 entrada `sale:`) calcada al cromo de diálogo PCF5 con el mismo
