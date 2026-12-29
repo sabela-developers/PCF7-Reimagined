@@ -11330,3 +11330,95 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  background:linear-gradient(180deg,#fff,#e8ecf4);
  border:2px solid #060818;border-top-color:#8a94a8;border-left-color:#8a94a8;
  border-radius:2px}
+
+/* ── PV-25: CESE del mánager — calco del navydlg de PCF5 ────────────
+   Referencia: ~/pcf5-work/post_alarma.png (diálogo «La Directiva…
+   ha decidido CESARTE» — banda navy #000080 con barras verticales
+   #2A3FAA y «PCFUTBOL 5.0» plata, icono «i» amarillo, cuerpo claro)
+   y assets/prom_menudim.png (selector post-cese: filas de campos
+   biselados atenuados). */
+.p5cese{flex:1;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:20px;width:100%;max-width:none;margin:0}
+
+/* el diálogo navy: marco oscuro, banda rayada y cuerpo claro */
+.p5cese__dlg{width:min(780px,100%);flex:none;
+ background:#dedede;border:3px solid #060630;
+ border-top-color:#5656c8;border-left-color:#5656c8;border-radius:2px;
+ box-shadow:0 14px 34px rgba(0,0,20,.55),0 0 0 1px rgba(0,0,0,.6)}
+.p5cese__band{display:flex;align-items:center;gap:16px;height:46px;
+ padding:0 16px;
+ background:repeating-linear-gradient(90deg,#2a3faa 0 9px,#000080 9px 18px);
+ border-bottom:2px solid #000038}
+.p5cese__info{flex:none;display:flex;align-items:center;justify-content:center;
+ width:28px;height:28px;background:#ffd700;border:2px solid #141414;
+ box-shadow:1px 1px 0 #4a4a4a;
+ font:italic 800 18px/1 Georgia,serif;color:#141414}
+.p5cese__band b{flex:1;text-align:center;transform:translateX(-22px);
+ font:800 23px/1 var(--font-sport);letter-spacing:.24em;color:#f0f0f0;
+ text-shadow:0 2px 0 #000038,0 0 6px rgba(0,0,60,.8)}
+.p5cese .cese__doc{position:static;padding:20px 24px 16px;border:0;
+ border-radius:0;background:linear-gradient(180deg,#f4f4f4,#e2e2e2)}
+.p5cese .cese__texto{margin:0 0 12px;
+ font:700 17.5px/1.45 var(--font-sport);letter-spacing:.02em;color:#14142a}
+.p5cese .cese__firma{margin:0;padding-top:10px;
+ border-top:1px solid #b8b8c8;
+ font:italic 600 13px/1.4 var(--font-ui);color:#3c3c58}
+
+/* el récord: panel acero con banda navy y campos biselados (menudim) */
+.p5cese__rec{width:min(780px,100%);flex:none;
+ background:linear-gradient(180deg,#a8b8cc,#8899b0);
+ border:2px solid #565680;border-top-color:#d0d9e6;border-left-color:#d0d9e6;
+ border-radius:2px;box-shadow:0 10px 26px rgba(0,0,20,.45)}
+.p5cese__rect{padding:7px 16px;
+ font:700 15px/1.2 var(--font-sport);letter-spacing:.09em;
+ text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);
+ background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+ border-bottom:2px solid #000060}
+.p5cese__slot{display:flex;align-items:center;gap:10px;
+ margin:12px 14px 0;padding:7px 12px;
+ background:linear-gradient(180deg,#e8ecf2,#ccd4e0);
+ border:2px solid #7a8498;border-top-color:#f4f7fa;border-left-color:#f4f7fa;
+ border-radius:2px;box-shadow:inset 0 2px 5px rgba(0,0,30,.16)}
+.p5cese__slot .mini-crest{width:24px;height:24px;flex:none;opacity:.75}
+.p5cese__slotn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;
+ font:700 15px/1.1 var(--font-sport);letter-spacing:.05em;
+ text-transform:uppercase;color:#3c3c58}
+.p5cese__slotm{flex:none;font:600 11.5px/1 var(--font-tech);
+ letter-spacing:.09em;text-transform:uppercase;color:#5c5c7c}
+.p5cese__chips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+ padding:12px 14px 14px}
+.p5cese .cls-chipstat{display:flex;flex-direction:column;justify-content:center;
+ min-height:60px;padding:7px 12px;
+ background:linear-gradient(180deg,#fdfdfd,#e6eaf1);
+ border:2px solid #7a8498;border-top-color:#f4f7fa;border-left-color:#f4f7fa;
+ border-radius:2px;box-shadow:inset 0 2px 5px rgba(0,0,30,.14)}
+.p5cese .cls-chipstat span{font:700 10px/1.2 var(--font-sport);
+ letter-spacing:.12em;color:#1a2a5a}
+.p5cese .cls-chipstat b{margin-top:3px;font:800 20px/1.1 var(--font-sport);
+ color:#0000a0}
+.p5cese .cls-chipstat b.pos{color:#00741e}
+.p5cese .cls-chipstat b.neg{color:#c80000}
+
+/* la botonera: botones negros del molde PCF5 (SEGUIR verde / repaso oro) */
+.p5cese__act{display:flex;gap:14px;width:min(780px,100%);flex:none}
+.p5cese__btn{flex:1;display:flex;align-items:center;justify-content:center;
+ gap:12px;padding:11px 18px;border-radius:3px;cursor:pointer;
+ background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.5);
+ font:700 16px/1 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#ffdf00;text-shadow:0 1px 2px #000}
+.p5cese__btn:hover{color:#ffe95c;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 12px rgba(0,0,0,.6)}
+.p5cese__btn:active{transform:translateY(1px)}
+.p5cese__btn::before{font-size:13px}
+.p5cese__btn--rep::before{content:'◀';color:#ffdf00}
+.p5cese__btn--go{color:#3ce06e}
+.p5cese__btn--go::before{content:'▶';color:#3ce06e}
+.p5cese__btn--go:hover{color:#7dffa0}
+.p5cese__btn--go:hover::before{color:#7dffa0}
+
+/* rama sin comunicado (la junta no cesó): nota en panel PCF5 */
+.p5cese__quiet{width:min(620px,100%);padding:22px 26px}
+.p5cese__quiet .note{margin:0;color:#1a2a5a;font:600 14.5px/1.5 var(--font-ui)}

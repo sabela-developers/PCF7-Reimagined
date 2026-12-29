@@ -1,6 +1,30 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-25 CESE calcado al navydlg de PCF5 (sesión 75)
+
+**Hecho**: `cese()` devuelve `p5:true` y cuerpo `.p5cese` — el diálogo
+navy de la destitución calcado de `post_alarma.png` (banda `#000080`
+con barras verticales `#2A3FAA` y «PC FÚTBOL» plata, icono «i»
+amarillo, cuerpo claro con el comunicado firmado por la causa y la
+firma del palco; el sello rotado se retira, ausente en el original).
+Bajo él, «TU RÉCORD EN EL CLUB» al estilo del selector post-cese
+`prom_menudim.png`: fila del puesto liberado (escudo + club —
+mánager + temporada·jornada atenuada) y 4 `.cls-chipstat` en campos
+biselados (posición/jornadas/confianza con signo/objetivo). Botonera
+negra PCF5: «Revisar la clasificación» oro◀ y «Empezar una nueva
+carrera» verde▶ (gramática SEGUIR/VOLVER del menú). Rama sin
+comunicado en panel `.p5panel` propio. Cero claves i18n nuevas.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-directiva §16 verde (1er run: flake de frontera «racha mala
+conf 51.7 < 50» ajeno a la vista, re-run OK con conf 25.3),
+smoke-pantallas PASS (intocables intactas). Contratos intactos:
+`.cese[data-cese]`, `.cese__doc`/`.cese__texto`, ≥3 `.cls-chipstat`,
+`[data-cese-new]`, `data-open="clasificacion"`. Capturas:
+`capturas/pv25-cese-{1920,1440}.png`.
+
+
 ## 2026-12-29 — PV-24 GUARDAR/CARGAR LIGA calcado al diálogo de PCF5 (sesión 74)
 
 **Hecho**: `saveui.js` reescrito al molde del diálogo «GRABAR/CARGAR

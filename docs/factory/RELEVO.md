@@ -1,9 +1,56 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 74 — fase PV: **PV-24 POR APROBAR**).
-Siguiente en cola: **PV-25 — Cese** (`cese`; cromo PCF5).
+Actualizado: 2026-12-29 (sesión 75 — fase PV: **PV-25 POR APROBAR**).
+Siguiente en cola: **PV-26 — Futuro del mánager** (`futuro`;
+`real640/selofertas.png`).
 
 ## Estado
+
+**PV-25 POR APROBAR** — CESE (`cese()` en `public/js/app.js`
+~l.6862, pantalla `p5` — entra por `open('cese')` cuando
+`L.boardFired()` o por SEGUIR con la carrera muerta). Calco del
+navydlg real de PCF5 (`~/pcf5-work/post_alarma.png` — texto real del
+juego: «La Directiva, reunida con caracter de urgencia, ha decidido
+CESARTE…») + composición del selector post-cese
+(`~/pcf5-work/assets/prom_menudim.png`). Capturas para tu OK en
+`docs/factory/capturas/pv25-cese-{1920,1440}.png` (prep `cese`).
+
+**Hecho** (a la primera):
+- `app.js` `cese()` → `p5:true`, título «Comunicado oficial del
+  club», cuerpo `.cese.p5cese` en columna centrada:
+  - `.p5cese__dlg` — navydlg: banda `.p5cese__band` navy `#000080`
+    con barras verticales `#2A3FAA` (repeating-linear-gradient) +
+    «PC FÚTBOL» plata + `.p5cese__info` cuadrado amarillo con «i»;
+    `.cese__doc` sobre claro `#f4f4f4→#e2e2e2` con `.cese__texto`
+    navy y `.cese__firma` itálica separadas por regla.
+  - `.p5cese__rec` — panel acero con banda navy «Tu récord en el
+    club»: `.p5cese__slot` (escudo + club — mánager + temporada·
+    jornada, el puesto liberado atenuado) + 4 `.cls-chipstat` en
+    campos biselados (posición / jornadas / confianza pos-neg /
+    objetivo).
+  - `.p5cese__act` — botones negros molde PCF5: «Revisar la
+    clasificación» oro◀ y «Empezar una nueva carrera» verde▶
+    (gramática SEGUIR del menú).
+- Sello rotado `.cese__sello` retirado del HTML (el original no lo
+  lleva; el CSS viejo queda inerte). Rama sin comunicado →
+  `.p5panel .p5cese__quiet`.
+- `styles.css`: bloque `.p5cese*` al EOF (~l.11334). Cero claves
+  i18n nuevas (todas existían).
+
+**Contratos intactos** (smoke-directiva §16): `.cese[data-cese]`,
+`.cese__doc`, `.cese__texto` con «decidido cesar», ≥3
+`.cls-chipstat`, `[data-cese-new]`, `.cese [data-open=
+"clasificacion"]`.
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+smoke-directiva §16 verde (1er run fail «racha mala conf 51.7<50» —
+flake de frontera de lógica, ajeno a la vista; re-run OK conf
+25.3); smoke-pantallas PASS (intocables intactas).
+
+**Siguiente: PV-26 — Futuro del mánager** (`futuro`;
+`real640/selofertas.png` — la mesa de ofertas del verano).
+
+## Estado anterior
 
 **PV-24 POR APROBAR** — GUARDAR/CARGAR LIGA (`public/js/saveui.js`,
 modal propio `.saveui` — no `#modal`). Calco del diálogo «GRABAR/

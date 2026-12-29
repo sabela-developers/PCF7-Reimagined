@@ -6854,19 +6854,22 @@
       </div>`;
     },
 
-    /* Pantalla del cese (factory F-12, spec directiva §Flujo): pantalla
-       propia, no modal — el comunicado de la junta con la causa firmada,
-       el récord del mánager en el club y la puerta a una carrera nueva.
-       La partida muere como carrera pero el save queda: «Volver»
-       devuelve al escritorio congelado para el repaso. */
+    /* Pantalla del cese (factory F-12, spec directiva §Flujo; PV-25
+       calco PCF5): el navydlg de la destitución — banda rayada navy
+       «PC FÚTBOL» con el icono «i» sobre un cuerpo claro (post_alarma
+       .png: «La Directiva… ha decidido CESARTE») —, el récord del
+       mánager como panel de campos biselados en la línea del selector
+       post-cese (prom_menudim.png) y la botonera negra. La partida
+       muere como carrera pero el save queda: «Volver» devuelve al
+       escritorio congelado para el repaso. */
     cese() {
       const s = S();
       const b = L.boardRead ? L.boardRead() : null;
       const f = b && b.fired;
       if (!f) {
         return {
-          tag: t('La Junta'), title: t('El palco'),
-          html: `<div class="field"><p class="note">${t('La junta siguió la temporada sin sobresaltos: no hay comunicado de cese que leer.')}</p></div>`
+          tag: t('La Junta'), title: t('El palco'), p5: true,
+          html: `<div class="cese p5cese"><div class="p5panel p5cese__quiet"><p class="note">${t('La junta siguió la temporada sin sobresaltos: no hay comunicado de cese que leer.')}</p></div></div>`
         };
       }
       const tm = L.team(U) || {};
@@ -6877,37 +6880,33 @@
         plantilla: t('la pésima gestión de la plantilla, que se quedó por debajo del número mínimo de jugadores disponibles'),
       }[f.kind] || '';
       const chip = (k, v, cls = '') => `<div class="cls-chipstat"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
-      /* El comunicado como documento con sello (F-34): la carta del
-         palco con membrete del club, el sello roto en la esquina y el
-         récord del mánager como fila de cifras — el resto calla. */
       return {
-        tag: t('La Junta'), title: t('Comunicado oficial del club'),
-        html: `<div class="cese" data-cese="${esc(f.kind)}">
-          <div class="fin__hero cese__hero">
-            ${G.crest(tm, 'mini-crest mini-crest--lg')}
-            <span class="fin__hero__id">
-              <span class="fin__hero__k">${t('Cese del mánager')}</span>
-              <span class="fin__hero__name">${esc(tm.name || '')}</span>
-              <span class="fin__hero__meta">${esc(D.season)} · ${f.round ? t('Tras la jornada {n}', { n: f.round }) : t('Pretemporada')}</span>
-            </span>
+        tag: t('La Junta'), title: t('Comunicado oficial del club'), p5: true,
+        html: `<div class="cese p5cese" data-cese="${esc(f.kind)}">
+          <div class="p5cese__dlg">
+            <div class="p5cese__band"><span class="p5cese__info">i</span><b>${t('PC Fútbol')}</b></div>
+            <div class="cese__doc">
+              <p class="cese__texto">${t('La junta directiva del {team} ha decidido cesar a {mgr} como entrenador del primer equipo, con efecto inmediato, debido a {causa}.', { team: tm.name, mgr: mgrName, causa })}</p>
+              <p class="cese__firma">${t('El palco agradece el trabajo realizado y desea al técnico la mejor de las suertes en su futuro profesional.')}</p>
+            </div>
           </div>
-          <div class="cese__doc">
-            <span class="cese__sello">${t('Cesado')}</span>
-            <p class="cese__texto">${t('La junta directiva del {team} ha decidido cesar a {mgr} como entrenador del primer equipo, con efecto inmediato, debido a {causa}.', { team: tm.name, mgr: mgrName, causa })}</p>
-            <p class="cese__firma">${t('El palco agradece el trabajo realizado y desea al técnico la mejor de las suertes en su futuro profesional.')}</p>
-          </div>
-          <section class="fin__sec">
-            <h4 class="fin__sect">${t('Tu récord en el club')}</h4>
-            <div class="fin__chips">
+          <div class="p5cese__rec">
+            <div class="p5cese__rect">${t('Tu récord en el club')}</div>
+            <div class="p5cese__slot">
+              ${G.crest(tm, 'mini-crest')}
+              <span class="p5cese__slotn">${esc(tm.name || '')} — ${esc(mgrName)}</span>
+              <span class="p5cese__slotm">${esc(D.season)} · ${f.round ? t('Jornada {n}', { n: f.round }) : t('Pretemporada')}</span>
+            </div>
+            <div class="p5cese__chips">
               ${chip(t('Posición'), s.results.length ? `${L.positionOf(U)}º` : '—')}
               ${chip(t('Jornadas'), s.results.length)}
               ${chip(t('Confianza'), `${Math.round(b.confidence)}%`, b.confidence < 40 ? 'neg' : 'pos')}
               ${chip(t('Objetivo'), esc(t(b.objective.label)))}
             </div>
-          </section>
-          <div class="confirm__actions">
-            <button class="btn btn--go" data-action="to-launcher" data-cese-new>${t('Empezar una nueva carrera')}</button>
-            <button class="btn btn--ghost" data-open="clasificacion">${t('Revisar la clasificación')}</button>
+          </div>
+          <div class="p5cese__act">
+            <button class="p5cese__btn p5cese__btn--rep" data-open="clasificacion">${t('Revisar la clasificación')}</button>
+            <button class="p5cese__btn p5cese__btn--go" data-action="to-launcher" data-cese-new>${t('Empezar una nueva carrera')}</button>
           </div>
         </div>`
       };
