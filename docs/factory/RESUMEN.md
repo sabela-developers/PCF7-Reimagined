@@ -1,6 +1,52 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-29 FIN DE TEMPORADA calcada al cierre de PCF5 (sesión 79)
+
+**Hecho**: el cierre de temporada deja de ser el modal `.fin` dentro de
+`partido()` y pasa a pantalla p5 propia — `fin` entra en SCREEN_VIEWS
+(`p5:true`, título «Fin de la temporada {season}») y `open('partido')`
+redirige a ella cuando `L.over` (el cese sigue mandando antes;
+`partido()` delega por si llega por `screenReturn`; `ACTIONS.reset`
+cierra también la pantalla). Calco de la cadena de cierre real de PCF5
+documentada en el preserve (PCF5-log + firmas de píxel de
+`harvest_ctl.py` `finliga`/`finnews` — no sobrevive captura — + spec
+`IF5PAFIN.HTM` «Resumen de tu actuación como Manager»). Dos columnas
+`.p5fin__main`: a la izquierda el panel «FINAL DE LIGA» con banda navy
+(liga·temporada), el hero `.fin__hero` CAMPEÓN en fila verde `#C0DCC0`
+(dorada si el usuario es campeón) y la tabla de honores — filas verdes
+con las plazas reales (subcampeón/Champions/UEFA por la misma regla de
+zonas de la clasificación; ascenso en Segunda) y descensos en salmon,
+la del usuario navy-oro con corte punteado — más el bloque «Tu
+temporada» con los chips reales y `.p5fin__verdict`, la línea del
+IF5PAFIN: mánager—club, objetivo con el chip del `boardRead().status`
+resuelto, posición y «La Directiva está…» por bandas de confianza. A la
+derecha la hoja «NEWS · Fin de temporada» con scroll interno: copas con
+su arco, premios del año (cartas y XI ideal re-temados a claro),
+palmarés e historial de carrera, Pichichi/Zamora/premios del mes.
+`.p5status` con `loansFinAviso` + la nota del mundo y botonera en molde
+negro PCF5: VER CLASIFICACIÓN / FUTURO DEL MÁNAGER / REPETIR LA
+TEMPORADA / SEGUIR «Jugar la {season}» con ▶ verde `#3CE06E` (la flecha
+verde del SEGUIR real). Todos los contratos `.fin__*` intactos.
+Migración modal→pantalla de harnesses: smoke-fin-temporada (`#screen`
+con `.fin`), smoke-i18n-fin (textos en `#screen`, rebosado en
+`.scr__body`), smoke-directiva §20 y prep `futuro` de captura-factory;
+el resto de `next-season`/`.fin` usaba selectores document-wide.
+`styles.css`: bloque `.p5fin*` al EOF. i18n: +5 claves ×7 («Final de
+Liga», «Ascenso», las 3 lecturas de junta).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-fin-temporada VERDE (campeón/puntos/puesto/arco de copas/
+clasificación desde el cierre/persistencia), smoke-i18n-fin VERDE
+(lote 37 ×7 + homónimo + it/fr/de en vivo, fallback=0), smoke-premios
+VERDE, smoke-pantallas PASS, smoke-pretemporada VERDE, smoke-carrera
+VERDE (30 PASS — palmarés e historial en alemán en el cierre T+1).
+Capturas: `capturas/pv29-fin-{1920,1440}.png`.
+
+**Estado**: PV-29 **POR APROBAR**. Siguiente: PV-30 — Utilitarios
+(abandonar, confirmaciones, toast, appcf — el último PV).
+
+
 ## 2026-12-29 — PV-28 PRETEMPORADA calcada a la pantalla de calendario de PCF5 (sesión 78)
 
 **Hecho**: `pretemporada()` devuelve `p5:true` y cuerpo `.pre.p5pre` —
