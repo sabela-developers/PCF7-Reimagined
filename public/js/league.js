@@ -9436,7 +9436,8 @@ PCF.league = (() => {
     if (!sure) return;
     const tit = champRecord({
       comp: 'liga', palmComp: (Number(D.div) || 1) === 2 ? 'liga2' : 'liga',
-      name: D.leagueName || 'Liga', pts: lead.pts, round: e.round + 1, restan
+      name: D.leagueName || 'Liga', pts: lead.pts, round: e.round + 1, restan,
+      runnerUp: rows[1] ? rows[1].team.id : null
     });
     if (tit) addNews(restan > 0
       ? '¡Alirón! El {u} se proclama campeón de la {comp} a {n} jornadas del final.'
@@ -10903,7 +10904,7 @@ PCF.league = (() => {
          celebra en cuanto el partido cierra, sin esperar al verano. */
       champRecord({
         comp: e.comp, name: comp.name, round: round.name,
-        rival: rival.name, venue: comp.finalVenue,
+        rival: rival.name, runnerUp: tie.opp, venue: comp.finalVenue,
         agg: e.legs > 1 ? [ug, og] : null, pens
       });
     } else if (won) {

@@ -6918,15 +6918,22 @@
        titulares del alirón y el palmarés de la carrera ya actualizado
        (champRecord lo escribe en el momento; closeSeason deduplica al
        cruzar el verano). La opción `champion` del setup gobierna la
-       apertura; sin ella el título cuenta igual — no hay ceremonia. */
+       apertura; sin ella el título cuenta igual — no hay ceremonia.
+       PV-27: calco de la escena del alirón de PCF5
+       (~/pcf5-work/real640/supercopa.png) — la vitrina de trofeos
+       velada en azul detrás (aquí con el palmarés REAL del mánager:
+       cada copa del estante es un título de su carrera, la nueva
+       marcada), el diálogo oscuro con banda navy «CAMPEÓN {comp}»,
+       campeón con escudo+club+míster, el subcampeón bajo su rótulo,
+       el trofeo grande a la derecha y el OK abajo a la izquierda. */
     campeon(arg) {
       const s = S();
       const list = L.championTitles ? L.championTitles() : [];
       const tit = list.find(x => x.comp === arg) || list[list.length - 1];
       if (!tit) {
         return {
-          tag: t('Celebración'), title: t('¡Campeones!'),
-          html: `<div class="field"><p class="note">${t('Aún no hay títulos que celebrar esta temporada.')}</p></div>`
+          tag: t('Celebración'), title: t('¡Campeones!'), p5: true,
+          html: `<div class="champ p5champ"><div class="p5panel p5champ__quiet"><p class="note">${t('Aún no hay títulos que celebrar esta temporada.')}</p></div></div>`
         };
       }
       const tm = L.team(U) || {};
@@ -6954,48 +6961,84 @@
              pens: tit.pens ? t(' en los penaltis ({a}-{b})', { a: tit.pens[0], b: tit.pens[1] }) : ''
            })];
       titulares.push(t('{mgr} ya es historia del club: su nombre queda ligado al título', { mgr: mgrName }));
-      /* El palmarés de la carrera con la entrada nueva marcada: el
-         título de hoy ya es museo, no espera al verano (primera
-         temporada sin career: la fila nueva lo representa igual). */
-      const palm = (s.career && Array.isArray(s.career.palmares)) ? s.career.palmares : [];
+      /* El subcampeón: el finalista vencido en las copas (runnerUp lo
+         sella champRecord; los títulos legados se resuelven por la
+         eliminatoria guardada o por el nombre) o el segundo de la
+         tabla en la liga. Con alirón matemático aún no es subcampeón
+         oficial — la etiqueta honesta es «perseguidor». */
+      let subId = tit.runnerUp || null;
+      if (!subId && !esLiga) {
+        const ties = ((s.cups || {})[tit.comp] || {}).ties || {};
+        const finTie = Object.keys(ties).map(k => ties[k]).filter(x => x && x.winner === U).pop();
+        if (finTie) subId = finTie.opp;
+      }
+      if (!subId && esLiga && L.standings) {
+        const r = (L.standings() || [])[1];
+        if (r && r.team) subId = r.team.id;
+      }
+      let sub = (subId && L.team(subId)) || null;
+      if (!sub && tit.rival) sub = (D.teams || []).find(x => x.name === tit.rival) || null;
+      const subLabel = (esLiga && tit.restan > 0) ? t('Perseguidor') : t('Subcampeón');
+      /* La vitrina del fondo es el palmarés real de la carrera — cada
+         copa del estante es un título del mánager y la de hoy brilla
+         marcada (primera temporada sin career: representa la nueva). */
+      const palm = (s.career && Array.isArray(s.career.palmares)) ? s.career.palmares.filter(p => p.comp !== 'award') : [];
       const esNuevo = p => p.season === D.season && p.comp === (tit.palmComp || tit.comp) && p.name === compNom;
-      const nTitulos = Math.max(1, palm.filter(p => p.comp !== 'award').length);
-      /* Pasada visual (F-37): cada título lleva el minitrofeo de su
-         competición — la vitrina se lee por copas, no por líneas. */
-      const palmIco = w => {
+      const nTitulos = Math.max(1, palm.length);
+      const shelfSrc = palm.length ? palm.slice(-9) : [{ season: D.season, comp: tit.palmComp || tit.comp, name: compNom }];
+      const shelf = shelfSrc.map(w => {
         const c = L.COMPS[w.comp] || {};
-        return c.trophy ? `<img class="fin__copaic" src="${c.trophy}" alt="" loading="lazy">` : '';
-      };
-      const palmFilas = palm.length
-        ? palm.map(w => `<div class="fin__coparow${esNuevo(w) ? ' is-new' : ''}">
-            ${palmIco(w)}<span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}${esNuevo(w) ? ` <span class="tag tag--award">${t('Nuevo')}</span>` : ''}</span>
-            <span class="fin__vs">${esc(w.season)}</span></div>`).join('')
-        : `<div class="fin__coparow is-new"><span class="fin__copaname">${esc(tData(compNom))} <span class="tag tag--award">${t('Nuevo')}</span></span><span class="fin__vs">${esc(D.season)}</span></div>`;
+        const nw = palm.length ? esNuevo(w) : true;
+        return `<div class="p5champ__trof${nw ? ' is-new' : ''}" title="${esc(tData(w.name))} · ${esc(w.season)}">
+          ${c.trophy ? `<img src="${c.trophy}" alt="" loading="lazy">` : ''}
+          <span class="p5champ__trofcap">${w.n > 1 ? `${w.n}× ` : ''}${esc(w.season)}${nw ? ` · <b>${esc(t('Nuevo'))}</b>` : ''}</span>
+        </div>`;
+      }).join('');
       const cta = L.over
-        ? `<button class="btn btn--go" data-open="partido">${t('Ir al cierre de temporada')}</button>`
-        : `<button class="btn btn--go" data-action="close-screen">${t('Seguir con la temporada')}</button>`;
+        ? `<button class="p5champ__btn p5champ__btn--ok" data-open="partido">${t('Ir al cierre de temporada')}</button>`
+        : `<button class="p5champ__btn p5champ__btn--ok" data-action="close-screen">${t('Seguir con la temporada')}</button>`;
       return {
-        tag: t('Celebración'), title: t('¡Campeones!'),
-        html: `<div class="champ" data-champ="${esc(tit.comp)}">
-          <div class="fin__hero fin__hero--user champ__hero">
-            <span class="champ__ring"><img class="champ__copa" src="${comp.trophy || ''}" alt=""></span>
-            <span class="fin__hero__k">${t('¡Campeones!')}</span>
-            <span class="champ__comp">${G.crest(tm, 'mini-crest mini-crest--lg')}${esc(tm.name || '')} · ${esc(tData(compNom))}</span>
-            <span class="fin__hero__meta">${esc(contexto)}</span>
+        tag: t('Celebración'), title: t('¡Campeones!'), p5: true,
+        html: `<div class="champ p5champ" data-champ="${esc(tit.comp)}">
+          <div class="p5champ__stage">
+            <div class="champ__palm p5champ__shelf">${shelf}
+              <span class="p5champ__palmcap">${nTitulos > 1 ? t('{n} títulos en tu palmarés de mánager', { n: nTitulos }) : t('Tu primer título como mánager')}</span>
+            </div>
+            <div class="p5champ__dlg">
+              <div class="p5champ__band">${esc(t('Campeón'))} ${esc(tData(compNom))}</div>
+              <div class="p5champ__main">
+                <div class="p5champ__info">
+                  <div class="fin__hero fin__hero--user champ__hero">
+                    ${G.crest(tm, 'mini-crest p5champ__crest')}
+                    <span class="p5champ__who">
+                      <b class="p5champ__club">${esc(tm.name || '')}</b>
+                      <i class="p5champ__mgr">${esc(mgrName)}</i>
+                      <span class="champ__comp">${esc(tData(compNom))} · ${esc(D.season)}</span>
+                    </span>
+                  </div>
+                  ${sub ? `<div class="p5champ__sub">
+                    <span class="p5champ__sublbl">${esc(subLabel)}</span>
+                    <div class="p5champ__subrow">
+                      ${G.crest(sub, 'mini-crest p5champ__crest p5champ__crest--sub')}
+                      <span class="p5champ__who">
+                        <b class="p5champ__club">${esc(sub.name || '')}</b>
+                        ${sub.coach ? `<i class="p5champ__mgr">${esc(sub.coach)}</i>` : ''}
+                      </span>
+                    </div>
+                  </div>` : ''}
+                </div>
+                <span class="p5champ__ped">
+                  <img class="champ__copa" src="${comp.trophy || ''}" alt="">
+                  <span class="fin__hero__meta p5champ__meta">${esc(contexto)}</span>
+                </span>
+              </div>
+              <div class="p5champ__ok">${cta}
+                <button class="p5champ__btn" data-open="club">${t('Ver el palmarés')}</button></div>
+            </div>
           </div>
-          <div class="champ__cols">
-          <section class="fin__sec champ__press">
-            <h4 class="fin__sect">${t('Los titulares')}</h4>
+          <div class="p5status champ__press">
             ${titulares.map(x => `<p class="champ__headline">${esc(x)}</p>`).join('')}
-          </section>
-          <section class="fin__sec champ__palm">
-            <h4 class="fin__sect">${t('Tu palmarés de mánager')}</h4>
-            ${palmFilas}
-            <p class="note">${nTitulos > 1 ? t('{n} títulos en tu palmarés de mánager', { n: nTitulos }) : t('Tu primer título como mánager')}</p>
-          </section>
           </div>
-          <div class="confirm__actions">${cta}
-            <button class="btn btn--ghost" data-open="club">${t('Ver el palmarés')}</button></div>
         </div>`
       };
     },

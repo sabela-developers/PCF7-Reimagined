@@ -1401,6 +1401,8 @@ PCF.i18n = (() => {
     "Ir al cierre de temporada": ["Vai alla fine della stagione", "Aller à la clôture de la saison", "Zum Saisonabschluss", "Przejdź do zakończenia sezonu", "К итогам сезона", "シーズン終了画面へ", "前往赛季总结"],
     "Seguir con la temporada": ["Continua la stagione", "Poursuivre la saison", "Saison fortsetzen", "Kontynuuj sezon", "Продолжить сезон", "シーズンを続ける", "继续赛季"],
     "Ver el palmarés": ["Vedi il palmarès", "Voir le palmarès", "Erfolge ansehen", "Zobacz palmarès", "Посмотреть трофеи", "タイトル一覧を見る", "查看荣誉榜"],
+    "Subcampeón": ["Vicecampione", "Vice-champion", "Vizemeister", "Wicemistrz", "Вице-чемпион", "準優勝", "亚军"],
+    "Perseguidor": ["Inseguitore", "Poursuivant", "Verfolger", "Pościg", "Преследователь", "追撃者", "追赶者"],
     // ----- Convocatorias internacionales (factory F-17) -----
     "Selecciones": ["Nazionali", "Sélections", "Nationalmannschaften", "Reprezentacje", "Сборные", "代表チーム", "国家队"],
     "Fecha FIFA: {p} se marcha con su selección esta semana.": ["Data FIFA: {p} parte con la sua nazionale questa settimana.", "Date FIFA : {p} rejoint sa sélection cette semaine.", "FIFA-Termin: {p} reist diese Woche zu seiner Nationalmannschaft.", "Termin FIFA: {p} w tym tygodniu wyjeżdża do reprezentacji.", "Дата ФИФА: {p} уезжает в сборную на этой неделе.", "FIFAデー：{p}は今週代表チームに合流する。", "国际比赛日：{p}本周前往国家队报到。"],

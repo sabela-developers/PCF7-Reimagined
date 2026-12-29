@@ -1,6 +1,34 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-27 CAMPEÓN calcado a la escena del alirón de PCF5 (sesión 77)
+
+**Hecho**: `campeon()` devuelve `p5:true` y cuerpo `.champ.p5champ` —
+calco de `real640/supercopa.png`. El stage es la sala de trofeos:
+estantería superior con el palmarés REAL del mánager (cada copa del
+estante es un título de su carrera, velada como las vitrinas del
+original; la de hoy brilla marcada «Nuevo») más la placa «{n}
+títulos en tu palmarés de mánager». Delante, el diálogo oscuro con
+marco acero: banda navy «CAMPEÓN {comp}», el campeón con
+escudo+club+míster, el SUBCAMPEÓN/PERSEGUIDOR con su escudo+club+
+entrenador, el trofeo grande a la derecha con la placa del contexto
+(«Final ante el {rv} en {venue}» / «Alirón matemático…») y la
+botonera OK abajo-izquierda (SEGUIR negro-verde + «Ver el
+palmarés»). Los titulares del alirón en la `.p5status` del pie.
+Datos nuevos: `runnerUp` sellado en `champRecord` (resolveTie →
+`tie.opp`, el finalista; champLigaCheck → `rows[1].team.id`, el
+perseguidor al certificar) — etiqueta honesta «Perseguidor» cuando
+el alirón es matemático y el segundo aún no es subcampeón oficial;
+títulos legados resuelven por la eliminatoria guardada o por
+nombre. i18n: +«Subcampeón», «Perseguidor» ×7.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-campeon VERDE 0 fallos (API/liga OFF/copa/palmarés/
+persistencia byte-equal — `runnerUp` registrado en ambos caminos),
+smoke-pantallas PASS (intocables intactas). Capturas:
+`capturas/pv27-campeon-{1920,1440}.png`.
+
+
 ## 2026-12-29 — PV-26 FUTURO DEL MÁNAGER calcado a «SELECCIÓN DE OFERTAS» de PCF5 (sesión 76)
 
 **Hecho**: `futuro()` devuelve `p5:true` y título «Selección de

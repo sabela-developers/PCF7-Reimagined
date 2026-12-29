@@ -11552,3 +11552,129 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .p5fut .p5status{flex:none;margin-top:0}
 .p5fut__quiet{width:min(620px,100%);margin:auto;padding:22px 26px}
 .p5fut__quiet .note{margin:0;color:#1a2a5a;font:600 14.5px/1.5 var(--font-ui)}
+
+/* ============================================================
+   CAMPEÓN — PV-27 (calco PCF5 ~/pcf5-work/real640/supercopa.png)
+   La escena del alirón: vitrina de trofeos velada en azul detrás
+   (nuestro estante lleva el palmarés REAL del mánager), el diálogo
+   oscuro con banda navy «CAMPEÓN {comp}», campeón con escudo+club+
+   míster, el subcampeón con el suyo, el trofeo grande a la derecha
+   y el OK abajo a la izquierda. */
+.p5champ{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;
+ max-width:none;width:100%;margin:0}
+
+/* la sala: acero azulado claro arriba (la vitrina), penumbra abajo */
+.p5champ__stage{position:relative;flex:1;min-height:0;display:flex;
+ align-items:flex-end;justify-content:center;overflow:hidden;border-radius:3px;
+ padding:0 0 26px;
+ background:
+  radial-gradient(120% 90% at 50% 0%,rgba(220,232,250,.28),transparent 55%),
+  linear-gradient(180deg,#7d96c0 0%,#5a76a8 34%,#3d5a8f 66%,#223c68 100%);
+ border:2px solid #2e3f58;box-shadow:inset 0 0 60px rgba(10,20,45,.45)}
+/* la balda baja de la sala (decoración del rodapie, como en la foto) */
+.p5champ__stage::after{content:'';position:absolute;left:0;right:0;bottom:0;
+ height:9px;background:linear-gradient(180deg,#3a4f78,#1c2c48);
+ border-top:1px solid #6f88b4}
+
+/* la estantería del palmarés: muro con los trofeos de la carrera sobre
+   una balda — el título de hoy brilla marcado «Nuevo» */
+.p5champ__shelf{position:absolute;inset:0 0 auto;height:25%;display:flex;
+ align-items:flex-end;justify-content:space-evenly;gap:10px;
+ padding:8px 46px 24px;
+ background:linear-gradient(180deg,rgba(190,208,238,.34),rgba(120,145,190,.14) 62%,rgba(90,118,168,.08))}
+.p5champ__shelf::after{content:'';position:absolute;left:0;right:0;bottom:0;
+ height:12px;background:linear-gradient(180deg,#4a5f88,#26364f);
+ border-top:1px solid #8ba2d0;box-shadow:0 5px 12px rgba(0,0,0,.5)}
+.p5champ__trof{position:relative;z-index:1;display:flex;flex-direction:column;
+ align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.p5champ__trof img{height:86px;width:auto;
+ filter:brightness(.86) saturate(.8) drop-shadow(0 4px 7px rgba(0,0,0,.45));
+ opacity:.58}
+.p5champ__trofcap{font:600 10px/1.2 var(--font-sport);letter-spacing:.05em;
+ text-transform:uppercase;color:#c8d4ec;white-space:nowrap;opacity:.8}
+.p5champ__trof.is-new img{opacity:1;
+ filter:brightness(1.06) drop-shadow(0 0 14px rgba(255,223,0,.55)) drop-shadow(0 4px 7px rgba(0,0,0,.5))}
+.p5champ__trof.is-new .p5champ__trofcap{color:#ffdf00;opacity:1}
+.p5champ__trof.is-new .p5champ__trofcap b{color:#ffe95c}
+.p5champ__palmcap{align-self:flex-start;flex:none;margin:4px 0 0;padding:3px 10px;
+ font:600 11px/1.25 var(--font-sport);letter-spacing:.04em;
+ color:#ffdf00;background:rgba(10,18,44,.72);
+ border:1px solid #4a5f88;border-radius:2px}
+
+/* el diálogo oscuro: marco acero claro, cuerpo navy casi negro con
+   viñeta (el original lo tiene más oscuro a la izquierda) */
+.p5champ__dlg{position:relative;z-index:2;width:min(1060px,80%);
+ border:3px solid #7d92c0;border-radius:4px;
+ box-shadow:0 0 0 2px #223258,0 0 0 5px #93a8d0,0 22px 48px rgba(0,0,0,.65);
+ background:
+  radial-gradient(140% 110% at 72% 30%,rgba(58,58,150,.32),transparent 55%),
+  linear-gradient(165deg,#0b0b46 0%,#06062a 48%,#020216 100%)}
+.p5champ__band{padding:9px 16px;text-align:center;
+ font:700 22px/1 var(--font-sport);letter-spacing:.09em;text-transform:uppercase;
+ color:#f4f6ff;text-shadow:0 1px 0 #000060,0 2px 4px rgba(0,0,0,.7);
+ background:linear-gradient(180deg,#0000be,#000080 60%,#000070);
+ border-bottom:2px solid #223258}
+.p5champ__main{display:grid;grid-template-columns:minmax(0,1fr) auto;
+ gap:26px;align-items:center;padding:20px 30px 16px}
+.p5champ__info{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* campeón: escudo + club y míster (Barcelona / Robson del original) —
+   el hero dorado de .fin queda transparente sobre el navy */
+.p5champ .champ__hero{flex-direction:row;align-items:center;text-align:left;
+ gap:14px;padding:0;background:none;border:none;border-radius:0;box-shadow:none}
+.p5champ__crest{width:58px;height:66px;flex:none;
+ filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.p5champ__who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.p5champ__club{font:700 19px/1.15 var(--font-sport);letter-spacing:.05em;
+ color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.p5champ__mgr{font:600 14px/1.2 var(--font-sport);letter-spacing:.05em;
+ font-style:normal;color:#a8b4dc}
+.p5champ .champ__comp{gap:0;font:600 11.5px/1.3 var(--font-sport);font-style:normal;
+ letter-spacing:.07em;text-transform:uppercase;color:#7d8cc4;text-shadow:none}
+
+/* subcampeón / perseguidor: rótulo como el «SUBCAMPEÓN» del original */
+.p5champ__sub{display:flex;flex-direction:column;gap:8px}
+.p5champ__sublbl{font:700 18px/1 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#f4f6ff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.p5champ__subrow{display:flex;align-items:center;gap:12px}
+.p5champ__crest--sub{width:46px;height:52px}
+.p5champ__sub .p5champ__club{font-size:16px}
+.p5champ__sub .p5champ__mgr{font-size:12.5px;color:#8f9cc8}
+
+/* el trofeo en su pedestal con la placa del contexto */
+.p5champ__ped{display:flex;flex-direction:column;align-items:center;gap:6px}
+.p5champ .champ__copa{width:auto;height:196px;
+ filter:drop-shadow(0 10px 18px rgba(0,0,0,.7))}
+.p5champ__meta{max-width:230px;text-align:center;
+ font:600 11.5px/1.35 var(--font-sport);letter-spacing:.03em;
+ color:#cfd8f0}
+
+/* OK abajo-izquierda: molde de botón negro PCF5 */
+.p5champ__ok{display:flex;gap:10px;padding:0 30px 18px}
+.p5champ__btn{display:flex;align-items:center;justify-content:center;gap:10px;
+ padding:9px 20px;border-radius:3px;cursor:pointer;
+ background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.5);
+ font:700 13px/1 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#ffdf00;text-shadow:0 1px 2px #000}
+.p5champ__btn:hover{color:#ffe95c;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 12px rgba(0,0,0,.6)}
+.p5champ__btn:active{transform:translateY(1px)}
+.p5champ__btn--ok{color:#3ce06e}
+.p5champ__btn--ok::before{content:'▶';color:#3ce06e;font-size:12px}
+.p5champ__btn--ok:hover{color:#7dffa0}
+.p5champ__btn--ok:hover::before{color:#7dffa0}
+
+/* los titulares del alirón en la tira de estado del pie */
+.p5champ .p5status{flex:none;margin-top:0}
+.p5champ .champ__press{display:flex;flex-direction:column;gap:2px}
+.p5champ .champ__headline{margin:0;padding:0;border:0;
+ font:600 11.5px/1.3 var(--font-sport);font-style:normal;letter-spacing:.02em;
+ color:#1a2a5a}
+.p5champ .champ__headline:first-of-type{font-size:12.5px;font-weight:700;
+ color:#0000be}
+
+.p5champ__quiet{width:min(620px,100%);margin:auto;padding:22px 26px}
+.p5champ__quiet .note{margin:0;color:#1a2a5a;font:600 14.5px/1.5 var(--font-ui)}

@@ -1,10 +1,71 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 76 — fase PV: **PV-26 POR APROBAR**).
-Siguiente en cola: **PV-27 — Campeón** (`campeon`;
-`real640/supercopa.png`).
+Actualizado: 2026-12-29 (sesión 77 — fase PV: **PV-27 POR APROBAR**).
+Siguiente en cola: **PV-28 — Pretemporada** (`pretemporada`;
+`real640/pretemp.png`).
 
 ## Estado
+
+**PV-27 POR APROBAR** — CAMPEÓN (`campeon()` en `public/js/app.js`
+~l.6929, pantalla p5 — renderAll la abre sola cuando
+`L.championPending()` declara un título sin celebrar). Calco de la
+escena del alirón de PCF5 (`~/pcf5-work/real640/supercopa.png` +
+`prom_supercopa_dyn.png`). Capturas para tu OK en
+`docs/factory/capturas/pv27-campeon-{1920,1440}.png` (prep
+`campeon`).
+
+**Hecho** (2 iteraciones — la 1ª dejó la estantería tapada por el
+diálogo; la 2ª la sube al 25% del stage, ancla el diálogo abajo y lo
+ensancha al 80% como el original):
+- `app.js` `campeon()` → `p5:true`, título «¡Campeones!». Cuerpo
+  `.champ.p5champ`:
+  - `.p5champ__stage` — sala acero azulado: `.champ__palm
+    .p5champ__shelf` es la estantería con el palmarés REAL de la
+    carrera (cada `.p5champ__trof` = título del mánager con trofeo
+    de su competición y temporada, velados como la vitrina del
+    original; el de hoy `is-new` brilla con «Nuevo») + placa
+    `.p5champ__palmcap` «{n} títulos en tu palmarés de mánager»;
+    balda baja de decoración al pie.
+  - `.p5champ__dlg` — diálogo oscuro con marco acero doble: banda
+    navy «CAMPEÓN {comp}», `.p5champ__main` con `.p5champ__info`
+    (campeón: escudo+club+míster — `.fin__hero--user` transparente
+    sobre el navy — y subcampeón `.p5champ__sub`: rótulo
+    «Subcampeón»/«Perseguidor» + escudo+club+entrenador) y el
+    pedestal `.p5champ__ped` con el trofeo grande + placa
+    `.fin__hero__meta` del contexto; `.p5champ__ok` abajo-izquierda:
+    SEGUIR negro-verde («Seguir con la temporada»/«Ir al cierre…»)
+    + «Ver el palmarés» oro.
+  - `.p5status.champ__press` — los 3 titulares del alirón al pie.
+- `league.js`: `runnerUp` (id de equipo) en los dos `champRecord` —
+  resolveTie → `tie.opp` (el finalista real), champLigaCheck →
+  `rows[1].team.id` (el perseguidor al certificar el alirón). La
+  etiqueta es honesta: «Perseguidor» si `restan > 0` (todavía no es
+  subcampeón oficial), «Subcampeón» al cierre o en copas. Títulos
+  legados sin `runnerUp` se resuelven por la eliminatoria guardada
+  (copa) o por el 2º vivo (liga) o por nombre.
+- `styles.css`: bloque `.p5champ*` al EOF (~l.11555). `i18n.js`:
+  +«Subcampeón», «Perseguidor» ×7.
+- Rama sin títulos → `.p5panel .p5champ__quiet`.
+
+**Contratos intactos** (smoke-campeon): `.champ[data-champ]`,
+`.champ__copa`, `.champ__headline` ≥2, `.champ__palm .is-new`,
+`.fin__hero--user`, `.champ__comp`, `.fin__hero__meta` con la sede,
+CTA `close-screen`/`data-open="partido"`, retorno al modal del
+partido por screenReturn.
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+smoke-campeon VERDE 0 fallos (alirón real por UI con `runnerUp`
+sellado, opción OFF, copa por barrido con finalista real, dedupe
+2→2, persistencia byte-equal); smoke-pantallas PASS (intocables
+intactas). Capturas revisadas contra `supercopa.png`: vitrina con
+los trofeos del palmarés, diálogo con banda navy, bloques
+campeón/perseguidor con escudos y místers reales, trofeo y OK —
+sin scroll general a ambas resoluciones.
+
+**Siguiente: PV-28 — Pretemporada** (`pretemporada`;
+`real640/pretemp.png`).
+
+## Estado anterior
 
 **PV-26 POR APROBAR** — FUTURO DEL MÁNAGER (`futuro()` en
 `public/js/app.js` ~l.7014, pantalla p5 — entra por
