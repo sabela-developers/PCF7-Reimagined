@@ -1,4 +1,4 @@
-﻿﻿# Ejecutar en la raiz del juego. Cada vuelta es una sesion nueva de Devin.
+﻿# Ejecutar en la raiz del juego. Cada vuelta es una sesion nueva de Devin.
 # Para parar: crea un archivo STOP o pulsa Ctrl+C.
 git switch factory 2>$null
 if ($LASTEXITCODE -ne 0) { git switch -c factory }

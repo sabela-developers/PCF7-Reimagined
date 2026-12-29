@@ -1,4 +1,4 @@
-# PRIORIDAD ABSOLUTA: CALCO VISUAL DE PC FUTBOL 5 EN MANAGER
+﻿# PRIORIDAD ABSOLUTA: CALCO VISUAL DE PC FUTBOL 5 EN MANAGER
 Manda sobre cualquier otra tarea, spec o indicación de estilo anterior. La visual actual es muy mala — y tras la primera pasada sigue siendo POBRE: no basta copiar la estructura, hay que alcanzar la RIQUEZA visual de PCF5.
 
 LISTA DE EXIGENCIA VISUAL (lo que hoy hace pobres las pantallas y hay que corregir siempre):
