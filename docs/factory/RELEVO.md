@@ -1,10 +1,75 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 77 — fase PV: **PV-27 POR APROBAR**).
-Siguiente en cola: **PV-28 — Pretemporada** (`pretemporada`;
-`real640/pretemp.png`).
+Actualizado: 2026-12-29 (sesión 78 — fase PV: **PV-28 POR APROBAR**).
+Siguiente en cola: **PV-29 — Fin de temporada** (`partido` → `.fin`;
+cromo PCF5 de cierre de temporada).
 
 ## Estado
+
+**PV-28 POR APROBAR** — PRETEMPORADA (`pretemporada()` en
+`public/js/app.js` ~l.7166, pantalla p5 — se auto-abre tras la
+transición y tras cada amistoso jugado). Calco de
+`~/pcf5-work/real640/pretemp.png` con la mecánica INFOFUT
+(`IF5MANPT.HTM`): el rival se elige pinchando su escudo, NO JUGAR
+tacha un partido y las bolsas se conmutan por divisiones españolas
+y banderas de país. Capturas para tu OK en
+`docs/factory/capturas/pv28-pretemporada-{1920,1440}.png`
+(prep `pretemporada`, transición real T+1).
+
+**Hecho** (a la primera):
+- `app.js` `pretemporada()` → `p5:true`, cuerpo `.pre.p5pre`:
+  - `.p5pre__pick` — panel blanco: banda acero con el nombre de la
+    bolsa + `.p5pre__crests` (rejilla; `is-used` atenúa los ya
+    pactados) + `.p5pre__pickfoot` con el NO JUGAR negro y el campo
+    amarillo `[data-prvfield]` (partido armado; el cursor sobre un
+    escudo o bandera lo rescribe por `data-prv`).
+  - `.p5pre__pools` — ESPAÑA (banda naranja + botones negros
+    PRIMERA/SEGUNDA, la activa roja) | PAÍSES (banda naranja +
+    rejilla `PCFFlagIcons` por país de `D.uefaTeams` + campo de la
+    bolsa).
+  - `.p5pre__band` — navy: `RIVALES PARA` (3 barras + celda azul
+    claro) · mánager `D.userManager` · club + mini-kit SVG.
+  - `.p5pre__tbl` — `#|PARTIDO|RIVAL|ESTADIO|FECHA`: números negro
+    (armada) / rojo (pendiente) / oliva (presentación) / acero
+    (jugada); fila gala verde; `tr.pre__card` arma la fila;
+    fechas J1 − 7·(total−i); estadio propio si `f.home`, el del
+    rival si existe, «·» honesto si no.
+  - `.p5pre__bot` — precio de la presentación en panel+field
+    celeste (`data-bind="presprice"`, `#out-presprice`,
+    `#out-pregate`) + aceros BORRAR / EMPEZAR LIGA / SEGUIR
+    (`pre-play` si queda partido; `close-screen` si no).
+  - `.p5status` — pacto `pre-count` 3-5 (mientras nada jugado) +
+    lectura + temporada + n/total + rodaje.
+- `league.js`: `f.skip` en el normalizador; `preseasonRows()`
+  (filas `planned-1`+gala, tachadas incluidas) y `preseasonList()`
+  = las activas; `preseasonSetRival(i,rid)` — escudo → fila armada,
+  destacha y reabre la fase; `preseasonDrop(i)` — NO JUGAR
+  conmutable, cierra la fase si no queda ninguno vivo;
+  `preseasonReseed()` — BORRAR re-sortea pendientes por proximidad
+  de fuerza sin tocar lo jugado. Exports añadidos.
+- Acciones: `pre-pool`/`pre-arm`/`pre-pick`/`pre-drop`/`pre-reseed`
+  junto a las `pre-*` existentes; estado efímero `prePool`/`preArm`.
+- `styles.css`: bloque `.p5pre*` al EOF (~l.11682), hex literal PCF5;
+  neutraliza las tarjetas `.pre__card` viejas dentro del scope.
+- `i18n.js`: +10 claves ×7 («Países», «Primera», «Rivales para»,
+  «No jugar», «Elige un partido de la tabla», «Pincha un escudo…»,
+  «Tacha el partido marcado…», «Sortea otros emparejamientos…»,
+  «Sin clubes en esta bolsa», «La fase quedó congelada…»).
+
+**Contratos intactos** (smoke-pretemporada, sin migración):
+`.pre[data-pre]`, `tr.pre__card` (+`is-pres`/`is-played`),
+`.pre__res`, `pre-count`/`pre-play`/`pre-skip`/`close-screen`,
+`data-bind="presprice"`, `#out-presprice`, `#out-pregate`.
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+smoke-pretemporada VERDE 0 fallos; smoke-pantallas PASS;
+smoke-i18n-zonas VERDE; e2e ad-hoc del cableado nuevo (arm / pick /
+drop+undrop / reseed / pool segunda / pool país) 0 fallos, script
+retirado. Capturas revisadas contra `pretemp.png`: composición y
+cromo calcados a las dos resoluciones, sin scroll general.
+
+
+## Estado anterior
 
 **PV-27 POR APROBAR** — CAMPEÓN (`campeon()` en `public/js/app.js`
 ~l.6929, pantalla p5 — renderAll la abre sola cuando

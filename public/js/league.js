@@ -10547,6 +10547,7 @@ PCF.league = (() => {
     pre.friendlies = pre.friendlies.filter(f => f && TEAM[f.rid]);
     pre.friendlies.forEach(f => {
       f.home = !!f.home; f.played = !!f.played; f.pres = !!f.pres;
+      f.skip = !!f.skip;
       if (typeof f.hg !== 'number') delete f.hg;
       if (typeof f.ag !== 'number') delete f.ag;
     });
@@ -10561,15 +10562,75 @@ PCF.league = (() => {
     const pre = preseason();
     return (pre && !pre.done && preseasonOn()) ? pre : null;
   };
-  /* Lista ACTIVA: los `planned-1` primeros de preparación más la
-     presentación de colofón. Las entradas aparcadas (bolsa sobrante)
-     nunca se juegan — honestas: son los rivales que no aceptaste. */
-  function preseasonList() {
+  /* Filas del calendario pactado: los `planned-1` primeros de
+     preparación más la presentación de colofón, tachadas o no (la
+     tabla de la pantalla enseña también las NO JUGAR). Las entradas
+     aparcadas (bolsa sobrante) nunca se juegan — honestas: son los
+     rivales que no aceptaste. */
+  function preseasonRows() {
     const pre = preseason();
     if (!pre) return [];
     const pres = pre.friendlies.find(f => f.pres);
     const prep = pre.friendlies.filter(f => !f.pres).slice(0, Math.max(0, pre.planned - 1));
     return pres ? prep.concat(pres) : prep;
+  }
+  /* Lista ACTIVA: las filas sin tachar. */
+  function preseasonList() {
+    return preseasonRows().filter(f => !f.skip);
+  }
+  /* El escudo pinchado sustituye al rival del partido marcado (spec
+     IF5MANPT: «para elegir rival basta con pinchar sobre su escudo»).
+     Solo partidos sin jugar; si la fila estaba tachada el rival nuevo
+     la destacha, y si la fase se había cerrado a falta de vivos la
+     reabre el mismo gesto. */
+  function preseasonSetRival(i, rid) {
+    const pre = preseason();
+    if (!pre || !preseasonOn()) return false;
+    const f = preseasonRows()[i];
+    if (!f || f.played || !TEAM[rid] || rid === U) return false;
+    f.rid = rid; f.skip = false;
+    if (pre.done) pre.done = false;
+    return true;
+  }
+  /* NO JUGAR (PCF5): conmuta el partido marcado — tachado queda fuera
+     de la lista activa; destacharlo lo devuelve. Tachar el último vivo
+     cierra la fase igual que «Empezar liga». */
+  function preseasonDrop(i) {
+    const pre = preseason();
+    if (!pre || !preseasonOn()) return false;
+    const f = preseasonRows()[i];
+    if (!f || f.played) return false;
+    f.skip = !f.skip;
+    const queda = preseasonList().some(x => !x.played);
+    if (pre.done && queda) pre.done = false;
+    else if (!pre.done && !queda) {
+      pre.done = true;
+      addNews('El {u} acorta la pretemporada: la plantilla arranca la liga sin más rodaje.', { u: TEAM[U].name }, 'Pretemporada');
+    }
+    return true;
+  }
+  /* BORRAR (PCF5): borra los emparejamientos pendientes y sortea otros
+     del mismo vecindario de fuerza — los jugados conservan su historia.
+     También destacha: el re-sorteo deja el calendario otra vez entero. */
+  function preseasonReseed() {
+    const pre = preseason();
+    if (!pre || !preseasonOn()) return false;
+    const pendientes = preseasonRows().filter(f => !f.played);
+    if (!pendientes.length) return false;
+    const str0 = (TEAM[U] && TEAM[U].strength) || 70;
+    const pool = [...D.teams, ...D.segundaTeams, ...D.uefaTeams]
+      .filter(t => t && t.id !== U)
+      .sort((a, b) => Math.abs((a.strength || 70) - str0) - Math.abs((b.strength || 70) - str0));
+    if (!pool.length) return false;
+    const usados = new Set(pre.friendlies.filter(f => f.played).map(f => f.rid));
+    pendientes.forEach(f => {
+      const cand = pool.filter(tm => !usados.has(tm.id)).slice(0, 18);
+      const pick = cand[randInt(0, cand.length - 1)];
+      if (pick) { f.rid = pick.id; usados.add(pick.id); }
+      f.skip = false;
+    });
+    if (pre.done) pre.done = false;
+    return true;
   }
   function preseasonNext() {
     const list = preseasonList();
@@ -12085,8 +12146,8 @@ PCF.league = (() => {
     championOn, championTitles, championPending, championSeen,
     intlOn, intl, intlWindows, intlPlayer, intlWindowCheck, intlReturn,
     matchCfg, matchCfgSet, matchCfgKey, matchCfgKeysReset, MCFG_ACTIONS, MCFG_MODES,
-    preseasonOn, preseason, preseasonPending, preseasonList, preseasonNext,
-    preseasonPlan, preseasonSkip, preseasonGate,
+    preseasonOn, preseason, preseasonPending, preseasonRows, preseasonList, preseasonNext,
+    preseasonPlan, preseasonSkip, preseasonGate, preseasonSetRival, preseasonDrop, preseasonReseed,
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,

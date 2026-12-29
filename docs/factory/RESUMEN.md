@@ -1,6 +1,50 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-28 PRETEMPORADA calcada a la pantalla de calendario de PCF5 (sesión 78)
+
+**Hecho**: `pretemporada()` devuelve `p5:true` y cuerpo `.pre.p5pre` —
+calco de `real640/pretemp.png` con la mecánica de la spec INFOFUT
+(`IF5MANPT.HTM`): «para elegir rival basta con pinchar sobre su
+escudo». Arriba, panel blanco con la banda acero del nombre de la
+bolsa y la rejilla de escudos (los ya pactados atenuados `is-used`)
++ el NO JUGAR negro y el campo amarillo que enseña el partido
+armado (y el escudo/bandera bajo el cursor, por `data-prv`). A su
+lado el navegador: bandas naranja ESPAÑA (botones negros
+PRIMERA/SEGUNDA, la activa iluminada en rojo) y PAÍSES (rejilla de
+banderas por país europeo de `D.uefaTeams` + campo del nombre).
+Banda navy «RIVALES PARA {mánager} · {club}» con las 3 barras y el
+mini-kit. Tabla `#|PARTIDO|RIVAL|ESTADIO|FECHA` en celdas lavanda:
+números negro (armada) / rojo (pendientes) / verde (presentación) /
+acero (jugadas), fila de gala verde, fechas derivadas del
+calendario real (J1 − 7·(total−i)) y estadios propio/del rival. El
+precio de la presentación vive en campo celeste bajo la tabla con
+la estimación del financiero; los aceros BORRAR (re-sorteo de los
+pendientes) / EMPEZAR LIGA / SEGUIR cierran la composición y la
+`.p5status` lleva el pacto 3-5 + rodaje. Motor nuevo en
+`league.js`: `f.skip` en el normalizador, `preseasonRows()` (filas
+con tachadas incluidas) / `preseasonList()` (las activas),
+`preseasonSetRival(i,rid)` (escudo → fila armada; destacha y
+reabre la fase), `preseasonDrop(i)` (NO JUGAR por fila — cierra la
+fase si no queda ninguno vivo, la reabre al destachar) y
+`preseasonReseed()` (BORRAR por proximidad de fuerza sin tocar lo
+jugado). Estado efímero `prePool`/`preArm`; los clicables arman la
+fila (`pre-arm` en la fila entera). Contratos intactos sin
+migración de harness. i18n: +10 claves ×7 («Países», «Primera»,
+«Rivales para», «No jugar», «Elige un partido de la tabla»,
+«Pincha un escudo…», «Tacha el partido marcado…», «Sortea otros
+emparejamientos…», «Sin clubes en esta bolsa», «La fase quedó
+congelada…»).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-pretemporada VERDE 0 fallos (siembra/vía UI/presentación/
+staff A/B/opción OFF/skip/persistencia byte-equal/i18n),
+smoke-pantallas PASS, smoke-i18n-zonas VERDE; e2e ad-hoc del
+cableado nuevo (arm/pick/drop+undrop/reseed/pool segunda/pool
+país) 0 fallos, script retirado. Capturas:
+`capturas/pv28-pretemporada-{1920,1440}.png`.
+
+
 ## 2026-12-29 — PV-27 CAMPEÓN calcado a la escena del alirón de PCF5 (sesión 77)
 
 **Hecho**: `campeon()` devuelve `p5:true` y cuerpo `.champ.p5champ` —

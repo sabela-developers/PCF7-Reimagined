@@ -678,6 +678,11 @@
      del mapa. Efímeros como ficharTab; ofmap es la instancia del
      worldmap montada tras cada render. */
   let ofrScope = 'pais', ofrPool = 'liga', ofrClub = '', ofrCountry = '', ofmap = null;
+  /* PV-28 (calco PRETEMPORADA de PCF5): la bolsa activa del navegador
+     de escudos ('liga'|'segunda'|'pais:ISO2') y la fila armada de la
+     tabla que recibe el rival elegido — el número negro del original.
+     Efímeros como los de ofr. */
+  let prePool = 'liga', preArm = null;
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
   let empTab = 'resumen';
@@ -7155,52 +7160,89 @@
     },
 
     /* La ventana de amistosos tras la transición (factory F-18, spec
-       pretemporada): el calendario pactado con sus rivales de nivel
-       cercano, el precio de la presentación y la estimación del
-       financiero — cada partido se juega por el modal de siempre y la
-       pantalla se reabre con el marcador puesto. Saltar cierra la fase
-       con lo jugado; la última cita (la presentación) la cierra sola. */
+       pretemporada): el calco PV-28 de real640/pretemp.png — navegador
+       de rivales por bolsas (divisiones de ESPAÑA y banderas de PAÍSES),
+       la tabla RIVALES PARA con su columna de números coloreados y los
+       botones acero BORRAR/SEGUIR. El rival se asigna pinchando un
+       escudo (IF5MANPT), NO JUGAR tacha el partido marcado y BORRAR
+       re-sortea los pendientes. Cada amistoso se juega por el modal de
+       siempre y la pantalla se reabre con el marcador puesto; «Empezar
+       liga» cierra la fase con lo jugado. */
     pretemporada() {
       const s = S();
       const tm = L.team(U) || {};
       const pre = s.preseason;
       const info = L.preseasonNext ? L.preseasonNext() : { list: [], next: null, played: 0, total: 0 };
-      if (!pre || !info.total) {
+      const rows = L.preseasonRows ? L.preseasonRows() : info.list;
+      if (!pre || !rows.length) {
         return {
-          tag: t('Pretemporada'), title: t('Pretemporada'),
-          html: `<div class="field"><p class="note">${t('La temporada ya está en marcha: la pretemporada quedó atrás.')}</p>
-            <div class="confirm__actions"><button class="btn btn--go" data-action="close-screen">${t('Volver al escritorio')}</button></div></div>`
+          tag: t('Pretemporada'), title: t('Pretemporada'), p5: true,
+          html: `<div class="pre p5pre" data-pre><div class="p5panel p5pre__quiet"><p class="note">${t('La temporada ya está en marcha: la pretemporada quedó atrás.')}</p>
+            <div class="confirm__actions"><button class="p5pre__btn p5pre__btn--go" data-action="close-screen">${t('Volver al escritorio')}</button></div></div></div>`
         };
       }
-      const started = pre.friendlies.some(f => f.played);
-      /* F-37 — la fase en visual (ESTILO §0.1): cada amistoso es una
-         carta de partido — el escudo propio contra el del rival, la
-         sede como chip y el marcador grande cuando ya se jugó. Las
-         explicaciones largas pasan a tooltips. */
-      const cardOf = f => {
-        const rv = L.team(f.rid) || {};
-        const isNext = info.next === f;
-        const estado = f.played
-          ? `<b class="pre__res">${f.hg} - ${f.ag}</b>`
-          : isNext
-            ? `<span class="status status--ok">${t('Siguiente')}</span>`
-            : `<span class="status">${t('Pendiente')}</span>`;
-        return `<article class="pre__card${isNext ? ' is-next' : ''}${f.pres ? ' is-pres' : ''}${f.played ? ' is-played' : ''}">
-          <div class="pre__vs">
-            ${f.home ? G.crest(tm, 'mini-crest mini-crest--lg') : G.crest(rv, 'mini-crest mini-crest--lg')}
-            <i class="pre__vsx">vs</i>
-            ${f.home ? G.crest(rv, 'mini-crest mini-crest--lg') : G.crest(tm, 'mini-crest mini-crest--lg')}
-          </div>
-          <b class="pre__rival">${esc(rv.name || '')}</b>
-          <div class="pre__tags">
-            <span class="tag">${t(f.pres ? 'Presentación' : 'Preparación')}</span>
-            <span class="tag ${f.home ? 'tag--home' : 'tag--away'}">${t(f.home ? 'Casa' : 'Fuera')}</span>
-          </div>
-          ${estado}
-        </article>`;
+      const pend = !!(L.preseasonPending && L.preseasonPending());
+      const started = rows.some(f => f.played);
+      /* La fila armada recibe el escudo pinchado; por defecto es el
+         próximo partido vivo — el número negro del original. */
+      if (!(typeof preArm === 'number' && rows[preArm] && !rows[preArm].played))
+        preArm = rows.findIndex(f => !f.played);
+      const armF = preArm >= 0 ? rows[preArm] : null;
+
+      /* Bolsas del navegador: las divisiones españolas del mundo y una
+         bandera por país europeo con club en la bolsa (el «ESPAÑA /
+         PAÍSES» del original — sin Segunda B en el registro: no se
+         dibuja lo que no hay). */
+      const pools = [['liga', D.leagueName || t('Primera división'), D.teams || []]];
+      const seg = D.segundaTeams || [];
+      if (seg.length) pools.push(['segunda', (seg.find(x => x.league) || {}).league || t('Segunda División'), seg]);
+      const porPais = {};
+      (D.uefaTeams || []).forEach(utm => {
+        const c = ofrCountryOf(utm);
+        if (c) (porPais[c] = porPais[c] || []).push(utm);
+      });
+      const paises = Object.keys(porPais).sort((a, b) => fmapName(a).localeCompare(fmapName(b), 'es'));
+      const esPais = prePool.indexOf('pais:') === 0;
+      if ((esPais && !porPais[prePool.slice(5)]) || (prePool === 'segunda' && !seg.length)) prePool = 'liga';
+      const poolAct = esPais && porPais[prePool.slice(5)]
+        ? [prePool, fmapName(prePool.slice(5)), porPais[prePool.slice(5)]]
+        : pools.find(p => p[0] === prePool) || pools[0];
+      const usados = new Set(rows.map(f => f.rid));
+
+      const crestGrid = (poolAct[2] || []).filter(x => x && x.id !== U)
+        .map(x => `<button type="button" class="p5pre__crest${usados.has(x.id) ? ' is-used' : ''}" data-action="pre-pick" data-arg="${x.id}" data-prv="${esc(x.name)}" data-tip="${esc(x.name)}" ${!pend ? 'disabled' : ''}>${G.crest(x)}</button>`).join('');
+      const armTxt = armF
+        ? `${preArm + 1} · ${esc((L.team(armF.rid) || {}).name || '')}`
+        : esc(t('Elige un partido de la tabla'));
+      const kitMini = cols => `<svg class="p5pre__kit" viewBox="0 0 16 18" aria-hidden="true"><path d="M5.2 1.4 2.2 3.6l1.7 2.6 1.3-.9v10.3h5.6V5.3l1.3.9 1.7-2.6-3-2.2h-2Q8.8 3.1 8 3.1T7.2 1.4Z" fill="${(cols || [])[0] || '#fff'}" stroke="${(cols || [])[1] || '#1e293b'}" stroke-width=".8" stroke-linejoin="round"/></svg>`;
+
+      /* Filas RIVALES PARA: fechas derivadas del calendario real — la
+         presentación cae la semana antes de la J1 y cada preparación
+         la anterior (J1 − 7·(total−i)). */
+      const d0 = D.seasonStart || { y: 2000, m: 7, d: 15 };
+      const fechaOf = i => {
+        const dd = new Date(d0.y, d0.m, d0.d - 7 * (rows.length - i));
+        return `${dd.getDate()}-${dd.getMonth() + 1}-${dd.getFullYear()}`;
       };
-      const gate = L.preseasonGate ? L.preseasonGate() : null;
-      const presPend = info.list.some(f => f.pres && !f.played);
+      const rowHtml = (f, i) => {
+        const rv = L.team(f.rid) || {};
+        const nCls = f.played ? 'is-done' : f.pres ? 'is-pres' : (i === preArm ? 'is-arm' : 'is-pend');
+        const rival = f.skip && !f.played
+          ? `<span class="p5pre__noga">${t('No jugar')}</span>`
+          : `${G.crest(rv, 'mini-crest')}<b>${esc(rv.name || '')}</b>`;
+        const estadio = f.skip ? '·' : (f.home ? (tm.stadium || '·') : (rv.stadium || '·'));
+        return `<tr class="pre__card p5pre__row${f.pres ? ' is-pres' : ''}${f.played ? ' is-played' : ''}${f.skip ? ' is-skip' : ''}${i === preArm ? ' is-arm' : ''}${info.next === f ? ' is-next' : ''}"
+            data-action="pre-arm" data-arg="${i}">
+          <td class="p5pre__n ${nCls}">${i + 1}</td>
+          <td class="p5pre__t">${t(f.pres ? 'Presentación' : 'Preparación')}</td>
+          <td class="p5pre__rv"><span class="p5pre__rvin">${rival}${f.played ? ` <b class="pre__res">${f.hg} - ${f.ag}</b>` : ''}</span></td>
+          <td class="p5pre__st">${esc(estadio)}</td>
+          <td class="p5pre__f">${fechaOf(i)}</td>
+        </tr>`;
+      };
+
+      const presPend = rows.some(f => f.pres && !f.played && !f.skip);
+      const gate = presPend && L.preseasonGate ? L.preseasonGate() : null;
       const estimacion = gate
         ? gate.band === 'top'
           ? t('El financiero estima ~{n} espectadores y {m} de taquilla.', { n: fmt(gate.lo), m: mMoney(gate.income) })
@@ -7208,35 +7250,59 @@
             ? t('El financiero estima entre {a} y {b} espectadores.', { a: fmt(gate.lo), b: fmt(gate.hi) })
             : t('Sin un financiero al nivel, la asistencia de la presentación no se puede estimar.')
         : '';
-      const pacto = !started ? `<div class="field"><span class="field__label">${t('Amistosos pactados')}</span>
-        <div class="seg">${[3, 4, 5].map(n => `<button class="${pre.planned === n ? 'is-on' : ''}" data-action="pre-count" data-arg="${n}">${n}</button>`).join('')}
-        <span class="pre__hint" data-tip="${esc(t('La presentación siempre cierra el verano en casa; el resto son partidos de preparación. Una vez jugado el primero, el calendario ya no se toca.'))}">${t('la gala cierra en casa')}</span></div></div>` : '';
-      const precio = presPend ? `<div class="field pre__ticket">
-        <div class="taq__head"><span class="field__label">${t('Precio de la presentación')}</span>
-          <b class="taq__price" id="out-presprice">${fmtTicket(pre.presPrice)}</b></div>
-        <label class="sr-only" for="rng-presprice">${t('Precio de la presentación')}</label>
-        <input id="rng-presprice" type="range" min="1500" max="9000" step="250" value="${pre.presPrice}" data-bind="presprice">
-        <p class="note" id="out-pregate">${esc(estimacion)}</p></div>` : '';
-      const hero = `<div class="fin__hero cese__hero">
-        ${G.crest(tm, 'mini-crest mini-crest--lg')}
-        <span class="fin__hero__id">
-          <span class="fin__hero__k">${t('Pretemporada')}</span>
-          <span class="fin__hero__name">${esc(tm.name || '')}</span>
-          <span class="fin__hero__meta">${esc(D.season)} · ${info.played} ${t('de')} ${info.total} ${t('jugados')} · ${t('Rodaje')} +${pre.chem}</span>
-        </span>
-        <span class="pre__chem" data-tip="${esc(t('Los amistosos no puntúan: rodan la plantilla — forma y cohesión — con el riesgo de lesión reducido. La presentación cobra su entrada y la afición devuelve moral si llena el campo.'))}">
-          <b>+${pre.chem}</b><span>${t('Rodaje')}</span></span></div>`;
+      const precio = presPend ? `<div class="p5pre__price">
+        <span class="p5pre__plab">${t('Precio de la presentación')}</span>
+        <span class="p5pre__pfield"><input id="rng-presprice" type="range" min="1500" max="9000" step="250" value="${pre.presPrice}" data-bind="presprice"><b id="out-presprice">${fmtTicket(pre.presPrice)}</b></span>
+        <span class="p5pre__pgate" id="out-pregate">${esc(estimacion)}</span>
+      </div>` : '';
+      const pacto = !started && pend ? `<span class="p5pre__pact">${t('Amistosos pactados')}</span>
+        <span class="seg p5pre__seg">${[3, 4, 5].map(n => `<button type="button" class="${pre.planned === n ? 'is-on' : ''}" data-action="pre-count" data-arg="${n}">${n}</button>`).join('')}</span>` : '';
+      const lectura = !pend && info.total
+        ? t('La fase quedó congelada con la opción de pretemporada apagada.')
+        : t('Pincha un escudo para asignarlo al partido marcado');
+
       return {
-        tag: t('Pretemporada'), title: t('Pretemporada'),
-        html: `<div class="pre" data-pre>${hero}
-          ${pacto}
-          <div class="pre__grid">${info.list.map(cardOf).join('')}</div>
-          ${precio}
-          <div class="confirm__actions">
-            ${info.next ? `<button class="btn btn--go" data-action="pre-play">${t(info.next.pres ? 'Jugar la presentación' : 'Jugar el amistoso')}</button>` : ''}
-            <button class="btn" data-action="pre-skip">${t('Empezar liga')}</button>
-            <button class="btn btn--ghost" data-action="close-screen">${t('Volver al escritorio')}</button>
+        tag: t('Pretemporada'), title: t('Pretemporada'), p5: true,
+        html: `<div class="pre p5pre" data-pre>
+          <div class="p5pre__top">
+            <section class="p5pre__pick">
+              <div class="p5pre__pname">${esc(poolAct[1])}</div>
+              <div class="p5pre__crests">${crestGrid || `<span class="p5pre__nopool">${t('Sin clubes en esta bolsa')}</span>`}</div>
+              <div class="p5pre__pickfoot">
+                <button type="button" class="p5pre__nojug" data-action="pre-drop" data-tip="${esc(t('Tacha el partido marcado: no se disputará'))}" ${!pend || !armF ? 'disabled' : ''}>✕&nbsp;${t('No jugar')}</button>
+                <span class="p5pre__field" data-prvfield>${armTxt}</span>
+              </div>
+            </section>
+            <section class="p5pre__pools">
+              <div class="p5pre__es">
+                <div class="p5pre__oband">${t('España')}</div>
+                <div class="p5pre__eslist">${pools.map(([pid]) => `<button type="button" class="p5pre__div${prePool === pid ? ' is-on' : ''}" data-action="pre-pool" data-arg="${pid}">${t(pid === 'liga' ? 'Primera' : 'Segunda')}</button>`).join('')}</div>
+              </div>
+              <div class="p5pre__pa">
+                <div class="p5pre__oband">${t('Países')}</div>
+                <div class="p5pre__flags">${paises.map(c => `<button type="button" class="p5pre__flag${prePool === 'pais:' + c ? ' is-on' : ''}" data-action="pre-pool" data-arg="pais:${c}" data-prv="${esc(fmapName(c))}" data-tip="${esc(fmapName(c))}">${window.PCFFlagIcons ? PCFFlagIcons.html(c) : esc(fmapName(c))}</button>`).join('')}</div>
+                <div class="p5pre__pfield">${esPais ? esc(fmapName(prePool.slice(5))) : ''}</div>
+              </div>
+            </section>
           </div>
+          <div class="p5pre__band">
+            <span class="p5pre__rlab"><i></i><i></i><i></i><b>${t('Rivales para')}</b></span>
+            <span class="p5pre__rmgr">${esc(D.userManager || '')}</span>
+            <span class="p5pre__rclub"><b>${esc(tm.name || '')}</b>${kitMini(tm.colors)}</span>
+          </div>
+          <table class="p5pre__tbl">
+            <thead><tr><th class="p5pre__h0"></th><th>${t('Partido')}</th><th>${t('Rival')}</th><th>${t('Estadio')}</th><th>${t('Fecha')}</th></tr></thead>
+            <tbody>${rows.map(rowHtml).join('')}</tbody>
+          </table>
+          <div class="p5pre__bot">
+            ${precio}
+            <div class="p5pre__btns">
+              ${pend ? `<button type="button" class="p5pre__btn" data-action="pre-reseed" data-tip="${esc(t('Sortea otros emparejamientos para los partidos pendientes'))}"><i class="p5pre__bx">✕</i>${t('Borrar')}</button>` : ''}
+              ${pend && info.next ? `<button type="button" class="p5pre__btn" data-action="pre-skip">${t('Empezar liga')}</button>` : ''}
+              <button type="button" class="p5pre__btn p5pre__btn--go" data-action="${pend && info.next ? 'pre-play' : 'close-screen'}"${pend && info.next ? ` data-tip="${esc(t(info.next.pres ? 'Jugar la presentación' : 'Jugar el amistoso'))}"` : ''}><i class="p5pre__ball"></i>${t('Seguir')}</button>
+            </div>
+          </div>
+          <div class="p5status">${pacto}<span class="p5pre__stxt">${esc(lectura)} · ${esc(D.season)} · ${info.played} ${t('de')} ${info.total} ${t('jugados')} · ${t('Rodaje')} +${pre.chem}</span></div>
         </div>`
       };
     },
@@ -9567,6 +9633,35 @@
         renderAll();
       }
     },
+    /* PV-28 — el navegador de rivales del calco: la bolsa se conmuta
+       por divisiones y banderas, la fila se arma pinchando su número
+       (o cualquier celda de la fila), el escudo la rescribe y NO JUGAR
+       / BORRAR van a las funciones del motor. */
+    'pre-pool'(arg) { prePool = String(arg || 'liga'); Sound.click(); refresh(); },
+    'pre-arm'(arg) {
+      const rows = L.preseasonRows ? L.preseasonRows() : [];
+      const i = Number(arg);
+      if (rows[i] && !rows[i].played) { preArm = i; Sound.click(); refresh(); }
+    },
+    'pre-pick'(arg) {
+      const rows = L.preseasonRows ? L.preseasonRows() : [];
+      if (preArm == null || !rows[preArm] || rows[preArm].played) return;
+      if (L.preseasonSetRival && L.preseasonSetRival(preArm, arg)) {
+        Sound.click();
+        /* Tras asignar, el foco baja al siguiente partido vivo — el
+           mismo gesto secuencial del original. */
+        const libres = rows.map((f, i) => (!f.played ? i : -1)).filter(i => i >= 0);
+        preArm = libres.find(i => i > preArm);
+        if (preArm == null) preArm = libres.length ? libres[0] : null;
+        refresh();
+      }
+    },
+    'pre-drop'() {
+      if (preArm != null && L.preseasonDrop && L.preseasonDrop(preArm)) { Sound.click(); refresh(); }
+    },
+    'pre-reseed'() {
+      if (L.preseasonReseed && L.preseasonReseed()) { Sound.click(); refresh(); }
+    },
     close: closeModal,
     'prev-week'() { const k = prevVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
     'next-week'() { const k = nextVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
@@ -10800,6 +10895,14 @@
       document.querySelectorAll('[data-pid="' + el.dataset.pid + '"]').forEach(x => {
         if (x !== el) x.classList.add('is-hot');
       });
+    });
+    /* PV-28 — el campo claro de la pretemporada enseña el nombre del
+       escudo o la bandera bajo el cursor (el hueco amarillo del
+       original). Cada render lo repone con el partido armado. */
+    document.addEventListener('mouseover', e => {
+      const el = e.target.closest && e.target.closest('[data-prv]');
+      const f = document.querySelector('#scr-body [data-prvfield]');
+      if (f && el) f.textContent = el.dataset.prv;
     });
     document.addEventListener('focusin', onPoint);
 
