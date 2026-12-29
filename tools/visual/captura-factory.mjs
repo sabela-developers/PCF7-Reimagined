@@ -990,6 +990,15 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(500);
   }
 
+  if (prep === 'clasificacion') {
+    /* PV-02: la tabla tras varias jornadas reales — zonas pobladas,
+       líder definido en el rail y la fila del usuario en oro. */
+    await avanzarJornadas(page, 6, { seed: 7 });
+    await page.click('[data-open="clasificacion"]');
+    await page.waitForSelector('#scr-body .p5tbl tbody tr', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(500);
+  }
+
   if (prep === 'interactivo') {
     /* F-40: el partido JUGABLE por la vía real — SEGUIR → previa →
        «Partido interactivo». La captura coge la jugada en marcha:

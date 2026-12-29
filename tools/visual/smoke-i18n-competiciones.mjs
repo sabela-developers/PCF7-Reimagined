@@ -39,6 +39,10 @@ const LOTE = [
   'GC:PJ', 'Jornada', 'Jornada {n} de {m}', 'PE', 'PG', 'Por empezar', 'PP',
   'Puntos', 'Ratio', 'Resultados / Partidos', 'Trofeo Pichichi', 'Trofeo Zamora',
   'año', 'Ver filial', 'Sancionado',
+  /* PV-01/PV-02 (calco PCF5): los nuevos textos del cromo compartido y de
+     la tabla/rail de clasificación. */
+  'Líder', 'Goleadores', 'Partidos de la jornada', 'Descenso', 'Equipo',
+  'Liga', 'Pos', 'Pts', 'PJ', 'GF', 'GC', 'Resultados', 'Clasificación',
 ];
 for (const k of LOTE) {
   if (!i18nSrc.includes('"' + k + '": [')) throw new Error('falta la fila del lote en i18n.js: ' + k);
@@ -187,40 +191,39 @@ await page.evaluate(() => {
 
 const EXPECT = {
   it: {
-    copas: 'Coppe e tornei', empezar: 'Da iniziare', respart: 'Risultati / Partite',
     pich: 'Trofeo Pichichi', zam: 'Trofeo Zamora', gcpj: 'GS:G', ratio: 'Media',
-    verFilial: 'Vedi Primavera', ano: '/anno', sancionado: 'Squalificato', clubes: 'club',
-    puntos: 'Punti', diferencia: 'Differenza', jornada: 'Giornata'
+    verFilial: 'Vedi Primavera', ano: '/anno', sancionado: 'Squalificato',
+    /* PV-01/PV-02: barra de jornada, nav entre secciones, chips de zona y
+       banda del líder del calco PCF5 */
+    barJornada: 'Partite della giornata', resultados: 'Risultati',
+    clasificacion: 'Classifica', jornada: 'Giornata', goleadores: 'Marcatori',
+    lider: 'Capolista', descenso: 'Retrocessione', equipo: 'Squadra'
   },
   fr: {
-    copas: 'Coupes et tournois', empezar: 'Pas encore commencée', respart: 'Résultats / Matchs',
     pich: 'Trophée Pichichi', zam: 'Trophée Zamora', gcpj: 'BC:J', ratio: 'Moyenne',
-    verFilial: 'Voir la réserve', ano: '/an', sancionado: 'Suspendu', clubes: 'clubs',
-    puntos: 'Points', diferencia: 'Différence', jornada: 'Journée'
+    verFilial: 'Voir la réserve', ano: '/an', sancionado: 'Suspendu',
+    barJornada: 'Matches de la journée', resultados: 'Résultats',
+    clasificacion: 'Classement', jornada: 'Journée', goleadores: 'Buteurs',
+    lider: 'Leader', descenso: 'Relégation', equipo: 'Équipe'
   },
   de: {
-    copas: 'Pokale und Turniere', empezar: 'Noch nicht begonnen', respart: 'Ergebnisse / Spiele',
     pich: 'Pichichi-Trophäe', zam: 'Zamora-Trophäe', gcpj: 'T−:Sp', ratio: 'Schnitt',
-    verFilial: 'Reserve ansehen', ano: '/Jahr', sancionado: 'Gesperrt', clubes: 'Vereine',
-    puntos: 'Punkte', diferencia: 'Differenz', jornada: 'Spieltag'
+    verFilial: 'Reserve ansehen', ano: '/Jahr', sancionado: 'Gesperrt',
+    barJornada: 'Spiele des Spieltags', resultados: 'Ergebnisse',
+    clasificacion: 'Tabelle', jornada: 'Spieltag', goleadores: 'Torschützen',
+    lider: 'Spitzenreiter', descenso: 'Abstieg', equipo: 'Mannschaft'
   }
 };
 
-/* Franja de liga dinámica contra t(): «20 clubes · Jornada n de m» con el
-   estado real — positivo contra el propio motor de idiomas. */
-const stripEsperado = () => page.evaluate(() => {
-  const s = PCF.league.state;
-  const total = PCF.DATA.teams.length;
-  const rondas = PCF.league.ROUNDS || total * 2 - 2;
-  const n = Math.max(1, s.results.length);
-  return {
-    meta: `${total} ${PCF.i18n.t('clubes')} · ${PCF.i18n.t('Jornada {n} de {m}', { n, m: rondas })}`,
-    notaZamora: PCF.i18n.t('Aún no hay porteros con el mínimo de {n} partidos.', { n: PCF.league.zamora().minPj }),
-    zamoraLen: PCF.league.zamora().lista.length,
-    pichLen: PCF.league.pichichi().length,
-    jugadas: s.results.length,
-  };
-});
+/* Nota dinámica del Zamora contra t() — positivo contra el propio motor
+   de idiomas (PV-02: la franja «n clubes · Jornada n de m» ya no existe;
+   el selector del calco muestra solo «Jornada ◀ n ▶»). */
+const datosEsperados = () => page.evaluate(() => ({
+  notaZamora: PCF.i18n.t('Aún no hay porteros con el mínimo de {n} partidos.', { n: PCF.league.zamora().minPj }),
+  zamoraLen: PCF.league.zamora().lista.length,
+  pichLen: PCF.league.pichichi().length,
+  jugadas: PCF.league.state.results.length,
+}));
 
 async function revisarClasificacion(lang, exp, fase) {
   await clearMissing();
@@ -229,18 +232,19 @@ async function revisarClasificacion(lang, exp, fase) {
   const miss = missSinWhite(missAll);
   const txt = await textoPantalla();
   const ox = await medirX();
-  const strip = await stripEsperado();
-  console.log(`  ${lang}/clasificacion[${fase}]: fallback=${miss.length} overflowX=${ox}`);
+  const strip = await datosEsperados();
+  const nCopas = await page.locator('#scr-body .p5railbtn[data-open="competicion"]').count();
+  console.log(`  ${lang}/clasificacion[${fase}]: fallback=${miss.length} overflowX=${ox} copas=${nCopas}`);
   check(miss.length === 0, `${lang}/clasificacion[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
-  check(visibleIncludes(txt, exp.copas), `${lang}/clasificacion[${fase}]: no se ve «${exp.copas}»`);
-  check(visibleIncludes(txt, exp.respart), `${lang}/clasificacion[${fase}]: no se ve la pestaña «${exp.respart}»`);
-  check(visibleIncludes(txt, strip.meta), `${lang}/clasificacion[${fase}]: franja de liga sin «${strip.meta}»`);
-  check(visibleIncludes(txt, exp.clubes), `${lang}/clasificacion[${fase}]: no se ve «${exp.clubes}» en la franja`);
-  /* hero del club: chips y meta traducidos (siglas PG/PE/PP/DG cubiertas por
-     fallback=0 y resolución directa — una sola letra no es prueba positiva) */
-  check(visibleIncludes(txt, exp.puntos), `${lang}/clasificacion[${fase}]: no se ve «${exp.puntos}» en el hero`);
-  check(visibleIncludes(txt, exp.diferencia), `${lang}/clasificacion[${fase}]: no se ve «${exp.diferencia}» en el hero`);
-  check(visibleIncludes(txt, exp.jornada), `${lang}/clasificacion[${fase}]: no se ve «${exp.jornada}» en el hero`);
+  /* calco PCF5: selector de jornada, chips de zona (descenso traducido),
+     rail con LÍDER + GOLEADORES + nav a Resultados y cabecera EQUIPO */
+  check(visibleIncludes(txt, exp.jornada), `${lang}/clasificacion[${fase}]: no se ve «${exp.jornada}» en el selector`);
+  check(visibleIncludes(txt, exp.descenso), `${lang}/clasificacion[${fase}]: no se ve el chip «${exp.descenso}»`);
+  check(visibleIncludes(txt, exp.goleadores), `${lang}/clasificacion[${fase}]: no se ve «${exp.goleadores}»`);
+  check(visibleIncludes(txt, exp.resultados), `${lang}/clasificacion[${fase}]: no se ve la nav «${exp.resultados}»`);
+  check(visibleIncludes(txt, exp.lider), `${lang}/clasificacion[${fase}]: no se ve la banda «${exp.lider}»`);
+  check(visibleIncludes(txt, exp.equipo), `${lang}/clasificacion[${fase}]: no se ve la cabecera «${exp.equipo}»`);
+  check(nCopas > 0, `${lang}/clasificacion[${fase}]: sin botones de copa en el rail`);
   check(!/\{[a-z]\}/.test(txt), `${lang}/clasificacion[${fase}]: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/clasificacion[${fase}]: rebosado lateral de ${ox}px`);
   return { txt, strip };
@@ -255,24 +259,27 @@ for (const lang of ['it', 'fr', 'de']) {
 
   await revisarClasificacion(lang, exp, 'inicial');
 
-  /* resultados: la primera jornada sin disputar, lateral de copas intacto */
+  /* resultados (calco PV-01): barra «Partidos de la jornada» y rail de
+     copas + nav a Clasificación */
   await clearMissing();
   await abrirPantalla('resultados');
   let missAll = await missingNow();
   let miss = missSinWhite(missAll);
   let txt = await textoPantalla();
   let ox = await medirX();
-  console.log(`  resultados: fallback=${miss.length} overflowX=${ox}`);
+  const nCopasRes = await page.locator('#scr-body .p5railbtn[data-open="competicion"]').count();
+  console.log(`  resultados: fallback=${miss.length} overflowX=${ox} copas=${nCopasRes}`);
   check(miss.length === 0, `${lang}/resultados: fallback español: ${miss.slice(0, 4).join(' | ')}`);
-  check(visibleIncludes(txt, exp.respart), `${lang}/resultados: no se ve «${exp.respart}»`);
-  check(visibleIncludes(txt, exp.copas), `${lang}/resultados: no se ve «${exp.copas}»`);
-  check(visibleIncludes(txt, exp.empezar), `${lang}/resultados: no se ve «${exp.empezar}» en el lateral de copas`);
+  check(visibleIncludes(txt, exp.barJornada), `${lang}/resultados: no se ve la barra «${exp.barJornada}»`);
+  check(visibleIncludes(txt, exp.clasificacion), `${lang}/resultados: no se ve la nav «${exp.clasificacion}»`);
+  check(visibleIncludes(txt, exp.goleadores), `${lang}/resultados: no se ve «${exp.goleadores}»`);
+  check(nCopasRes > 0, `${lang}/resultados: sin botones de copa en el rail`);
   check(!/\{[a-z]\}/.test(txt), `${lang}/resultados: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/resultados: rebosado lateral de ${ox}px`);
 
-  /* ficha de copa: el botón del lateral abre el modal de competición */
+  /* ficha de copa: el botón del rail abre el modal de competición */
   await clearMissing();
-  await page.locator('#screen .cls-cup[data-arg="copa"]').first().click({ timeout: 8000 });
+  await page.locator('#screen .p5railbtn[data-arg="copa"]').first().click({ timeout: 8000 });
   await page.waitForTimeout(850);
   missAll = await missingNow();
   miss = missSinWhite(missAll);

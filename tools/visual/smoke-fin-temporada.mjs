@@ -147,8 +147,8 @@ const btnCls = page.locator('.fin .match__actions .btn').first();
 await btnCls.click();
 await page.waitForTimeout(1200);
 const cls = await page.evaluate(() => ({
-  tabla: document.querySelectorAll('.tbl--cls tbody tr').length,
-  primera: (document.querySelector('.tbl--cls tbody tr .team-cell__n') || {}).textContent || '',
+  tabla: document.querySelectorAll('.p5tbl tbody tr').length,
+  primera: (document.querySelector('.p5tbl tbody tr .team-cell__n') || {}).textContent || '',
 }));
 console.log(`clasificación desde el cierre: ${cls.tabla} filas, líder ${cls.primera}`);
 check(cls.tabla >= 18, 'la clasificación no se abre desde el cierre');

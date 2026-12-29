@@ -8422,7 +8422,7 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .scr--p5 .scr__back:active{transform:translateY(1px)}
 
 /* --- cuerpo y componentes p5 --- */
-.scr--p5 .scr__body{padding:14px;scrollbar-width:thin}
+.scr--p5 .scr__body{padding:14px;scrollbar-width:thin;overflow-x:hidden}
 .scr--p5 .scr__body::-webkit-scrollbar{width:12px}
 .scr--p5 .scr__body::-webkit-scrollbar-track{background:#c8ccd4;border:1px solid #888}
 .scr--p5 .scr__body::-webkit-scrollbar-thumb{background:#000080;border:2px solid #c8ccd4}
@@ -8515,3 +8515,110 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .p5res__meta{padding:6px 4px 0;font:600 12px/1.3 var(--font-sport);letter-spacing:.03em;
  color:#16283f;text-transform:uppercase}
 .p5res__meta b{color:#d20000}
+
+/* ── PV-02 — CLASIFICACIÓN calcada de ~/pcf5-work/clasif_shot.png ──
+   Tira «LIGA · división» + bloque khaki «Jornada ◀n▶», tabla con
+   canalillo de zonas (chips lima), píldoras de cifra en los colores
+   muestreados del original (PTS marino-oro; stats acero/oliva/salmón;
+   la fila del líder en sus variantes oscuras) y rail LÍDER+escudo. */
+.p5cls{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+.p5cls__main{display:flex;flex-direction:column;min-width:0}
+.p5clstop{display:flex;gap:10px;align-items:stretch}
+.p5clstop .p5strip{flex:1}
+.p5jor{display:flex;align-items:center;gap:14px;padding:6px 14px;flex:none;
+ background:linear-gradient(180deg,#ffffd2,#fff29b);
+ border:2px solid #9a9a60;border-top-color:#fffff0;border-left-color:#fffff0;
+ border-radius:3px;box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(0,0,0,.4)}
+.p5jor__lbl{font:700 22px/1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+ color:#a05a00;text-shadow:0 1px 0 #fff}
+.p5sel--khaki .p5selnav{background:linear-gradient(180deg,#a8a868,#78784a);
+ color:#ffffd8;border-color:#d8d8a0 #4a4a28 #4a4a28 #d8d8a0}
+.p5sel--khaki .p5selnav:hover:not([disabled]){color:#fff}
+.p5sel--khaki .p5selnav[disabled]{opacity:.35}
+.p5sel__n--navy{background:#000032;border-color:#000;border-top-color:#464660;
+ border-left-color:#464660;color:#ffdf00}
+.p5cls__panel{margin-top:8px;padding:2px 6px 8px}
+.p5cls__labels{display:grid;grid-template-columns:84px 46px minmax(0,1fr) 62px repeat(6,54px);
+ align-items:end;padding:8px 4px 5px}
+.p5cls__labels span{font:700 12px/1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+ color:#0000be;text-align:center}
+.p5cls__labels span:nth-child(3){text-align:left;padding-left:8px}
+.p5cls__band{height:8px;margin:0 0 3px;background:linear-gradient(180deg,#141464,#000030);
+ border-radius:2px;box-shadow:0 1px 0 #d8dce4}
+.p5tbl{width:100%;border-collapse:separate;border-spacing:0 2px;table-layout:fixed;
+ background:none;border:0;border-radius:0}
+.p5tbl col.c-zone{width:84px}
+.p5tbl col.c-pos{width:46px}
+.p5tbl col.c-pts{width:62px}
+.p5tbl col.c-num{width:54px}
+.p5tbl td,.p5tbl th{padding:0;border:0;background:none;vertical-align:middle}
+.p5tbl .p5zone{padding:0 6px 0 0;background:none}
+.p5zone__chip{display:flex;align-items:center;justify-content:center;gap:3px;
+ min-height:24px;padding:3px 2px;font:700 9.5px/1.05 var(--font-sport);letter-spacing:.02em;
+ color:#000080;text-transform:uppercase;white-space:nowrap;
+ background:linear-gradient(180deg,#e8f050,#bccc00);border:1px solid #6a7800;
+ border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),1px 1px 2px rgba(0,0,0,.35)}
+.p5zone__chip--down{background:linear-gradient(180deg,#f0d048,#ccb000)}
+.p5zone__arr{font-style:normal;color:#d20000;font-size:10px}
+.p5tbl .p5pos{background:#000080;border-radius:4px 0 0 4px}
+.p5tbl .p5pos b{display:flex;align-items:center;justify-content:center;height:28px;
+ font:800 15px/1 var(--font-sport);color:#fff}
+.p5tbl .p5team{background:#000080;border-radius:0 4px 4px 0;padding:0 8px 0 6px;
+ box-shadow:inset 0 1px 0 #2a2ae0,inset 0 -1px 0 #000040}
+.p5tbl .p5team .team-cell{display:flex;align-items:center;gap:8px;height:28px}
+.p5tbl .p5team .mini-crest{width:22px;height:22px;flex:none}
+.p5tbl .p5team .team-cell__n{font:700 15px/1.05 var(--font-sport);color:#fff;
+ text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis}
+.p5tbl .p5num{padding:0 2px;background:none}
+.p5cell{display:flex;align-items:center;justify-content:center;height:24px;margin:2px 0;
+ font:800 15px/1 var(--font-sport);color:#1a2a5a;
+ border:1px solid rgba(10,10,40,.65);border-radius:4px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.p5cell--a{background:#b4c8dc}
+.p5cell--b{background:#d4dfaa}
+.p5cell--c{background:#d4bfaa}
+.p5cell--pts{background:#481e02;color:#ffdf00}
+/* fila del líder: las píldoras oscuras del original */
+.p5tbl tr.is-lead .p5pos b{color:#ffd750}
+.p5tbl tr.is-lead .p5cell--pts{background:#960000;color:#fff}
+.p5tbl tr.is-lead .p5cell--a{background:#506478;color:#fff}
+.p5tbl tr.is-lead .p5cell--b{background:#506e05;color:#fff}
+.p5tbl tr.is-lead .p5cell--c{background:#550000;color:#fff}
+/* fila del usuario: tinta oro sobre el navy */
+.p5tbl tr.is-user .p5pos b{color:#ffdf00}
+.p5tbl tr.is-user .p5team{box-shadow:inset 0 0 0 2px #d4bf00,inset 0 1px 0 #2a2ae0}
+.p5tbl tr.is-user .p5team .team-cell__n{color:#ffdf00}
+/* rail: LÍDER con banda vertical navy + escudo grande como en el original */
+.p5lider{display:flex;align-items:stretch;overflow:hidden;flex:none;
+ background:linear-gradient(180deg,#fff,#e8ecf2);border:2px solid #506478;
+ border-top-color:#b4c8dc;border-left-color:#b4c8dc;border-radius:3px;
+ box-shadow:0 2px 5px rgba(0,0,0,.35)}
+.p5lider__band{writing-mode:vertical-rl;transform:rotate(180deg);
+ display:flex;align-items:center;justify-content:center;flex:none;width:30px;
+ font:700 15px/1 var(--font-sport);letter-spacing:.14em;color:#fff;
+ background:linear-gradient(90deg,#0000be,#000080);text-transform:uppercase}
+.p5lider__crest{flex:1;display:flex;align-items:center;justify-content:center;
+ padding:12px 8px;min-height:120px}
+.p5lider__crest svg{width:104px;height:120px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.p5lider__crest img{max-width:110px;max-height:120px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.p5divbtn--rail{width:100%;margin-top:0;flex:none}
+.p5cls__rail .p5divbtn.is-on,.p5divbtn--rail.is-on{color:#ff4040;text-shadow:0 0 7px #ff2010,0 1px 0 #000}
+/* los trofeos bajo la tabla se retiñen a panel claro para no desentonar */
+.scr--p5 .trofeos-liga{margin-top:12px}
+.scr--p5 .trofeo-cat{background:linear-gradient(180deg,#fff,#f0f0f0);
+ border:2px solid #506478;border-top-color:#b4c8dc;border-left-color:#b4c8dc;
+ border-radius:3px;color:#1a2a5a}
+.scr--p5 .trofeo-cat::before{display:none}
+.scr--p5 .trofeo-cat__t{font-family:var(--font-sport);font-style:normal;font-size:16px;
+ color:#0000be;text-transform:uppercase;letter-spacing:.07em}
+.scr--p5 .trofeo-cat--zam .trofeo-cat__t{color:#0000be}
+.scr--p5 .trofeo-cat--premios .trofeo-cat__t{color:#960000}
+.scr--p5 .tbl--mini th{font-family:var(--font-sport);font-size:11px;color:#5a6a80}
+.scr--p5 .tbl--mini td{border-top-color:#d0d4dc}
+.scr--p5 .tbl--mini td.pts{color:#800000}
+.scr--p5 .trofeo-cat--zam .tbl--mini td.pts{color:#800000}
+.scr--p5 .tbl--mini .is-leader td{background:rgba(0,0,128,.06)}
+.scr--p5 .tbl--mini .muted{color:#5a6a80;opacity:1}
+.scr--p5 .premm__m{color:#800000;background:rgba(150,0,0,.08);border-color:#960000}
+.scr--p5 .trofeo-cat .note{color:#3a4a60}

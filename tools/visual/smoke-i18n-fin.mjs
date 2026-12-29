@@ -332,7 +332,7 @@ for (const lang of ['it', 'fr', 'de']) {
   await page.locator('.fin .match__actions .btn').first().click();
   await page.waitForTimeout(1300);
   const cls = await page.evaluate(() => ({
-    filas: document.querySelectorAll('#screen .tbl--cls tbody tr').length,
+    filas: document.querySelectorAll('#screen .p5tbl tbody tr').length,
     ox: (() => { const el = document.querySelector('.scr__body'); return el ? el.scrollWidth - el.clientWidth : -999; })(),
   }));
   miss = missSinWhite(await missingNow());

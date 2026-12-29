@@ -265,6 +265,7 @@ PCF.i18n = (() => {
     "Jornada": ["Giornata", "Journée", "Spieltag", "Kolejka", "Тур", "節", "轮次"],
     "Partidos de la jornada": ["Partite della giornata", "Matches de la journée", "Spiele des Spieltags", "Mecze kolejki", "Матчи тура", "今節の試合", "本轮比赛"],
     "Goleadores": ["Marcatori", "Buteurs", "Torschützen", "Strzelcy", "Бомбардиры", "得点者", "射手榜"],
+    "Líder": ["Capolista", "Leader", "Spitzenreiter", "Lider", "Лидер", "首位", "榜首"],
     "Jornada {n} de {m}": ["Giornata {n} di {m}", "Journée {n} sur {m}", "Spieltag {n} von {m}", "Kolejka {n} z {m}", "Тур {n} из {m}", "第{n}節 / 全{m}節", "第{n}/{m}轮"],
     "PE": ["N", "N", "U", "R", "Н", "分", "平"],
     "PG": ["V", "G", "S", "Z", "В", "勝", "胜"],

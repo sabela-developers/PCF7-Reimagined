@@ -1,16 +1,57 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 52 — fase PV: PV-00 HECHO,
-PV-01 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 53 — fase PV: PV-02 POR APROBAR).
 
 ## Estado
 
-**PV-01 POR APROBAR** — RESULTADOS calcado a PCF5 (primera pantalla de
-la fase PRIORIDAD-VISUAL, que manda sobre todo lo demás). Espera tu OK
-visual en `docs/factory/capturas/pv01-resultados-{1920,1440}.png`
-contra `~/pcf5-work/res_nav0.png`.
+**PV-02 POR APROBAR** — CLASIFICACIÓN calcada a PCF5
+(`~/pcf5-work/clasif_shot.png` + `real640/clasif*`), intento 1/3.
+Capturas para tu OK en
+`docs/factory/capturas/pv02-clasificacion-{1920,1440}.png`. PV-01 sigue
+POR APROBAR (`capturas/pv01-resultados-*.png`).
 
-**Hecho esta sesión** (PV-01):
+**Qué cambió**:
+
+- `league.js`: `standingsAt(j)` — clasificación a fecha de cada
+  jornada (rejuega `S.results[0..j)` sobre la tabla base con la misma
+  regla de desempate); alimenta el selector «Jornada ◀ n ▶» del
+  original.
+- `app.js`: `clasificacion()` con `cfg.p5` — strip «LIGA · {liga}» +
+  bloque khaki «Jornada ◀n▶» (`.p5jor`), panel con fila de rótulos +
+  banda navy + `table.p5tbl` con colgroup (canalillo `c-zone` + POS +
+  EQUIPO + PTS + 6 stats); chips de zona lima (Champions/UEFA, Descenso
+  + ▼), celdas de equipo navy `#000080` con texto blanco siempre,
+  píldora PTS `#960000`/`#481E02`, stats en píldoras alternas
+  acero/oliva/salmón, fila del líder con sus variantes oscuras, fila
+  del usuario en oro; rail con banda LÍDER + escudo grande, división,
+  `railCopas()` (helper extraído, compartido con resultados),
+  GOLEADORES (modal `goles`) y Resultados; `trofeosLiga()` se mantiene
+  bajo la tabla retintado a panel claro; estado `clasView` + acción
+  `cls-week`. Fuera: hero/tabs/`ligaStrip`/`copasSide` (muertos).
+- i18n: clave «Líder» ×7.
+- Harness migrado (había quedado roto tras PV-01):
+  `smoke-i18n-competiciones` — `.cls-cup`→`.p5railbtn[data-arg]`,
+  EXPECT por idioma reestructurado al cromo nuevo,
+  `revisarClasificacion()` reescrito para el calco; selectores
+  `.tbl--cls`→`.p5tbl` en smoke-fin-temporada / smoke-i18n-fin /
+  smoke-pichichi.
+- Prep `clasificacion` en captura-factory (6 jornadas, semilla 7).
+
+**Verificado**: `npm test` 171/171, `npm run build` OK,
+`smoke-pantallas` PASS 0 fallos (intocables intactas),
+`smoke-i18n-competiciones` VERDE (it/fr/de en pantalla + inventario
+×7). Detalles de la pasada: la clase `tbl--cls` salió de la tabla (su
+regla `nth-child(odd)` pintaba las filas impares por encima del navy —
+por eso migraron los 3 harnesses que la consultaban); la tabla ya no se
+recorta (fuera el `flex:1`+`overflow:hidden` del panel) y las 20 filas
+caben a 1920 y 1440 (filas de 28px); `overflow-x:hidden` en
+`.scr--p5 .scr__body` (la barra vertical retro de 12px provocaba una
+horizontal fantasma).
+
+**Siguiente tarea**: PV-03 según `VISUAL.md` — CALENDARIO
+(`~/pcf5-work/real640/cal.png`).
+
+**Hecho antes en la sesión** (PV-01):
 
 - **Cromo `.scr--p5` compartido** — `cfg.p5` en la sección activa la
   clase en `showScreen`; `paintScreenHeader` rellena la placa
@@ -35,10 +76,7 @@ contra `~/pcf5-work/res_nav0.png`.
   lo devuelve). Incidente resuelto: heredoc truncado dejó `.p5railbtn{`
   abierto y CSS se tragó el bloque siguiente (filas sin texto).
 
-**Siguiente tarea**: PV-02 según `VISUAL.md` — CLASIFICACIÓN
-(`clasif_shot.png` + `~/pcf5-work/real640/clasif*`).
-
-**Hecho esta sesión** (PV-00):
+**Hecho antes** (PV-00):
 
 - `docs/factory/ESTILO-PCF5.md` — guía de calco: paleta literal
   muestreada de las capturas reales (navy `#0000BE`, oro `#FFDF00`,

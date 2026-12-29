@@ -8872,6 +8872,31 @@ PCF.league = (() => {
         || x.team.name.localeCompare(y.team.name));
   }
 
+  /* PV-02 — la clasificación «a fecha de» una jornada: el selector
+     ◀ n ▶ del calco PCF5 deja ver la tabla como quedó tras cada
+     jornada. Rejuega los resultados ya disputados sobre una tabla
+     virgen con la misma regla de desempate que standings(). j = nº de
+     jornadas incluidas (j >= S.results.length ≡ standings()). */
+  function standingsAt(j) {
+    const acc = {};
+    D.teams.forEach(t => { acc[t.id] = { pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0, last: [] }; });
+    (S.results || []).slice(0, Math.max(0, j)).forEach(ronda => (ronda || []).forEach(m => {
+      const H = acc[m.h], A = acc[m.a];
+      if (m.hg == null || !H || !A) return;
+      H.pj++; A.pj++;
+      H.gf += m.hg; H.gc += m.ag; A.gf += m.ag; A.gc += m.hg;
+      if (m.hg > m.ag) { H.pg++; A.pp++; H.pts += 3; pushForm(H, 'V'); pushForm(A, 'D'); }
+      else if (m.hg < m.ag) { A.pg++; H.pp++; A.pts += 3; pushForm(A, 'V'); pushForm(H, 'D'); }
+      else { H.pe++; A.pe++; H.pts++; A.pts++; pushForm(H, 'E'); pushForm(A, 'E'); }
+    }));
+    return D.teams
+      .map(t => ({ team: t, ...acc[t.id] }))
+      .sort((x, y) => y.pts - x.pts
+        || (y.gf - y.gc) - (x.gf - x.gc)
+        || y.gf - x.gf
+        || x.team.name.localeCompare(y.team.name));
+  }
+
   /* ---------- carreras Pichichi y Zamora ----------
      Atribución persistente de goles por jugador en TODOS los partidos de
      liga. Los rivales se alimentan del índice ligero derivado del pack en
@@ -11863,7 +11888,7 @@ PCF.league = (() => {
     round: j => SCHEDULE[clamp(j, 0, ROUNDS - 1)],
     eventAt: i => EVENTS[clamp(i, 0, EVENTS.length - 1)],
     fixtureAt, playable, visible, nextPlayable, tieFor,
-    standings, positionOf, pichichi, zamora,
+    standings, standingsAt, positionOf, pichichi, zamora,
     awardsOn, awards, awardsMonthly, awardsYearly,
     awardPlayerHonours, awardUserHonours,
     championOn, championTitles, championPending, championSeen,

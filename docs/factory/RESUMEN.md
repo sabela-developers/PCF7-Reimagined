@@ -1,6 +1,43 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-02 CLASIFICACIÓN calcada a PCF5 (sesión 53)
+
+**Hecho**: `clasificacion()` reproduce la composición de
+`clasif_shot.png` sobre el cromo `.scr--p5` de PV-01. Strip con trofeo
+«LIGA · {liga}» + bloque khaki «Jornada ◀ n ▶» — el selector navega la
+clasificación a fecha de cada jornada gracias a `standingsAt(j)` nuevo
+en league.js (rejuega `S.results[0..j)` sobre la tabla base con la
+misma regla de desempate). La tabla lleva el canalillo de chips de zona
+a la izquierda (Champions/UEFA en lima, Descenso con ▼), celdas de
+equipo navy `#000080` con texto blanco siempre, píldora PTS
+`#960000`/`#481E02` y píldoras de stats alternas acero/oliva/salmón
+muestreadas del original; fila del líder con variantes oscuras y la del
+usuario en oro. Rail derecho con banda LÍDER + escudo grande, botón de
+división, copas del club (`railCopas()` extraído y compartido con
+resultados), GOLEADORES (modal `goles`) y enlace a Resultados;
+`trofeosLiga()` (Pichichi/Zamora/premios) se conserva bajo la tabla
+retintado a panel claro. i18n «Líder» ×7. Migración pendiente de PV-01
+cerrada: `smoke-i18n-competiciones` reescrito al cromo nuevo
+(`.cls-cup`→`.p5railbtn`, EXPECT por idioma) y los selectores `.tbl--cls`
+→`.p5tbl` en smoke-fin-temporada / smoke-i18n-fin / smoke-pichichi.
+
+**Verificado**: comparación directa contra `~/pcf5-work/clasif_shot.png`
+— composición calcada, las 20 filas caben a 1920 y 1440. `npm test`
+171/171, `npm run build` OK, `smoke-pantallas` PASS 0 fallos (las 4
+intocables intactas), `smoke-i18n-competiciones` VERDE (it/fr/de en
+pantalla + inventario ×7). En la pasada: la regla vieja
+`.tbl--cls tbody tr:nth-child(odd)` ganaba por especificidad y lavaba el
+navy de las filas impares (clase retirada de la tabla, harnesses
+migrados); el panel recortaba la tabla a 6 filas (`flex:1`+`overflow:
+hidden` fuera); `overflow-x:hidden` en `.scr--p5 .scr__body`.
+
+**Capturas**: `capturas/pv02-clasificacion-{1920,1440}.png`.
+
+**Estado**: PV-02 **POR APROBAR**. Siguiente: PV-03 según `VISUAL.md`
+(calendario, `real640/cal.png`).
+
+
 ## 2026-12-29 — PV-01 RESULTADOS calcado a PCF5 + cromo `.scr--p5` compartido (sesión 52)
 
 **Hecho**: primera pantalla de la fase PRIORIDAD-VISUAL. `resultados()`

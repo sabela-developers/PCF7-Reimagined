@@ -157,7 +157,7 @@ const pantalla = await page.evaluate(() => {
     zamora: txt.includes('Zamora'),
     lider: !!document.querySelector('#scr-body .trofeo-cat .is-leader'),
     tabRes: !!document.querySelector('#scr-body [data-open="resultados"]'),
-    tabla: !!document.querySelector('#scr-body .tbl--cls'),
+    tabla: !!document.querySelector('#scr-body .p5tbl'),
   };
 });
 check(pantalla.screenVisible, 'la clasificación abre como pantalla propia (#screen)');
@@ -195,7 +195,7 @@ const fb = await page.evaluate(() => {
   const sinDato = {
     seccion: !!document.querySelector('#scr-body .trofeos-liga'),
     texto: (document.getElementById('scr-body') || {}).textContent?.includes('Pichichi') || false,
-    tablaSigue: !!document.querySelector('#scr-body .tbl--cls'),
+    tablaSigue: !!document.querySelector('#scr-body .p5tbl'),
   };
   D.leaguePlayers = backup; // restaurar: el pack real sí lo trae
   btn.click();
