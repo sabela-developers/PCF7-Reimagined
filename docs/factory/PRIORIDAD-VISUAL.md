@@ -1,4 +1,4 @@
-﻿# PRIORIDAD ABSOLUTA: CALCO VISUAL DE PC FUTBOL 5 EN MANAGER
+# PRIORIDAD ABSOLUTA: CALCO VISUAL DE PC FUTBOL 5 EN MANAGER
 Manda sobre cualquier otra tarea, spec o indicación de estilo anterior. La visual actual es muy mala.
 
 INTOCABLES (NO TOCAR NADA: ni código, ni layout, ni estilos, ni capturas):
@@ -15,7 +15,17 @@ POR CADA PANTALLA A REHACER
 3. Mantén toda la funcionalidad real del juego: datos reales de la partida, acciones adaptadas a roles de empleado, su nivel y sus investigaciones. Nada de placeholders, paneles vacíos, textos de relleno ni iconos genéricos.
 4. Haz una captura (usando los scripts en tools/visual) en docs/factory/capturas/, revísala y compárala directamente contra la referencia de PC Fútbol 5 (y verifica que las 4 intocables no han cambiado). Si se nota lejos del original o desentona, corrígela antes de cerrar.
 
+REGLAS TRANSVERSALES (valen para TODAS las pantallas, también las intocables en lo que no altera su layout):
+1. PROHIBIDÍSIMO el scroll general de la página. Todo son pantallas de videojuego: la composición cabe en el viewport. Los listados internos (plantilla, mercado, secretario...) SÍ pueden tener scroll propio dentro de su panel/tabla, pero la página en general NUNCA.
+2. Usa TODA la altura disponible del viewport: ya que no hay scroll general, no desperdicies alto — las pantallas aprovechan el espacio vertical real (sin recortes ni elementos entrecortados).
+3. NADA DE MUÑECOTES: los avatares SVG tipo muñeco de jugadores quedan prohibidos. Si falta la foto real de un jugador se usa `public/img/no_player.jpg` (ya está en el proyecto). Esto vale para plantilla, mercado, fichajes, ficha, alineación visual y cualquier listado.
+4. Fotos visibles en los listados: en fichajes/mercado/plantilla cada fila de jugador muestra su FOTO (o no_player.jpg) y la referencia de su equipo. DECIDIDO sobre «foto dentro de camiseta»: NO incrustar la foto dentro de la camiseta (ruido visual y mala lectura a tamaño pequeño) — la foto va en su propio marco y el equipo se referencia con el ESCUDO del club (o camiseta procedural) en un chip JUNTO a la foto, tipo PCF5.
+5. Listados legibles: altura de fila generosa y texto que se lee sin esfuerzo (síntoma rechazado: el listado del secretario «no se lee un carajo, no tiene apenas altura»). Si no caben las filas, scroll interno del panel — nunca comprimir la fila.
+6. Selección de equipos tipo PCF5: con escudos, imágenes y vida — nada de listas planas de texto sin un solo gráfico. Deben aparecer TODOS los clubes de TODOS los países del registro, no un subconjunto. Consulta cómo lo hace PC Fútbol 5 en PCFutbol-preserve.
+7. COHERENCIA DE COLOR en botones y acciones: prohibida la mezcla de colores sueltos. Los botones de una misma pantalla (ej. SECRETARIO, FICHAJES/SALIDAS) y entre pantallas comparten la misma gramática cromática del tema global: una familia para acciones principales, otra para secundarias/pestañas, semánticos solo para peligro/confirmación. Si un botón desentona con el global de la página, es un fallo.
+
 ORDEN Y CONTROL
 - Primera vez: extrae docs/factory/ESTILO-PCF5.md (guía de calco visual de PC Fútbol 5, dejando explícito que las 4 pantallas intocables no se alteran) y lista en docs/factory/VISUAL.md TODAS las pantallas de mánager con estado: pendiente, por aprobar o hecho (marca las 4 intocables como hecho/intocable).
 - Una pantalla por sesión, con commit. Solo yo paso una pantalla a hecho.
 - No empieces funciones nuevas ni fase 2 mientras quede alguna pendiente en VISUAL.md.
+- Las REGLAS TRANSVERSALES se verifican en cada captura: si la página hace scroll general, aparece un muñecote, falta una foto, una fila es ilegible o un botón desentona, la pantalla NO pasa a por aprobar.
