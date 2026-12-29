@@ -648,6 +648,12 @@
      'agenda' (el filtro de F-19 + lectura del director) e 'historial'
      (operaciones del mánager por país). Estado de vista efímero. */
   let fmapMode = 'agenda';
+  /* PV-07 (calco OFERTAS de PCF5): el navegador de clubes de la
+     pestaña Salidas — ámbito país/europa, bolsa divisional viva
+     (liga|segunda|ucl|uefa), filtro por club comprador y lente de país
+     del mapa. Efímeros como ficharTab; ofmap es la instancia del
+     worldmap montada tras cada render. */
+  let ofrScope = 'pais', ofrPool = 'liga', ofrClub = '', ofrCountry = '', ofmap = null;
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
   let empTab = 'resumen';
@@ -2343,6 +2349,67 @@
     fmap.setRegion(fmapRegion || 'mundo', true);
   }
 
+  /* PV-07: el mapa de la pantalla OFERTAS es otro componente vivo —
+     el worldmap compartido retinte PCF5 bajo .p5ofr, montado tras cada
+     render como mountFicharMap (no-op en cualquier otra pantalla).
+     Ilumina los países con clubes en la bolsa visible y clava la
+     bandera sobre el centro de cada silueta — como las flags del
+     original — con el zoom constante de .wm-pin__in. */
+  function mountOfrMap() {
+    const host = document.querySelector('#scr-body [data-ofmap]');
+    ofmap = null;
+    if (!host || !window.PCF || !PCF.worldmap || !PCF.MAP) return;
+    ofmap = PCF.worldmap.create(host, {
+      label: t('Mapa del mundo'),
+      none: () => t('Sin clubes en esta zona.'),
+      onPick: (code, isLit) => {
+        Sound.click();
+        if (!isLit) return;
+        ofrCountry = ofrCountry === code ? '' : code;
+        ofrClub = '';
+        refresh();
+      }
+    });
+    const teams = (ofrPools().find(p => p[0] === ofrPool) || [])[2] || [];
+    const lit = {};
+    teams.forEach(tm => {
+      const c = ofrCountryOf(tm);
+      if (c) (lit[c] = lit[c] || { title: fmapName(c), sub: '', n: 0 }).n++;
+    });
+    Object.keys(lit).forEach(c => { lit[c].sub = t('{n} clubes', { n: lit[c].n }); });
+    ofmap.setLit(lit);
+    ofmap.setSelected(ofrCountry);
+    const propio = ((PCF.MAP.countries || []).find(x => x.id === String(D.country)) || {}).r;
+    ofmap.setRegion(ofrScope === 'europa' ? 'europa' : (propio || 'mundo'), true);
+    const pinsG = host.querySelector('.wm__pins');
+    if (!pinsG || !window.PCFFlagIcons) return;
+    Object.keys(lit).forEach(code => {
+      const paths = [...host.querySelectorAll(`.wm-c[data-c="${code}"]`)];
+      if (!paths.length) return;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      paths.forEach(p => { const b = p.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); });
+      const tmp = document.createElement('div');
+      tmp.innerHTML = PCFFlagIcons.html(code);
+      const fl = tmp.querySelector('svg');
+      if (!fl) return;
+      fl.setAttribute('x', '-11'); fl.setAttribute('y', '-8');
+      fl.setAttribute('width', '22'); fl.setAttribute('height', '15');
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `translate(${((x0 + x1) / 2).toFixed(1)} ${((y0 + y1) / 2).toFixed(1)})`);
+      const inner = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      inner.setAttribute('class', 'wm-pin__in ofr-flag');
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', '-12'); rect.setAttribute('y', '-9');
+      rect.setAttribute('width', '24'); rect.setAttribute('height', '17');
+      rect.setAttribute('rx', '1.6'); rect.setAttribute('fill', '#f4f4f4');
+      rect.setAttribute('stroke', '#1a1608'); rect.setAttribute('stroke-width', '.8');
+      inner.appendChild(rect);
+      inner.appendChild(fl);
+      g.appendChild(inner);
+      pinsG.appendChild(g);
+    });
+  }
+
   function mountTacPro() {
     const host = document.querySelector('#scr-body [data-tacpro]');
     if (!host) return;
@@ -3627,6 +3694,30 @@
   const FMAP_REGIONS = { mundo: 'Mundo', europa: 'Europa', america_norte: 'América N.', america_sur: 'América S.', africa: 'África', asia: 'Asia', oceania: 'Oceanía' };
   const fmapCountryOf = tr => String(tr.leagueCountry || D.country || '');
   const fmapName = code => ((PCF.MAP && PCF.MAP.countries.find(x => x.id === code)) || {}).n || code;
+  /* PV-07 — país ISO2 del club para el mapa de OFERTAS: la bolsa
+     europea transporta el país como nombre (lo deriva packboot) y las
+     divisionales caen al país de la liga jugada. */
+  const OFR_ISO2_EXC = { 'Inglaterra': 'GB', 'Escocia': 'GB', 'Gales': 'GB', 'Irlanda del Norte': 'GB', 'Macedonia': 'MK' };
+  function ofrCountryOf(tm) {
+    if (!tm) return '';
+    if (!tm.euro) return String(D.country || '');
+    const nm = String(tm.country || '');
+    if (OFR_ISO2_EXC[nm]) return OFR_ISO2_EXC[nm];
+    const c = (PCF.MAP && PCF.MAP.countries || []).find(x => x.n === nm);
+    return c ? c.id : '';
+  }
+  /* Bolsas navegables del ámbito: país = tu división y su Segunda;
+     europa = los dos pisos continentales reales del registro. */
+  function ofrPools() {
+    if (ofrScope === 'europa') {
+      const ut = Array.isArray(D.uefaTeams) ? D.uefaTeams : [];
+      return [['ucl', t('Liga de Campeones'), ut.filter(x => x.euro === 'ucl')],
+              ['uefa', t('Copa de la UEFA'), ut.filter(x => x.euro === 'uefa')]];
+    }
+    const seg = Array.isArray(D.segundaTeams) ? D.segundaTeams : [];
+    return [['liga', D.leagueName || t('Primera división'), D.teams || []],
+            ['segunda', (seg.find(x => x.league) || {}).league || t('Segunda División'), seg]];
+  }
   function fmapLit(vis) {
     const lit = {};
     vis.forEach(tr => {
@@ -4237,7 +4328,7 @@
         <button class="opt-tab${ficharTab === 'salidas' ? ' is-on' : ''}" role="tab" aria-selected="${ficharTab === 'salidas'}" data-action="fichar-tab" data-arg="salidas">${t('Salidas')}${abiertas ? ` <span class="opt-tab__n">${abiertas}</span>` : ''}</button>
       </div>`;
       if (ficharTab === 'salidas') {
-        return { tag: t('Fichar'), title: t('Mercado de fichajes · Salidas'), html: tabs + SECTIONS.salidasPanelHtml(arg) };
+        return { tag: t('Fichar'), title: t('Ofertas'), p5: true, html: SECTIONS.salidasP5Html() };
       }
       /* F-19: el mapa filtra la agenda por origen — país iluminado y,
          dentro de él, club vendedor. La lista pinta el subconjunto
@@ -4379,36 +4470,146 @@
       return SECTIONS.fichar(arg);
     },
 
-    /* Panel de Salidas: las ofertas recibidas con sus acciones y la
-       lista de transferibles propios. La ventana cerrada se dice sin
-       fingir; sin lista marcada se explica dónde se marca (la ficha del
-       jugador en Plantilla). */
-    salidasPanelHtml() {
+    /* PV-07 — calco de la pantalla OFERTAS de PCF5
+       (~/pcf5-work/real640/ofertas.png): columna izquierda con las
+       pestañas verticales de ámbito (tu país / EUROPA), el mapa con
+       las banderas clavadas sobre los países de la bolsa, la banda
+       negra y el panel blanco de escudos; columna derecha con el panel
+       blanco «ME ROL» del negocio vendedor — ofertas recibidas,
+       transferibles y derechos de recompra — y el rail de divisiones.
+       El clic en un escudo filtra las ofertas a ese comprador (su badge
+       oro cuenta las abiertas); el clic en el mapa filtra la rejilla
+       de escudos por país. */
+    salidasP5Html() {
       const s = S();
       const T = (s.transfers && typeof s.transfers === 'object') ? s.transfers : { listed: {} };
-      const offers = L.transferOffers ? L.transferOffers() : [];
+      const week = (s.results || []).length;
+      const offersAll = L.transferOffers ? L.transferOffers() : [];
       const listed = Object.keys(T.listed || {});
-      const vendidos = offers.filter(o => o.status === 'sold').length;
+      const vendidos = offersAll.filter(o => o.status === 'sold').length;
       const winOpen = L.transferWindowOpen ? L.transferWindowOpen() : true;
-      return `<div class="cards cards--3">
-          ${kpiCard('i3-sign', t('Transferibles'), listed.length, t('en la lista'))}
-          ${kpiCard('i3-decisions', t('Ofertas abiertas'), offers.filter(o => o.status === 'open').length, t('por decidir'))}
-          ${kpiCard('i3-cash', t('Vendidos'), vendidos, t('esta temporada'))}
-        </div>
-        <div class="mkt-win"><span class="mkt-win__chip${winOpen ? ' mkt-win__chip--open' : ''}">${winOpen ? t('Mercado abierto') : t('Mercado cerrado · solo cláusulas')}</span></div>
-        ${SECTIONS.saleOffersHtml('sale')}
-        ${SECTIONS.buyBackListHtml()}
-        ${listed.length ? `<div class="field"><span class="field__label">${t('Jugadores a la venta')}</span>
-          <div class="list">${listed.map(pid => {
+      const abiertas = offersAll.filter(o => o.status === 'open').length;
+      const pools = ofrPools();
+      if (!pools.some(p => p[0] === ofrPool)) ofrPool = pools[0][0];
+      const pool = pools.find(p => p[0] === ofrPool);
+      const clubes = (pool[2] || []).filter(tm => tm && (!ofrCountry || ofrCountryOf(tm) === ofrCountry));
+      const offers = ofrClub ? offersAll.filter(o => o.clubId === ofrClub) : offersAll;
+      const allTeams = [...(D.teams || []), ...(D.segundaTeams || []), ...(D.uefaTeams || [])];
+      const clubSel = ofrClub ? allTeams.find(x => x.id === ofrClub) : null;
+      const offersPorClub = {};
+      offersAll.forEach(o => { if (o.status === 'open') offersPorClub[o.clubId] = (offersPorClub[o.clubId] || 0) + 1; });
+      const hayEuro = (D.uefaTeams || []).length > 0;
+      const paisName = fmapName(String(D.country || ''));
+
+      const estadoChip = o => o.status === 'sold' ? `<span class="status status--ok">${t('Vendido')}</span>`
+        : o.status === 'clause' ? `<span class="status status--bad">${t('Cláusula ejecutada')}</span>`
+        : o.status === 'rejected' ? `<span class="status">${t('Rechazada')}</span>`
+        : o.status === 'refused' ? `<span class="status status--bad">${t('El jugador dijo que no')}</span>`
+        : o.status === 'withdrawn' ? `<span class="status">${t('Retirada')}</span>`
+        : o.status === 'closed' ? `<span class="status">${t('Cerrada')}</span>`
+        : `<span class="status">${t('Caducada')}</span>`;
+
+      const offerRow = o => {
+        const restan = Math.max(0, o.expires - week);
+        const tmBuyer = o.clubId ? L.team(o.clubId) : null;
+        const sub = (o.status === 'clause'
+          ? t('el {club} ejecutó la cláusula de rescisión', { club: o.clubName })
+          : t('el {club} ofrece', { club: o.clubName }));
+        const flags = (o.status !== 'clause' && !o.listed ? `<b class="mkt-flag mkt-flag--warn">${esc(t('no estaba en venta'))}</b>` : '')
+          + (o.rounds ? `<b class="mkt-flag">${esc(t('ya subió una vez'))}</b>` : '')
+          + (o.status === 'open' ? `<b class="mkt-flag mkt-flag--${restan <= 1 ? 'bad' : 'warn'}">${esc(t(restan <= 1 ? 'caduca esta semana' : 'caduca en {n} semanas', { n: restan }))}</b>` : '');
+        return `<div class="item item--mkt p5ofr__row" data-sale="${o.id}">${mktFaceHtml(o.pid, o.pos)}
+          <div class="item__main"><div class="item__title">${esc(o.name)}</div>
+            <div class="item__sub">${tmBuyer ? G.crest(tmBuyer, 'mini-crest mkt-crest') : ''}${esc(sub)}</div>
+            ${flags ? `<div class="mkt-flags">${flags}</div>` : ''}</div>
+          <span class="p5ofr__me">${o.med}</span><span class="p5ofr__rol">${esc(t(POS_SHORT[o.pos] || o.pos || '—'))}</span>
+          <span class="p5ofr__amt">${mMoney(o.amount)}</span>
+          <div class="item__side">${o.status === 'open'
+            ? `<div class="item__btns"><button class="btn" data-open="negociar" data-arg="sale:${o.id}">${t('Negociar')}</button>
+               <button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
+               <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button></div>`
+            : estadoChip(o)}</div></div>`;
+      };
+
+      const secOfertas = `<div class="p5ofr__sec">${t('Ofertas recibidas por tus jugadores')}${clubSel
+          ? ` <b class="p5ofr__unf" data-action="ofr-club" data-arg="" title="${esc(t('Ver todas'))}">${esc(clubSel.short || clubSel.name)} ×</b>` : ''}</div>`
+        + (offers.length ? offers.map(offerRow).join('')
+          : `<p class="note">${esc(t(clubSel ? 'Este club no ha llamado todavía.' : 'Sin ofertas recibidas aún.'))}</p>`);
+
+      const secLista = `<div class="p5ofr__sec">${t('Jugadores a la venta')}</div>`
+        + (listed.length ? listed.map(pid => {
             const p = L.player(pid);
             if (!p) return '';
             const pr = T.listed[pid] && T.listed[pid].price;
-            return `<div class="item item--mkt">${mktFaceHtml(p.id, p.pos)}
-              <div class="item__main"><div class="item__title">${esc(p.name)} <span class="item__media">${t('Media {n}', { n: p.med })}</span></div>
-              <div class="item__sub">${pr ? esc(t('precio orientativo {n}', { n: mMoney(pr) })) : esc(t('escuchando ofertas'))}</div></div>
+            return `<div class="item item--mkt p5ofr__row">${mktFaceHtml(p.id, p.pos)}
+              <div class="item__main"><div class="item__title">${esc(p.name)}</div>
+                <div class="item__sub">${pr ? esc(t('precio orientativo {n}', { n: mMoney(pr) })) : esc(t('escuchando ofertas'))}</div></div>
+              <span class="p5ofr__me">${p.med}</span><span class="p5ofr__rol">${esc(t(POS_SHORT[p.pos] || p.pos))}</span>
+              <span class="p5ofr__amt">${pr ? mMoney(pr) : '·'}</span>
               <div class="item__side"><button class="btn btn--ghost" data-action="transfer-unlist" data-arg="${p.id}">${t('Quitar de la lista')}</button></div></div>`;
-          }).join('')}</div></div>`
-        : `<p class="note">${t('Nadie está en la lista de transferibles: se marca a cada jugador desde su ficha en Plantilla.')}</p>`}`;
+          }).join('')
+          : `<p class="note">${esc(t('Nadie está en la lista de transferibles: se marca a cada jugador desde su ficha en Plantilla.'))}</p>`);
+
+      const bbs = L.buyBackList ? L.buyBackList() : [];
+      const secBb = bbs.length ? `<div class="p5ofr__sec">${t('Derechos de recompra')}</div>` + bbs.map(b => {
+        const tmBb = b.clubId ? L.team(b.clubId) : null;
+        return `<div class="item item--mkt p5ofr__row" data-buyback="${b.pid}">${mktFaceHtml(b.pid, b.pos)}
+          <div class="item__main"><div class="item__title">${esc(b.name)}</div>
+            <div class="item__sub">${tmBb ? G.crest(tmBb, 'mini-crest mkt-crest') : ''}${b.ours
+              ? esc(t('lo puedes recuperar del {club} por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))
+              : esc(t('el {club} puede recomprarlo por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))}</div></div>
+          <span class="p5ofr__me">${b.med != null ? b.med : '·'}</span><span class="p5ofr__rol">${b.pos ? esc(t(POS_SHORT[b.pos] || b.pos)) : '·'}</span>
+          <span class="p5ofr__amt">${mMoney(b.price)}</span>
+          <div class="item__side">${b.ours ? `<button class="btn" data-action="buyback-exec" data-arg="${b.pid}"${b.can ? '' : ' disabled'}>${t('Ejecutar recompra')}</button>` : ''}</div></div>`;
+      }).join('') : '';
+
+      const crestBtn = tm => {
+        const n = offersPorClub[tm.id] || 0;
+        return `<button class="p5ofr__club${ofrClub === tm.id ? ' is-on' : ''}${n ? ' has' : ''}" data-action="ofr-club" data-arg="${esc(String(tm.id))}" title="${esc(tm.name)}">
+          ${G.crest(tm, 'mini-crest')}${n ? `<b class="p5ofr__n">${n}</b>` : ''}</button>`;
+      };
+
+      const rail = `<aside class="p5rail">
+        ${pools.map(([pid, lbl]) => `<button class="p5railbtn${ofrPool === pid ? ' is-on' : ''}" data-action="ofr-pool" data-arg="${pid}"><span class="p5railbtn__t">${esc(lbl)}</span></button>`).join('')}
+        <button class="p5railbtn p5railbtn--nav opt-tab" role="tab" aria-selected="false" data-action="fichar-tab" data-arg="entradas"><span class="p5railbtn__t">${t('Fichajes')}</span></button>
+        <button class="p5railbtn p5railbtn--nav opt-tab is-on" role="tab" aria-selected="true" data-action="fichar-tab" data-arg="salidas"><span class="p5railbtn__t">${t('Salidas')}</span>${abiertas ? ` <span class="opt-tab__n">${abiertas}</span>` : ''}</button>
+        <div class="p5mkt__info">
+          ${kpiCard('i3-sign', t('Transferibles'), listed.length, t('en la lista'))}
+          ${kpiCard('i3-decisions', t('Ofertas abiertas'), abiertas, t('por decidir'))}
+          ${kpiCard('i3-cash', t('Vendidos'), vendidos, t('esta temporada'))}
+        </div>
+      </aside>`;
+
+      return `<div class="p5ofr">
+        <div class="p5ofr__main">
+          <div class="p5ofr__mapbox">
+            <div class="p5ofr__vts">
+              <button class="p5ofr__vt${ofrScope === 'pais' ? ' is-on' : ''}" data-action="ofr-scope" data-arg="pais"><span>${esc(paisName)}</span></button>
+              ${hayEuro ? `<button class="p5ofr__vt${ofrScope === 'europa' ? ' is-on' : ''}" data-action="ofr-scope" data-arg="europa"><span>${t('Europa')}</span></button>` : ''}
+            </div>
+            <div class="p5ofr__map"><div data-ofmap></div></div>
+          </div>
+          <div class="p5ofr__strip"><i></i><i></i><i></i></div>
+          <div class="p5panel p5ofr__clubs">
+            <div class="p5ofr__pool">${esc(pool[1])}${ofrCountry ? ` · ${esc(fmapName(ofrCountry))}` : ''}</div>
+            <div class="p5ofr__grid">${clubes.map(crestBtn).join('') || `<p class="note">${esc(t('Sin clubes en esta zona.'))}</p>`}</div>
+          </div>
+          <div class="p5status"><span class="p5ofr__win${winOpen ? ' is-open' : ''}"></span>${esc(winOpen ? t('Mercado abierto') : t('Mercado cerrado · solo cláusulas'))}</div>
+        </div>
+        <div class="p5ofr__side">
+          <div class="p5panel p5ofr__list">
+            <div class="p5ofr__head">
+              <span class="p5ofr__h p5ofr__h--who">${t('Jugador')}</span>
+              <span class="p5ofr__h p5ofr__h--red">${t('ME')}</span>
+              <span class="p5ofr__h">${t('Rol')}</span>
+              <span class="p5ofr__h p5ofr__h--red">${t('Oferta')}</span>
+              <span class="p5ofr__h"></span>
+            </div>
+            <div class="list p5ofr__rows">${secOfertas}${secLista}${secBb}</div>
+          </div>
+          ${rail}
+        </div>
+      </div>`;
     },
 
     /* Filas de ofertas de venta, compartidas por Salidas y Decisiones:
@@ -4450,24 +4651,6 @@
       }).join('');
       return `<div class="field"><span class="field__label">${t('Ofertas recibidas por tus jugadores')}</span>
         <div class="list">${rows}</div></div>`;
-    },
-
-    /* Derechos de recompra vivos (F-28 §13/§14): las cláusulas pactadas
-       en las dos direcciones — la nuestra ejecutable en ventana con
-       caja, la del club vendedor como aviso honesto. */
-    buyBackListHtml() {
-      const list = L.buyBackList ? L.buyBackList() : [];
-      if (!list.length) return '';
-      return `<div class="field"><span class="field__label">${t('Derechos de recompra')}</span>
-        <div class="list">${list.map(b => {
-          const tmBb = b.clubId ? L.team(b.clubId) : null;
-          return `<div class="item item--mkt" data-buyback="${b.pid}">${mktFaceHtml(b.pid, b.pos)}
-          <div class="item__main"><div class="item__title">${esc(b.name)}</div>
-            <div class="item__sub">${tmBb ? G.crest(tmBb, 'mini-crest mkt-crest') : ''}${b.ours
-              ? esc(t('lo puedes recuperar del {club} por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))
-              : esc(t('el {club} puede recomprarlo por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))}</div></div>
-          <div class="item__side">${b.ours ? `<button class="btn" data-action="buyback-exec" data-arg="${b.pid}"${b.can ? '' : ' disabled'}>${t('Ejecutar recompra')}</button>` : ''}</div></div>`;
-        }).join('')}</div></div>`;
     },
 
     /* Negociación de fichaje (factory F-07, spec negociacion): el modal
@@ -7472,6 +7655,7 @@
     mountAliPro();
     mountStadiumPhoto();
     mountFicharMap();
+    mountOfrMap();
   }
 
   /* Flush del vuelco 3c ANTES de destruir el iframe: refresh() y showScreen()
@@ -7598,6 +7782,7 @@
       if (name === 'calendario' && screenName !== 'calendario') calView = null;
       if (name === 'rival' && screenName !== 'rival') rivView = 'info';
       if (name === 'noticias' && screenName !== 'noticias') { newsScope = 'liga'; newsSec = 'fichajes'; newsSem = 'actual'; }
+      if (name === 'salidas' && screenName !== 'salidas' && screenName !== 'fichar') { ofrScope = 'pais'; ofrPool = 'liga'; ofrClub = ''; ofrCountry = ''; }
       showScreen(name, arg);
       return;
     }
@@ -7644,6 +7829,7 @@
       mountAliPro();
       mountStadiumPhoto();
       mountFicharMap();
+      mountOfrMap();
     }
     if (!current || $('#modal').hidden) return;
     const body = $('#modal-body');
@@ -8513,6 +8699,9 @@
     'cls-week'(d) { clasView += Number(d); Sound.click(); refresh(); },
     'cal-month'(d) { calView += Number(d); Sound.click(); refresh(); },
     'riv-view'(d) { rivView = rivView === d ? 'info' : d; Sound.click(); refresh(); },
+    'ofr-scope'(d) { ofrScope = d === 'europa' ? 'europa' : 'pais'; ofrPool = ''; ofrClub = ''; ofrCountry = ''; Sound.click(); refresh(); },
+    'ofr-pool'(d) { ofrPool = String(d); ofrClub = ''; Sound.click(); refresh(); },
+    'ofr-club'(d) { ofrClub = ofrClub === String(d) ? '' : String(d); Sound.click(); refresh(); },
     'news-scope'(d) { newsScope = d; Sound.click(); refresh(); },
     'news-sec'(d) { newsSec = d; Sound.click(); refresh(); },
     'news-sem'(d) { newsSem = d; Sound.click(); refresh(); },

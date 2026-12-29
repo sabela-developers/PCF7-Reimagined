@@ -31,7 +31,7 @@ Ref = captura real PCF5 en `~/pcf5-work/` o el repo preserve.
 | PV-04 | Ver rival | `rival` | `real640/verrival.png` | POR APROBAR (2026-12-29, sesión 55) — `capturas/pv04-rival-{1920,1440}.png` |
 | PV-05 | Noticias | `noticias` | `rk_notextra.png` (News extra) | POR APROBAR (2026-12-29, sesión 56) — `capturas/pv05-noticias-{1920,1440}.png` |
 | PV-06 | Fichar (mercado compra) | `fichar` | `fichar_real.png`, `real640/venta.png`, `real640/sectec.png` | **POR APROBAR** (sesión 57): tabla por demarcaciones ME/MO/RESCISIÓN/FICHA/EDAD, rail SECRETARIO+pestañas, capturas `pv06-fichar-{1920,1440}.png` |
-| PV-07 | Salidas / ofertas | `salidas` | `real640/ofertas.png` | pendiente |
+| PV-07 | Salidas / ofertas | `salidas` | `real640/ofertas.png` | **POR APROBAR** (sesión 58): navegador de clubes (pestañas verticales, planisferio amarillo con banderas-pin, banda negra, rejilla de escudos) + panel «ME ROL» con ofertas/transferibles/recompras + rail de bolsas; capturas `pv07-salidas-{1920,1440}.png` |
 | PV-08 | Negociación compra | `negociar` (modal) | cromo tabla PCF5 | pendiente |
 | PV-09 | Negociación venta | `negociarVenta` (modal) | cromo tabla PCF5 | pendiente |
 | PV-10 | Plantilla | `plantilla` (+cedidos) | `real640/plantilla.png` | pendiente |

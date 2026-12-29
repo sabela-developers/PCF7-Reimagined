@@ -4498,6 +4498,7 @@ PCF.league = (() => {
         pid, ours: !!b.ours, club: b.club, clubId: b.clubId || null,
         price: b.price, until: b.until,
         pos: b.ours ? ((b.snap && b.snap.pos) || null) : (p ? p.pos : null),
+        med: b.ours ? ((b.snap && b.snap.med != null ? b.snap.med : null)) : (p ? p.med : null),
         name: b.ours ? (b.snap ? b.snap.name : pid) : (p ? p.name : pid),
         can: !!b.ours && open && (b.until || 0) > y0 && b.price <= S.budget && b.price <= S.money
       };

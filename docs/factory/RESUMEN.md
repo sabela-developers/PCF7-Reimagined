@@ -1,6 +1,59 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-07 SALIDAS/OFERTAS calcada a PCF5 «OFERTAS» (sesión 58)
+
+**Hecho**: la pestaña Salidas de `fichar()` reproduce
+`real640/ofertas.png` sobre el cromo `.scr--p5` — vista
+`salidasP5Html()` en dos columnas. Izquierda: cartuchos verticales
+`.p5ofr__vt` del ámbito (ESPAÑA/EUROPA, rojo con letra oro y oro la
+activa, texto vertical de abajo arriba) junto al planisferio amarillo
+— `mountOfrMap` monta el worldmap compartido retintado (`data-ofmap`,
+mar casi negro + tierras mostaza + bolsa en amarillo vivo, pins y
+glow del componente apagados) y clava una bandera `.ofr-flag` (rect
+blanco + `PCFFlagIcons` SVG) en el centro de cada país con clubes
+según `ofrCountryOf` (nombre→ISO2 con excepciones UK/Macedonia) —;
+banda negra `.p5ofr__strip`; panel blanco `.p5ofr__clubs` con la
+rejilla de escudos de la bolsa viva (`ofrPools`: país = liga+Segunda,
+europa = Champions+UEFA) y badge oro `.p5ofr__n` con las ofertas
+abiertas de ese comprador; `.p5status` con el chip de ventana
+`.p5ofr__win`. Derecha: panel «ME ROL» — rótulos itálicos
+JUGADOR/ME/ROL/OFERTA (ME y OFERTA en rojo) y secciones navy:
+ofertas recibidas (`data-sale`, crest del comprador, flags,
+Negociar→modal `sale:` + Vender/Rechazar o chip `.status`),
+«Jugadores a la venta» (`transfer-unlist`) y «Derechos de recompra»
+(`data-buyback`/`buyback-exec`); rail `.p5railbtn` con las bolsas +
+pestañas FICHAJES/SALIDAS (`.opt-tab` intacto) + las 3 `card--kpi`.
+El clic en un escudo filtra la lista por comprador (`ofrClub`, chip
+«{club} ×» para limpiar); el clic en el mapa filtra la rejilla por
+país (`ofrCountry`). Estado efímero `ofrScope/ofrPool/ofrClub/
+ofrCountry/ofmap` + acciones `ofr-scope/ofr-pool/ofr-club`;
+`buyBackList()` gana `med` aditivo; `salidasPanelHtml` y
+`buyBackListHtml` retirados (`saleOffersHtml` intacto — la usa
+Decisiones). CSS `.p5ofr*` (~115 reglas) al final de styles.css
+con `!important` sobre el retinte global del worldmap; cara de la
+fila reducida a 38×44 (la `.mkt-face` estándar de 56px pisaba el
+nombre). i18n ×7 (+7 claves: Sin ofertas recibidas aún, Este club
+no ha llamado todavía, Ver todas, Oferta, Segunda División,
+{n} clubes, Sin clubes en esta zona).
+
+**Harnesses**: sin roturas — `.opt-tab[data-arg=salidas]` único e
+`.is-on`, `data-sale`, `transfer-unlist`, `data-buyback`,
+`[data-open=negociar][data-arg^=sale:]`, `.status`, 3 `.card`, sin
+`.fmap` en la pestaña (smoke-ficharmapa lo exige). Verificación:
+`npm test` 171/171, `npm run build` OK, smoke-pantallas,
+smoke-ventas (su sección UI: tabOn, cards:3, saleRows, negBtns,
+chips de estado), smoke-ficharmapa, smoke-negociacion (la recompra
+a favor muestra `med:91` — el campo nuevo) y smoke-i18n-zonas,
+todos verdes. Nota: el A/B del cotilleo en smoke-ventas es sensible
+al mundo aleatorio del boot — una corrida dio diff 6 vs 5 y la
+siguiente fue verde sin tocar nada; flake conocido, no del cambio.
+
+**Estado**: PV-07 **POR APROBAR**. Capturas para tu OK en
+`docs/factory/capturas/pv07-salidas-{1920,1440}.png` (comparar con
+`~/pcf5-work/real640/ofertas.png`). Siguiente: PV-08 según
+`VISUAL.md`.
+
 ## 2026-12-29 — PV-06 FICHAR calcado a PCF5 «Jugadores a la venta» (sesión 57)
 
 **Hecho**: `fichar()` (pestaña Entradas) reproduce la tabla de

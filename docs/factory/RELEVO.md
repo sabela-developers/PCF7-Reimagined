@@ -1,8 +1,68 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 57 — fase PV: PV-06 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 58 — fase PV: PV-07 POR APROBAR).
 
 ## Estado
+
+**PV-07 POR APROBAR** — SALIDAS/OFERTAS calcada a «OFERTAS» de PCF5
+(`~/pcf5-work/real640/ofertas.png`), intento 1/3, a la primera.
+Capturas para tu OK en `docs/factory/capturas/pv07-salidas-{1920,1440}.png`.
+PV-01…PV-06 siguen POR APROBAR (`capturas/pv0N-*-{1920,1440}.png`).
+Siguiente: **PV-08** según el orden de `VISUAL.md`. La pestaña quedó
+implementada tal cual el plan de abajo: `.p5ofr` dos columnas,
+cartuchos verticales ESPAÑA/EUROPA, planisferio amarillo con
+banderas-pin (`.ofr-flag` en `.wm__pins`, pins del componente
+apagados), banda negra, rejilla de escudos con badge oro de ofertas
+abiertas (clic = filtro `ofrClub`), tabla «ME ROL» con ofertas +
+transferibles + recompras, rail de bolsas + `.opt-tab` intactos +
+KPIs, `.p5status` con el chip de ventana. Detalles: `buyBackList()`
+gana `med` (aditivo); `ofrCountryOf` traduce `tm.country` (nombre) a
+ISO2 con excepciones UK/Macedonia; pool país = liga+Segunda, europa =
+ucl+uefa; estado `ofrScope/ofrPool/ofrClub/ofrCountry` efímero,
+acciones `ofr-scope/ofr-pool/ofr-club`; `mountOfrMap` monta el
+worldmap retinte tras cada render de pantalla (no `.fmap` — contrato
+smoke-ficharmapa). Verificación: `npm test` 171/171, build OK,
+smoke-pantallas/ventas/ficharmapa/negociacion/i18n-zonas verdes.
+Nota: el A/B del cotilleo en smoke-ventas es sensible al mundo
+aleatorio del boot (dio un fallo aislado diff 6 vs 5 en una corrida —
+repitió verde en la siguiente; no toca código mío).
+
+## Plan ejecutado (referencia)
+1. `salidas` en `fichar()` devuelve `cfg.p5` — título «OFERTAS»,
+   layout `.p5ofr` en dos columnas: navegador de clubes (izda) +
+   negocio vendedor (dcha), como el original.
+2. Izquierda: pestañas verticales `{país}`/EUROPA (roja la activa) +
+   mapa `PCF.worldmap` (región europa o la del país de la liga) con los
+   países de la bolsa iluminados + banderas-pin sobre los países con
+   clubes; banda negra; panel blanco `{bolsa}` con los escudos reales
+   (liga `D.teams` / `D.segundaTeams` / `D.uefaTeams` ucl+uefa); escudo
+   con nº de ofertas abiertas en oro; clic = filtra la lista por
+   comprador (`ofrClub`).
+3. Derecha: panel blanco cabecera «ME ROL» + filas — ofertas
+   (`data-sale`, crest comprador, ME/ROL/importe rojo, Negociar→modal
+   `sale:` + Vender/Rechazar o chip `.status`), «Jugadores a la venta»
+   (transferibles, `transfer-unlist`) y «Derechos de recompra»
+   (`data-buyback`, `buyback-exec`).
+4. Rail: botones de división del ámbito (liga/Segunda o
+   Champions/UEFA) + pestañas FICHAJES/SALIDAS (`opt-tab` intacto) +
+   KPIs `.card` (Transferibles/Ofertas abiertas/Vendidos). Status-bar
+   con el chip de ventana.
+5. Estados efímeros `ofrScope/ofrPool/ofrClub/ofrCountry`; acciones
+   `ofr-scope`/`ofr-pool`/`ofr-club`; `mountOfrMap` junto a
+   `mountFicharMap`.
+6. Contratos del harness: `.opt-tab[data-arg=salidas]` único e
+   `.is-on`, `data-sale`, `transfer-unlist`, `data-buyback`,
+   `[data-open=negociar][data-arg^=sale:]`, `.status`, ≥3 `.card`,
+   y NADA de `.fmap` en la pestaña (smoke-ficharmapa).
+7. CSS `.p5ofr*` al final de styles.css + retinte worldmap; i18n ×7;
+   capturas `pv07-salidas-{1920,1440}.png` con prep `ventas`;
+   `npm test` + build + smokes (pantallas/ventas/ficharmapa/
+   negociacion/i18n-zonas).
+
+**Primer paso exacto**: reescribir la rama `salidas` de `fichar()` en
+`public/js/app.js` (~línea 4239) con la vista `.p5ofr`.
+
+## Estado anterior
 
 **PV-06 POR APROBAR** — FICHAR (mercado compra) calcado a «JUGADORES A LA
 VENTA» de PCF5 (`~/pcf5-work/real640/venta.png` + `fichar_real.png`,

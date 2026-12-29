@@ -9058,3 +9058,119 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  .p5mkt{grid-template-columns:minmax(0,1fr) 215px}
  .p5mkt__head,.p5mkt .item--mkt{grid-template-columns:34px minmax(0,1fr) 66px 52px 44px 96px 74px 40px 262px}
 }
+
+/* ============================================================
+   PV-07 · OFERTAS — calco de la pantalla de salidas de PCF5
+   (real640/ofertas.png): pestañas verticales rojas junto al
+   planisferio amarillo, banda negra, panel de escudos y lista
+   blanca «ME ROL» con el rail de divisiones a la derecha.
+   ============================================================ */
+.p5ofr{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:12px;flex:1;min-height:0}
+.p5ofr__main{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.p5ofr__side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+/* cartuchos verticales del ámbito — texto de abajo arriba como el
+   original, rojo vivo y oro cuando está elegido */
+.p5ofr__mapbox{flex:1.2;display:flex;gap:0;min-height:0}
+.p5ofr__vts{display:flex;flex-direction:column;gap:6px;padding:8px 0 8px 0;flex:none;z-index:2}
+.p5ofr__vt{min-width:56px;padding:12px 6px;cursor:pointer;text-align:center;
+ writing-mode:vertical-rl;transform:rotate(180deg);
+ font:700 12.5px/1.1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;color:#ffdf00;
+ background:linear-gradient(270deg,#c41414,#8c0d0d 55%,#6e0808);
+ border:1px solid #4a0505;border-right:0;border-radius:6px 0 0 6px;
+ box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.p5ofr__vt:hover{background:linear-gradient(270deg,#e01a1a,#a81212 55%,#840a0a)}
+.p5ofr__vt.is-on{background:linear-gradient(270deg,#ffdf00,#e8b400);color:#3a2800;border-color:#8a6a00}
+/* el planisferio amarillo: mar casi negro, tierras mostaza apagada,
+   países de la bolsa en amarillo vivo — los puntos del componente se
+   apagan y los sustituyen las banderas clavadas (.ofr-flag) */
+.p5ofr__map{position:relative;flex:1;min-width:0;min-height:0;
+ border:2px solid #8a6a00;border-radius:0 6px 6px 0;overflow:hidden}
+.p5ofr .wm{position:absolute;inset:0;border-radius:0;
+ background:radial-gradient(120% 130% at 50% 40%,#141c38,#070a16 75%)}
+.p5ofr .wm::before{display:none}
+.p5ofr .wm::after{box-shadow:inset 0 0 40px #000000aa}
+.p5ofr .wm-land{fill:#a87f1e!important;opacity:.9}
+.p5ofr .wm-c{fill:#c79420!important;stroke:#5a4408!important;stroke-width:.7!important}
+.p5ofr .wm-c.has{fill:#ffd23f!important;stroke:#7a5c00!important}
+.p5ofr .wm-c.has:hover,.p5ofr .wm-c.has.hov{fill:#ffe27a!important;filter:none}
+.p5ofr .wm-c:not(.has):hover,.p5ofr .wm-c:not(.has).hov{fill:#e0aa28!important;filter:none}
+.p5ofr .wm-c.on,.p5ofr .wm-c.on.hov{fill:#fff4b0!important;stroke:#fff!important;
+ stroke-width:1.4!important;filter:drop-shadow(0 0 6px #ffdf00)}
+.p5ofr .wm-glow{opacity:.3}
+.p5ofr .wm-pin{display:none}
+.p5ofr .ofr-flag{filter:drop-shadow(0 1px 1px rgba(0,0,0,.75))}
+/* banda negra separadora entre el mapa y el panel de escudos */
+.p5ofr__strip{flex:none;height:32px;display:flex;gap:10px;align-items:center;justify-content:center;
+ background:linear-gradient(180deg,#161616,#000);border:2px solid #2a2a2a;border-radius:4px}
+.p5ofr__strip i{width:26px;height:20px;background:linear-gradient(180deg,#3a3a3a,#141414);
+ border:1px solid #050505;border-radius:3px;box-shadow:inset 0 1px 0 #4a4a4a}
+/* panel blanco de escudos: rejilla de crest del pool vivo; el badge
+   oro cuenta las ofertas abiertas de ese comprador */
+.p5ofr__clubs{flex:1;display:flex;flex-direction:column;min-height:110px;padding:0;overflow:hidden}
+.p5ofr__pool{flex:none;padding:5px 10px;font:italic 800 11.5px/1.6 var(--font-sport);
+ letter-spacing:.06em;text-transform:uppercase;color:#ffdf00;background:#000080}
+.p5ofr__grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;
+ padding:9px;overflow-y:auto;align-content:start;
+ scrollbar-width:thin;scrollbar-color:#000080 #e8ecf4}
+.p5ofr__club{position:relative;display:flex;align-items:center;justify-content:center;
+ padding:5px 4px;cursor:pointer;background:#fff;border:1px solid #c9cfdd;border-radius:4px}
+.p5ofr__club:hover{border-color:#000080;background:#f0f4ff}
+.p5ofr__club.is-on{border-color:#a80000;background:#fff6e8;box-shadow:inset 0 0 0 1px #a80000}
+.p5ofr__club .mini-crest{width:32px;height:36px}
+.p5ofr__n{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;padding:0 4px;
+ display:flex;align-items:center;justify-content:center;border-radius:9px;
+ font:800 10.5px/1 var(--font-tech);color:#241a00;
+ background:linear-gradient(180deg,#ffe76a,#e8b400);border:1px solid #8a6a00;
+ box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.p5ofr__win{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;
+ background:#a80000;box-shadow:inset 0 0 0 1px #fff,0 0 4px #a80000;vertical-align:-1px}
+.p5ofr__win.is-open{background:#0a8a2a;box-shadow:inset 0 0 0 1px #fff,0 0 4px #0a8a2a}
+/* la tabla blanca «ME ROL» — mismos mimbres que .p5mkt (rótulos
+   itálicos navy, ME/OFERTA en rojo, filas blancas) */
+.p5ofr__list{flex:1;display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+.p5ofr__head,.p5ofr .item--mkt{display:grid;align-items:center;column-gap:6px;
+ grid-template-columns:40px minmax(0,1fr) 40px 46px 78px 182px}
+.p5ofr__head{flex:none;padding:6px 10px;border-bottom:2px solid #000080}
+.p5ofr__h{font:italic 800 11.5px/1 var(--font-sport);letter-spacing:.05em;
+ text-transform:uppercase;color:#1b2a5e;text-align:center}
+.p5ofr__h--who{grid-column:1/3;text-align:left}
+.p5ofr__h--red{color:#a80000}
+.p5ofr__rows{flex:1;display:flex;flex-direction:column;gap:0;overflow-y:auto;min-height:0;
+ scrollbar-width:thin;scrollbar-color:#000080 #e8ecf4}
+.p5ofr__rows::-webkit-scrollbar{width:10px}
+.p5ofr__rows::-webkit-scrollbar-thumb{background:#000080}
+.p5ofr__rows::-webkit-scrollbar-track{background:#e8ecf4}
+.p5ofr__sec{flex:none;margin:6px 10px 0;padding:2px 10px;display:flex;align-items:center;
+ justify-content:space-between;gap:8px;font:700 11px/1.7 var(--font-tech);
+ letter-spacing:.14em;text-transform:uppercase;color:#fff;background:#000080;border-radius:2px}
+.p5ofr__unf{cursor:pointer;color:#ffdf00;font:inherit;letter-spacing:.06em;border:0;background:none;padding:0}
+.p5ofr__unf:hover{color:#fff}
+.p5ofr__me{text-align:center;font:700 13.5px/1 var(--font-tech);color:#a80000}
+.p5ofr__rol{text-align:center;font:700 12px/1 var(--font-tech);color:#1b2a5e;text-transform:uppercase}
+.p5ofr__amt{text-align:center;font:700 13px/1 var(--font-tech);color:#a80000;white-space:nowrap}
+.p5ofr .item--mkt{padding:4px 10px;background:#fdfdfd;border:0;border-radius:0;
+ border-bottom:1px solid #dde1ea;box-shadow:none;transition:none}
+.p5ofr .item--mkt .mkt-face{width:38px;height:44px;border-radius:5px}
+.p5ofr .item--mkt:hover{background:#eef2fb}
+.p5ofr .item--mkt .item__title{display:block;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis;color:#14204a;font-size:13.5px}
+.p5ofr .item__main{min-width:0}
+.p5ofr .item__sub{color:#5a6478}
+.p5ofr .mkt-flags{margin-top:1px;gap:3px}
+.p5ofr .mkt-flag{color:#6a4a00;border-color:#b9a84f;background:#faf3d9}
+.p5ofr .mkt-flag--bad{color:#a80000;border-color:#cf8f8f;background:#f9e8e8}
+.p5ofr .status{color:#5a6478}
+.p5ofr .status--ok{color:#0a6a2a}
+.p5ofr .status--bad{color:#a80000}
+.p5ofr .item--mkt .item__side{justify-content:flex-end}
+.p5ofr .item--mkt .item__btns{flex-wrap:nowrap}
+.p5ofr .item--mkt .btn{padding:4px 8px;font-size:10.5px}
+.p5ofr .item--mkt .btn--ghost{color:#1b2a5e;border-color:#8a94b4;background:transparent}
+.p5ofr .item--mkt .btn--ghost:hover{background:#dfe6f5;color:#000}
+.p5ofr .item--mkt .btn--go{background:linear-gradient(180deg,#0a8a2a,#065c1c);border-color:#044d16;color:#fff}
+.p5ofr .note{margin:8px 10px;color:#5a6478}
+@media (max-width:1500px){
+ .p5ofr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .p5ofr__head,.p5ofr .item--mkt{grid-template-columns:34px minmax(0,1fr) 36px 42px 68px 168px}
+ .p5ofr .item--mkt .btn{padding:3px 6px;font-size:10px}
+}
