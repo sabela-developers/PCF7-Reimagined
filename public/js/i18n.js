@@ -1095,6 +1095,15 @@ PCF.i18n = (() => {
     "La partida actual se sustituirá por el estado de tu liga.": ["La partita attuale verrà sostituita con lo stato della tua lega.", "La partie en place sera remplacée par l'état de ta ligue.", "Der aktuelle Spielstand wird durch den Zustand deiner Liga ersetzt.", "Aktualny zapis zostanie zastąpiony stanem twojej ligi.", "Текущее сохранение будет заменено состоянием твоей лиги.", "現在のセーブはリーグの状態で置き換えられます。", "当前存档将被替换为你的联赛状态。"],
     "Sobrescribir": ["Sovrascrivi", "Écraser", "Überschreiben", "Nadpisz", "Перезаписать", "上書き", "覆盖"],
 
+    // ----- Guardar/Cargar liga (PV-24, calco PCF5 prom_grab/cargar_list) -----
+    "Cargar": ["Carica", "Charger", "Laden", "Wczytaj", "Загрузить", "ロード", "读取"],
+    "Partida": ["Partita", "Partie", "Spielstand", "Zapis", "Сохранение", "セーブ", "存档"],
+    "Partida anterior": ["Partita precedente", "Partie précédente", "Voriger Spielstand", "Poprzedni zapis", "Прежнее сохранение", "以前のセーブ", "上一次存档"],
+    "Otra carrera": ["Altra carriera", "Autre carrière", "Andere Karriere", "Inna kariera", "Другая карьера", "別のキャリア", "其他生涯"],
+    "Nombre de la partida…": ["Nome della partita…", "Nom de la partie…", "Name des Spielstands…", "Nazwa zapisu…", "Название сохранения…", "セーブ名…", "存档名称…"],
+    "Elige una partida de la lista": ["Scegli una partita dalla lista", "Choisis une partie dans la liste", "Wähle einen Spielstand aus der Liste", "Wybierz zapis z listy", "Выберите сохранение из списка", "リストからセーブを選択", "从列表中选择一个存档"],
+    "ProManager": ["ProManager", "ProManager", "ProManager", "ProManager", "ProManager", "ProManager", "ProManager"],
+
     // ----- Ficha de jugador: descripciones por hechos (spec perfiles) -----
     "Ficha de jugador": ["Scheda del giocatore", "Fiche du joueur", "Spielersteckbrief", "Karta zawodnika", "Карточка игрока", "選手データ", "球员资料"],
     "Edad": ["Età", "Âge", "Alter", "Wiek", "Возраст", "年齢", "年龄"],

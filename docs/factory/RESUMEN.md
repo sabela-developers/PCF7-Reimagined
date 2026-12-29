@@ -1,6 +1,33 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-24 GUARDAR/CARGAR LIGA calcado al diálogo de PCF5 (sesión 74)
+
+**Hecho**: `saveui.js` reescrito al molde del diálogo «GRABAR/CARGAR
+LIGA» de PCF5 (`prom_grab.png`/`grabar1.png`/`cargar_list.png` + spec
+INS09). Banda granate rayada con título plata itálico + ✕; cabecera
+LIGA|JUGADOR navy itálico sobre blanco; filas de dos celdas — LIGA
+navy `#0000A0` (nombre de la partida / «Hueco libre») y JUGADOR
+acero `#4B6DAC` (mánager, u «Otra carrera» atenuada y desactivada en
+extranjeras) —, seleccionada `#14005A`/`#3B5582`; fila legada
+«Partida anterior» del mismo molde en cargar. Caja inferior acero
+con el input de nombre (en grabar) + 3 líneas del hueco
+(club·temporada·jornada / mánager·nivel / fecha) que siguen al cursor
+sin re-render del input (spec INS09) + fila partida con switch
+«Cargar/Grabar liga» y «Borrar»; botones negros GRABAR/CARGAR verde
+con icono (disquete/carpeta) y CANCELAR rojo. `league.js` sella
+`manager`+`mode` en el índice del hueco y los expone en
+`listSlots`/`legacySave` (los escritos antes de la clave → '·').
+i18n +7 claves ×7. Contratos de harness intactos (`.saveui__slot`,
+`data-sv`, `#saveui-name`, `.saveui__modal`…); el borrado por fila
+(`data-svdel`) se retira en favor del «Borrar» de la caja.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-grabacion VERDE, smoke-pantallas PASS, sonda del modo CARGAR +
+hover verificada y borrada. Capturas:
+`capturas/pv24-saveui-{1920,1440}.png`.
+
+
 ## 2026-12-29 — PV-23 OPCIONES calcada al diálogo de PCF5 (sesión 73)
 
 **Hecho**: `opciones()` pasa a `cls:'modal--opc5'` — calco de

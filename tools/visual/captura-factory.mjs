@@ -134,7 +134,12 @@
          'opciones' = el diálogo OPCIONES calcado (PV-23) abierto por
          la vía real: panel único oscuro con las barras de volumen
          segmentadas, las casillas ON/OFF y todas las secciones a la
-         vista (la captura de PV-23). */
+         vista (la captura de PV-23).
+         'saveui' = el diálogo GRABAR LIGA calcado (PV-24): dos huecos
+         escritos por la vía real para poblar la tabla LIGA|JUGADOR,
+         diálogo abierto por el botón del desk y el hueco 1 elegido
+         para que la caja inferior enseñe su ficha (la captura de
+         PV-24). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, openVia, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -1274,6 +1279,23 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     }
     await openVia(page, 'competicion', 'copa');
     await page.waitForSelector('#scr-body .p5cmp', { timeout: 10000 });
+    await page.waitForTimeout(400);
+  }
+
+  if (prep === 'saveui') {
+    /* PV-24: el diálogo GRABAR LIGA calcado — dos huecos ya escritos
+       por la vía real (saveSlot con nombres distintos) para que la
+       tabla LIGA|JUGADOR enseñe partidas pobladas junto a los huecos
+       libres; el diálogo se abre por el botón real del desk y se
+       elige el hueco 1 para que la caja inferior muestre su ficha. */
+    await avanzarJornadas(page, 5, { seed: 7 });
+    await page.evaluate(() => {
+      PCF.league.saveSlot(1, 'LIGA DEL MÁLAGA');
+      PCF.league.saveSlot(2, 'REMONTADA EN CASA');
+    });
+    await page.locator('.tool--save').first().click();
+    await page.waitForSelector('.saveui .saveui__slot', { timeout: 8000 });
+    await page.locator('.saveui__slot[data-sv="1"]').click();
     await page.waitForTimeout(400);
   }
 

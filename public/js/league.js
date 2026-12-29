@@ -11794,6 +11794,8 @@ PCF.league = (() => {
         club: meta && meta.club || '',
         season: meta && meta.season || '',
         jornada: meta && meta.jornada != null ? meta.jornada : null,
+        manager: meta && meta.manager || '',
+        mode: meta && meta.mode || '',
         careerId: career,
         own: !blob ? slotOwnsCareer({ careerId: career }) : (!blob.careerId || !D.careerId || blob.careerId === D.careerId)
       });
@@ -11813,6 +11815,12 @@ PCF.league = (() => {
         club: TEAM[U] && TEAM[U].name || '',
         season: D.season || '',
         jornada: Number.isFinite(S.ev) ? S.ev : null,
+        /* Columna JUGADOR del diálogo PCF5 (PV-24): el mánager y el
+           nivel se sellan en el índice para que «Cargar liga» los
+           muestre sin abrir el blob. Los huecos escritos antes de la
+           clave quedan a '·' — honestidad del índice legado. */
+        manager: D.userManager || '',
+        mode: D.promanager ? 'promanager' : 'manager',
         careerId: S.careerId || D.careerId || null
       };
       writeSlotIndex(ix);
@@ -11975,7 +11983,9 @@ PCF.league = (() => {
         own,
         club: TEAM[U] && TEAM[U].name || '',
         season: D.season || '',
-        jornada: Number.isFinite(s.ev) ? s.ev : null
+        jornada: Number.isFinite(s.ev) ? s.ev : null,
+        manager: D.userManager || '',
+        mode: D.promanager ? 'promanager' : 'manager'
       };
     } catch (e) { return null; }
   }

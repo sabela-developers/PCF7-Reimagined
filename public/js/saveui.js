@@ -11,21 +11,56 @@
 window.PCF = window.PCF || {};
 
 PCF.saveui = (() => {
-  let api = null, root = null, mode = 'grabar', sel = 0, pending = null, onDone = null, nameDraft = '';
+  let api = null, root = null, mode = 'grabar', sel = 0, hov = null, pending = null, onDone = null, nameDraft = '';
 
-  const DISK = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 3h14l4 4v14H3V3zm2 2v14h14V8.4L16.6 6H15v6H8V6H5zm5 1v4h4V6h-4zm-3 9h10v4H7v-4z"/></svg>`;
-  const TRASH = `<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9zm4 2v7h1.5v-7H10zm3 0v7H14.5v-7H13z"/></svg>`;
+  const DISK = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M3 3h14l4 4v14H3V3zm2 2v14h14V8.4L16.6 6H15v6H8V6H5zm5 1v4h4V6h-4zm-3 9h10v4H7v-4z"/></svg>`;
+  const FOLDER = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M3 5h6l2 3h10v11H3V5zm2 2v10h14v-7h-9.4L7.6 7H5z"/></svg>`;
 
   const tt = (k, p) => api && api.t ? api.t(k, p) : k;
   const ee = s => api && api.esc ? api.esc(s) : String(s == null ? '' : s);
 
   function slots() { return api.L.listSlots ? api.L.listSlots() : []; }
+  const managerOf = s => s.manager || (s.own && PCF.DATA && PCF.DATA.userManager) || '';
+  const levelOf = s => s.mode === 'promanager' ? 'ProManager' : s.mode === 'manager' ? tt('Manager') : '';
 
-  function slotLine(s) {
-    if (s.empty) return `<span class="saveui__empty">${tt('HUECO LIBRE')}</span>`;
-    const meta = [s.club, s.season, s.jornada != null ? tt('Jornada {n}', { n: s.jornada + 1 }) : null, s.date]
-      .filter(Boolean).join(' · ');
-    return `<span class="saveui__name">${ee(s.name || 'Partida')}</span><span class="saveui__meta">${ee(meta)}</span>`;
+  /* Fila del molde PCF5: dos celdas — LIGA (navy, nombre de la partida)
+     y JUGADOR (acero, nombre del mánager). La extranjera lleva la marca
+     OTRA CARRERA en su celda de jugador y queda desactivada. */
+  function slotRow(s, isLegacy) {
+    const off = !s.empty && !s.own;
+    const cls = ['saveui__slot', isLegacy ? 'saveui__slot--legacy' : '',
+      s.empty ? 'is-empty' : '', off ? 'is-foreign' : '', sel === s.n ? 'is-sel' : ''].join(' ');
+    const liga = isLegacy ? tt('Partida anterior')
+      : s.empty ? `<span class="saveui__empty">${tt('Hueco libre')}</span>`
+      : ee(s.name || `${tt('Partida')} ${s.n}`);
+    const jug = off ? `<em class="saveui__foreign">${tt('Otra carrera')}</em>`
+      : s.empty ? '·' : ee(managerOf(s) || '·');
+    return `<button type="button" class="${cls}" data-sv="${s.n}" ${off || s.empty && mode !== 'grabar' ? 'disabled' : ''}>
+      <span class="saveui__liga">${liga}</span>
+      <span class="saveui__jug">${jug}</span>
+    </button>`;
+  }
+
+  /* Caja inferior del diálogo PCF5 (spec INS09): al pasar el cursor —
+     y si no, sobre el hueco elegido — muestra nombre, manager, nivel y
+     fecha de la partida. Solo reescribe .saveui__dinfo para no perder
+     el foco del input de nombre. */
+  function detHtml(list, legacy) {
+    const n = hov != null ? hov : sel;
+    const leg = mode !== 'grabar' && n === 0 && legacy;
+    const s = leg ? { n: 0, name: tt('Partida anterior'), empty: false, own: legacy.own,
+      club: legacy.club, season: legacy.season, jornada: legacy.jornada, date: '', manager: legacy.manager || '', mode: legacy.mode || '' }
+      : list.find(x => x.n === n);
+    if (!s) return `<div class="saveui__dline">${tt('Elige una partida de la lista')}</div>`;
+    if (s.empty) return `<div class="saveui__dline">${tt('Hueco libre')}</div><div class="saveui__dline">·</div><div class="saveui__dline">·</div>`;
+    const l1 = [s.club, s.season, s.jornada != null ? tt('Jornada {n}', { n: s.jornada + 1 }) : null].filter(Boolean).join(' · ');
+    const l2 = [managerOf(s), levelOf(s)].filter(Boolean).join(' · ');
+    const l3 = s.date ? `${tt('Fecha')}: ${s.date}` : '·';
+    return [l1 || '·', l2 || '·', l3].map(l => `<div class="saveui__dline">${ee(l)}</div>`).join('');
+  }
+  function renderDet(list, legacy) {
+    const box = root && root.querySelector('.saveui__dinfo');
+    if (box) box.innerHTML = detHtml(list, legacy);
   }
 
   function render() {
@@ -33,42 +68,38 @@ PCF.saveui = (() => {
     const list = slots();
     const grabar = mode === 'grabar';
     const legacy = !grabar && api.L.legacySave ? api.L.legacySave() : null;
-    const legacyRow = legacy ? `<button type="button" class="saveui__slot saveui__slot--legacy${sel === 0 ? ' is-sel' : ''}${legacy.own ? '' : ' is-foreign'}" data-sv="0" ${legacy.own ? '' : 'disabled'}>
-        <span class="saveui__num">↩</span>
-        <span class="saveui__txt"><span class="saveui__name">${tt('Partida anterior')}</span><span class="saveui__meta">${ee([legacy.club, legacy.season, legacy.jornada != null ? tt('Jornada {n}', { n: legacy.jornada + 1 }) : null].filter(Boolean).join(' · '))}</span>${legacy.own ? '' : `<em class="saveui__foreign">${tt('OTRA CARRERA')}</em>`}</span>
-      </button>` : '';
-    const rows = list.map(s => {
-      const off = !s.empty && !s.own;
-      const cls = ['saveui__slot', s.empty ? 'is-empty' : '', off ? 'is-foreign' : '', sel === s.n ? 'is-sel' : ''].join(' ');
-      return `<button type="button" class="${cls}" data-sv="${s.n}" ${off || s.empty && !grabar ? 'disabled' : ''}>
-        <span class="saveui__num">${s.n}</span>
-        <span class="saveui__txt">${slotLine(s)}${off ? `<em class="saveui__foreign">${tt('OTRA CARRERA')}</em>` : ''}</span>
-        ${!s.empty && s.own ? `<span class="saveui__del" data-svdel="${s.n}" role="button" title="${ee(tt('Borrar esta partida'))}">${TRASH}</span>` : ''}
-      </button>`;
-    }).join('');
+    const legacyRow = legacy ? slotRow({ n: 0, empty: false, own: legacy.own }, true) : '';
+    const rows = list.map(s => slotRow(s, false)).join('');
     const selSlot = list.find(s => s.n === sel) || null;
     const selLegacy = !grabar && sel === 0 && legacy && legacy.own;
     const canSave = grabar && selSlot && (selSlot.empty || selSlot.own);
     const canLoad = !grabar && (selLegacy || (selSlot && !selSlot.empty && selSlot.own));
     const canDel = (selSlot && !selSlot.empty && selSlot.own) || selLegacy;
     root.innerHTML = `
-      <div class="saveui__card" role="dialog" aria-modal="true" aria-label="${ee(tt(grabar ? 'Grabar partida' : 'Cargar partida'))}">
+      <div class="saveui__card" role="dialog" aria-modal="true" aria-label="${ee(tt(grabar ? 'Grabar liga' : 'Cargar liga'))}">
         <header class="saveui__hdr">
-          <span class="saveui__ic">${DISK}</span>
-          <strong>${tt(grabar ? 'GRABAR PARTIDA' : 'CARGAR PARTIDA')}</strong>
+          <strong>${tt(grabar ? 'Grabar liga' : 'Cargar liga')}</strong>
           <button type="button" class="saveui__x" data-sv="close" aria-label="${ee(tt('Cerrar'))}">✕</button>
         </header>
-        ${grabar ? `<label class="saveui__namerow"><span>${tt('Nombre')}</span>
-          <input class="saveui__nameinp" id="saveui-name" maxlength="40" value="${ee(nameDraft)}" placeholder="${ee(tt('Nombre de la partida…'))}" /></label>` : ''}
+        <div class="saveui__cols"><span>${tt('Liga')}</span><span>${tt('Jugador')}</span></div>
         <div class="saveui__list" role="listbox">${legacyRow}${rows}</div>
-        <footer class="saveui__foot">
-          <button type="button" class="btn btn--ghost" data-sv="switch">${tt(grabar ? 'Cargar partida' : 'Grabar partida')}</button>
-          <span class="saveui__sp"></span>
-          ${!grabar ? `<button type="button" class="btn btn--ghost" data-sv="del" ${canDel ? '' : 'disabled'}>${tt('Borrar')}</button>` : ''}
-          ${grabar
-            ? `<button type="button" class="btn btn--go" data-sv="go-save" ${canSave ? '' : 'disabled'}>${tt('Grabar')}</button>`
-            : `<button type="button" class="btn btn--go" data-sv="go-load" ${canLoad ? '' : 'disabled'}>${tt('Cargar')}</button>`}
-        </footer>
+        <div class="saveui__lower">
+          <div class="saveui__det">
+            ${grabar ? `<label class="saveui__namerow"><span>${tt('Nombre')}</span>
+              <input class="saveui__nameinp" id="saveui-name" maxlength="40" value="${ee(nameDraft)}" placeholder="${ee(tt('Nombre de la partida…'))}" /></label>` : ''}
+            <div class="saveui__dinfo">${detHtml(list, legacy)}</div>
+            <div class="saveui__mini">
+              <button type="button" class="btn" data-sv="switch">${tt(grabar ? 'Cargar liga' : 'Grabar liga')}</button>
+              <button type="button" class="btn" data-sv="del" ${canDel ? '' : 'disabled'}>${tt('Borrar')}</button>
+            </div>
+          </div>
+          <div class="saveui__btns">
+            ${grabar
+              ? `<button type="button" class="btn saveui__go" data-sv="go-save" ${canSave ? '' : 'disabled'}>${DISK}${tt('Grabar')}</button>`
+              : `<button type="button" class="btn saveui__go" data-sv="go-load" ${canLoad ? '' : 'disabled'}>${FOLDER}${tt('Cargar')}</button>`}
+            <button type="button" class="btn saveui__cancel" data-sv="close">${tt('Cancelar')}</button>
+          </div>
+        </div>
       </div>
       ${pending ? confirmModal(list) : ''}`;
     const inp = root.querySelector('#saveui-name');
@@ -180,19 +211,18 @@ PCF.saveui = (() => {
     }
     if (pending) return; // le modal bloque le dialogue en dessous
     if (cmd === 'close') { api.Sound.click(); close({ action: 'cancel' }); return; }
-    if (cmd === 'switch') { api.Sound.click(); mode = mode === 'grabar' ? 'cargar' : 'grabar'; render(); return; }
+    if (cmd === 'switch') { api.Sound.click(); mode = mode === 'grabar' ? 'cargar' : 'grabar'; hov = null; render(); return; }
     if (cmd === 'del') { api.Sound.click(); doDel(sel); return; }
     if (cmd === 'go-save') { doSave(); return; }
     if (cmd === 'go-load') { doLoad(); return; }
-    const del = /^del:(\d+)$/.exec(cmd);
-    if (del) { api.Sound.click(); doDel(Number(del[1])); return; }
     const n = Number(cmd);
-    if (n === 0 && mode === 'cargar') { api.Sound.click(); sel = 0; render(); return; }
+    if (n === 0 && mode === 'cargar') { api.Sound.click(); sel = 0; hov = null; render(); return; }
     if (n >= 1 && n <= api.L.SLOT_COUNT) {
       const s = slots().find(x => x.n === n);
       if (!s) return;
       api.Sound.click();
       sel = n;
+      hov = null;
       render();
     }
   }
@@ -203,6 +233,7 @@ PCF.saveui = (() => {
     mode = opts.mode === 'cargar' ? 'cargar' : 'grabar';
     onDone = typeof opts.onDone === 'function' ? opts.onDone : null;
     pending = null;
+    hov = null;
     nameDraft = defaultName();
     const list = slots();
     /* Selección inicial: primer hueco libre para grabar; para cargar, la
@@ -218,12 +249,27 @@ PCF.saveui = (() => {
     root = document.createElement('div');
     root.className = 'saveui';
     root.innerHTML = '';
+    const legacyNow = () => mode === 'cargar' && api.L.legacySave ? api.L.legacySave() : null;
     root.addEventListener('click', e => {
-      const del = e.target.closest('[data-svdel]');
-      if (del) { e.stopPropagation(); act('del:' + del.dataset.svdel); return; }
       if (pending && e.target.classList && e.target.classList.contains('saveui__modal')) { act('mno'); return; }
       const el = e.target.closest('[data-sv]');
       if (el) act(el.dataset.sv);
+    });
+    /* La caja inferior del original enseñaba la ficha de la partida al
+       PASAR EL CURSOR (INS09): el hover fija hov y solo se reescribe
+       .saveui__dinfo — el input de nombre conserva el foco. */
+    root.addEventListener('mouseover', e => {
+      const b = e.target && e.target.closest ? e.target.closest('.saveui__slot') : null;
+      if (!b || b.disabled) return;
+      const n = Number(b.dataset.sv);
+      if (n !== hov) { hov = Number.isFinite(n) ? n : null; renderDet(slots(), legacyNow()); }
+    });
+    root.addEventListener('mouseout', e => {
+      const from = e.target && e.target.closest ? e.target.closest('.saveui__slot') : null;
+      if (!from || hov == null) return;
+      const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.saveui__slot') : null;
+      if (to === from) return;
+      hov = null; renderDet(slots(), legacyNow());
     });
     root.addEventListener('click', e => { if (e.target === root) { api.Sound.click(); close({ action: 'cancel' }); } });
     document.body.appendChild(root);

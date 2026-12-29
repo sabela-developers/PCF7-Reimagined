@@ -1,10 +1,65 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 73 — fase PV: **PV-23 POR APROBAR**).
-Siguiente en cola: **PV-24 — Guardar/Cargar liga** (`saveui.js`,
-modal; referencia `~/pcf5-work/assets/s_cargar.png`).
+Actualizado: 2026-12-29 (sesión 74 — fase PV: **PV-24 POR APROBAR**).
+Siguiente en cola: **PV-25 — Cese** (`cese`; cromo PCF5).
 
 ## Estado
+
+**PV-24 POR APROBAR** — GUARDAR/CARGAR LIGA (`public/js/saveui.js`,
+modal propio `.saveui` — no `#modal`). Calco del diálogo «GRABAR/
+CARGAR LIGA» de PCF5 (`~/pcf5-work/assets/prom_grab.png`,
+`origdrive/grabar1.png`+`cargar_list.png`, spec
+`cd_fake/INFOFUT/INS09.HTM`). Capturas para tu OK en
+`docs/factory/capturas/pv24-saveui-{1920,1440}.png` (prep `saveui`).
+
+**Hecho** (a la primera):
+- `saveui.js` reescrito: `.saveui__card` con banda granate rayada
+  `#960000→#550000` + título plata itálico + ✕; cabecera blanca
+  `.saveui__cols` LIGA|JUGADOR navy itálico; filas `.saveui__slot` en
+  dos celdas — `.saveui__liga` navy `#0000A0` (nombre de la partida /
+  «Hueco libre») y `.saveui__jug` acero `#4B6DAC` (mánager, u «Otra
+  carrera» atenuada y desactivada si es extranjera) —; seleccionada
+  `#14005A`/`#3B5582` con anillo claro; fila legada «Partida
+  anterior» como fila 0 del mismo molde en cargar.
+- Caja inferior acero `.saveui__det`: input `#saveui-name` en grabar
+  + `.saveui__dinfo` con 3 líneas del hueco (club·temporada·jornada /
+  mánager·nivel / fecha) que sigue AL CURSOR (`hov`, spec INS09:
+  «al pasar el cursor muestra nombre, manager, nivel y fecha») —
+  `renderDet` solo reescribe `.saveui__dinfo` para no perder el foco
+  del input — + fila partida `.saveui__mini` («Cargar/Grabar liga»
+  switch + «Borrar»).
+- Botonera `.saveui__btns` vertical: GRABAR/CARGAR negro con texto
+  verde + icono (DISK/FOLDER), CANCELAR negro-rojo.
+- `league.js`: `saveSlot` sella `manager`+`mode` en la entrada del
+  índice; `listSlots`/`legacySave` los exponen (los huecos escritos
+  antes de la clave salen a '·' — honestidad del índice legado).
+- `i18n.js`: +7 claves ×7 — «Cargar», «Partida», «Partida anterior»,
+  «Otra carrera», «Nombre de la partida…», «Elige una partida de la
+  lista», «ProManager» («Grabar»/«Borrar»/«Cancelar» ya existían).
+- `styles.css`: bloque `.saveui__*` reescrito al cromo PCF5
+  (~l.7667). Retirados del DOM viejo: `.saveui__num/__txt/__meta/
+  __foot`, papelera por fila `data-svdel` (el borrado vive en
+  `.saveui__mini`), `__namerow` de cabecera (va dentro de la caja).
+- Prep `saveui` en captura-factory (~l.1285): 5 jornadas sembradas,
+  `saveSlot(1,'LIGA DEL MÁLAGA')`+`saveSlot(2,'REMONTADA EN CASA')`,
+  abre por `.tool--save` y clic en el hueco 1.
+- Contratos intactos: `.saveui`, `.saveui__slot[data-sv="n"]`,
+  `.saveui__slot--legacy`, `.is-sel/.is-empty/.is-foreign`,
+  `.saveui__empty`, `.saveui__foreign`, `#saveui-name`,
+  `[data-sv="go-save|go-load|switch|del|close|myes|mno"]`,
+  `.saveui__hdr strong`, `.saveui__modal` (mini-confirm),
+  `.saveui__nameinp`, `saveui-shake`. El diálogo mantiene 8 huecos
+  (SLOT_COUNT del motor; el original tenía 10).
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+`smoke-grabacion.mjs` VERDE (grabarEnHueco/cargarLiga por los
+contratos data-sv); `smoke-pantallas.mjs` PASS; sonda del modo
+CARGAR (título «Cargar liga», botón CARGAR, mini GRABAR LIGA/BORRAR,
+hover sobre la fila actualiza la caja) — borrada tras el chequeo.
+
+**Siguiente: PV-25 — Cese** (`cese`; cromo PCF5 del despido).
+
+## Estado anterior
 
 **PV-23 POR APROBAR** — OPCIONES (`opciones()` en `public/js/app.js`
 ~l.8481, sigue MODAL — el harness i18n-opciones lee `#modal-body` y
