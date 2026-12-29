@@ -43,6 +43,12 @@ const LOTE = [
      la tabla/rail de clasificación. */
   'Líder', 'Goleadores', 'Partidos de la jornada', 'Descenso', 'Equipo',
   'Liga', 'Pos', 'Pts', 'PJ', 'GF', 'GC', 'Resultados', 'Clasificación',
+  /* PV-19 (calco PCF5 de COMPETICIÓN): título de la pantalla, banda
+     PARTICIPANTES/ORDENADOR, selector de ronda y estados de la copa. */
+  'Equipos en competiciones', 'Participantes', 'Eliminatoria',
+  'Partido único', 'No disputada', 'Vuelta',
+  'El club no disputa {comp} esta temporada.',
+  'Los equipos dirigidos por jugadores muestran su nombre; el resto los controla el ordenador.',
 ];
 for (const k of LOTE) {
   if (!i18nSrc.includes('"' + k + '": [')) throw new Error('falta la fila del lote en i18n.js: ' + k);
@@ -104,8 +110,8 @@ async function cerrarTodo() {
   }, { timeout: 8000 });
 }
 
-/* Las pantallas de stage se abren por la fila del escritorio; los modales
-   (competición, plantilla, empleados) se montan en #modal. */
+/* Las pantallas de stage se abren por la fila del escritorio — desde
+   PV-19 la ficha de competición también es pantalla (antes era modal). */
 async function abrirPantalla(nombre) {
   await cerrarTodo();
   for (let intento = 0; intento < 3; intento++) {
@@ -122,32 +128,11 @@ async function abrirPantalla(nombre) {
   throw new Error('no se pudo abrir ' + nombre);
 }
 
-async function abrirModal(nombre) {
-  await cerrarTodo();
-  for (let intento = 0; intento < 3; intento++) {
-    try {
-      await page.locator(`.row[data-open="${nombre}"]:visible`).first().click({ timeout: 6000 });
-    } catch (e) { await page.waitForTimeout(700); continue; }
-    await page.waitForTimeout(750);
-    const ok = await page.evaluate(() => {
-      const md = document.querySelector('#modal');
-      return md && !md.hidden;
-    });
-    if (ok) return;
-  }
-  throw new Error('no se pudo abrir el modal ' + nombre);
-}
-
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 const textoPantalla = () => page.evaluate(() => document.querySelector('#screen')?.innerText || '');
-const textoModal = () => page.evaluate(() => document.querySelector('#modal')?.innerText || '');
 const medirX = () => page.evaluate(() => {
   const el = document.querySelector('.scr__body');
-  return el ? el.scrollWidth - el.clientWidth : -999;
-});
-const medirXModal = () => page.evaluate(() => {
-  const el = document.querySelector('#modal-body');
   return el ? el.scrollWidth - el.clientWidth : -999;
 });
 /* «La Liga» y los nombres propios de competición del pack ya no se registran
@@ -197,21 +182,26 @@ const EXPECT = {
        banda del líder del calco PCF5 */
     barJornada: 'Partite della giornata', resultados: 'Risultati',
     clasificacion: 'Classifica', jornada: 'Giornata', goleadores: 'Marcatori',
-    lider: 'Capolista', descenso: 'Retrocessione', equipo: 'Squadra'
+    lider: 'Capolista', descenso: 'Retrocessione', equipo: 'Squadra',
+    /* PV-19: la ficha de copa es pantalla — banda PARTICIPANTES y la
+       columna ORDENADOR de EQUIPOS EN COMPETICIONES */
+    participantes: 'Partecipanti', ordenador: 'Computer'
   },
   fr: {
     pich: 'Trophée Pichichi', zam: 'Trophée Zamora', gcpj: 'BC:J', ratio: 'Moyenne',
     verFilial: 'Voir la réserve', ano: '/an', sancionado: 'Suspendu',
     barJornada: 'Matches de la journée', resultados: 'Résultats',
     clasificacion: 'Classement', jornada: 'Journée', goleadores: 'Buteurs',
-    lider: 'Leader', descenso: 'Relégation', equipo: 'Équipe'
+    lider: 'Leader', descenso: 'Relégation', equipo: 'Équipe',
+    participantes: 'Participants', ordenador: 'Ordinateur'
   },
   de: {
     pich: 'Pichichi-Trophäe', zam: 'Zamora-Trophäe', gcpj: 'T−:Sp', ratio: 'Schnitt',
     verFilial: 'Reserve ansehen', ano: '/Jahr', sancionado: 'Gesperrt',
     barJornada: 'Spiele des Spieltags', resultados: 'Ergebnisse',
     clasificacion: 'Tabelle', jornada: 'Spieltag', goleadores: 'Torschützen',
-    lider: 'Spitzenreiter', descenso: 'Abstieg', equipo: 'Mannschaft'
+    lider: 'Spitzenreiter', descenso: 'Abstieg', equipo: 'Mannschaft',
+    participantes: 'Teilnehmer', ordenador: 'Computer'
   }
 };
 
@@ -277,17 +267,26 @@ for (const lang of ['it', 'fr', 'de']) {
   check(!/\{[a-z]\}/.test(txt), `${lang}/resultados: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/resultados: rebosado lateral de ${ox}px`);
 
-  /* ficha de copa: el botón del rail abre el modal de competición */
+  /* ficha de copa (PV-19): el botón del rail abre la PANTALLA de
+     competición — tira con selector de ronda, eliminatoria y
+     participantes */
   await clearMissing();
   await page.locator('#screen .p5railbtn[data-arg="copa"]').first().click({ timeout: 8000 });
   await page.waitForTimeout(850);
   missAll = await missingNow();
   miss = missSinWhite(missAll);
-  txt = await textoModal();
-  ox = await medirXModal();
-  console.log(`  competicion/copa: fallback=${miss.length} overflowX=${ox}`);
+  txt = await textoPantalla();
+  ox = await medirX();
+  const esPantalla = await page.evaluate(() => {
+    const sc = document.querySelector('#screen'), md = document.querySelector('#modal');
+    return !!(sc && !sc.hidden) && (!md || md.hidden);
+  });
+  console.log(`  competicion/copa: fallback=${miss.length} overflowX=${ox} pantalla=${esPantalla}`);
+  check(esPantalla, `${lang}/competicion: la ficha de copa ya no es pantalla`);
   check(miss.length === 0, `${lang}/competicion: fallback español: ${miss.slice(0, 4).join(' | ')}`);
-  check(txt.trim().length > 30, `${lang}/competicion: el modal de copa no pintó contenido`);
+  check(txt.trim().length > 30, `${lang}/competicion: la pantalla de copa no pintó contenido`);
+  check(visibleIncludes(txt, exp.participantes), `${lang}/competicion: no se ve la banda «${exp.participantes}»`);
+  check(visibleIncludes(txt, exp.ordenador), `${lang}/competicion: no se ve «${exp.ordenador}» en participantes`);
   check(!/\{[a-z]\}/.test(txt), `${lang}/competicion: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/competicion: rebosado lateral de ${ox}px`);
   await cerrarTodo();

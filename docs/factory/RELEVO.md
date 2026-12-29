@@ -1,8 +1,63 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 68 — fase PV: PV-18 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 69 — fase PV: **PV-19 POR APROBAR**).
+Siguiente en cola: **PV-20 — Previa del partido** (cromo PCF5).
 
 ## Estado
+
+**PV-19 POR APROBAR** — COMPETICIÓN / copas
+(`competicion()` en `public/js/app.js` ~l.4318-4470, ya PANTALLA p5).
+Referencias: `~/pcf5-work/real640/competiciones.png` («EQUIPOS EN
+COMPETICIONES» — filas escudo|equipo|ORDENADOR), pantallas reales de
+copa del manager `~/PCFutbol-preserve/` (`uefa_tmp.png`,
+`europa_tmp.png`, `rey_tmp.png` — cajas IDA/VUELTA/TOTAL con sede,
+final con banda CAMPEÓN, rail de competiciones, selector ◀▶) y spec
+`cd_fake/INFOFUT/IF5MACOM.HTM`.
+
+**Verificado y commiteado**: `npm test` 171/171, `npm run build` OK;
+smokes `pantallas`, `i18n-competiciones`, `copa` y `tour-pantallas`
+verdes. Capturas en `docs/factory/capturas/pv19-competicion-
+{1920,1440}.png` (prep `competicion` — itera hasta la eliminatoria
+en juego; la primera versión de 18 jornadas fijas caía justo antes
+del sorteo).
+
+**Qué cambió**:
+- `app.js`: `competicion(compId)` reescrita — `{tag, title:
+  'Equipos en competiciones', p5: true}`; en `SCREEN_VIEWS` (~l.631).
+  Strip `.p5cmp__strip` (trofeo + nombre + chip estado
+  Campeones/En competición/Eliminados/No disputada + `.p5sel` ◀▶ de
+  ronda por comp). Caja `.p5cmp__tie`: legs con banda IDA/VUELTA (o
+  PARTIDO ÚNICO) + sede, filas escudo|equipo|marcador navy, banda
+  TOTAL + veredicto; final estilo `rey_tmp` (banda RESULTADO, duelo
+  de escudos grandes + sede + banda CAMPEÓN). Hueco honesto sin tie:
+  celdas vacías + nota (no disputa/eliminado/pendiente de sorteo).
+  Panel `.p5cmp__side` PARTICIPANTES con `.p5cmp__prow` (crest|
+  equipo|ORDENADOR — el usuario firma su fila con `D.userManager`,
+  borde oro + tinte `--cc`), bolsa real: D.teams+D.segundaTeams en
+  copa, `D.uefaTeams` por `euro` en continentales. Rail: todas las
+  comps ≠ liga + Resultados + Clasificación.
+- Estado `cmpSel = {}` (~l.660) + acción `cmp-round` (arg `comp:dir`,
+  ~l.9765) + reset en `open()` (~l.8675).
+- `compColor` izado a nivel módulo (~l.111) — lo usaban ya
+  calendario/competicion.
+- `styles.css`: bloque `.p5cmp*` al final (tira, cajas de leg,
+  total, final, participantes con `color-mix(--cc)`, rail).
+- `i18n.js`: 9 claves nuevas ×7 tras «Eliminados en {round}»
+  (~l.286-293) + fix de «Total» (pl/ru/zh decían «control total» —
+  solo la usaba la banda nueva).
+- Harnesses migrados: `smoke-i18n-competiciones.mjs` (copa modal →
+  pantalla, EXPECT +`participantes`/`ordenador`, LOTE +9, muertos
+  `abrirModal`/`textoModal`/`medirXModal` retirados) y
+  `smoke-pantallas.mjs` §4 (modal-sobre-Clasificación → pantalla
+  `.p5cmp`).
+- `captura-factory.mjs`: prep `competicion` (~l.1238) — avanza
+  jornadas sembradas hasta que la eliminatoria de octavos está en
+  juego (ida jugada, vuelta pendiente) + `openVia('competicion','copa')`.
+
+**Siguiente ciclo**: PV-20 — Previa del partido (`partido`, modal
+previo) con cromo PCF5, según el orden de `VISUAL.md`.
+
+## Estado anterior
 
 **PV-18 POR APROBAR** — GOLEADORES (`goles()` en `public/js/app.js`
 ~l.7916), calco de la pantalla de goleadores de PCF5

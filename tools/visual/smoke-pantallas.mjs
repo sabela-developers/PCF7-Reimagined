@@ -232,9 +232,11 @@ const copa = page.locator('#scr-body [data-open="competicion"]').first();
 if (await copa.count()) {
   await copa.click();
   await page.waitForTimeout(600);
-  check(await vis('#modal') && await vis('#screen'), 'la eliminatoria de copa es modal dentro de Clasificación');
-  await page.locator('#modal-close').click();
-  await page.waitForTimeout(900);
+  /* PV-19: la ficha de copa ya no es modal sobre Clasificación — es
+     pantalla propia (calco PCF5: tira + selector de ronda +
+     eliminatoria + participantes) */
+  check(await vis('#screen') && !(await vis('#modal')), 'la ficha de copa abre su pantalla, no un modal');
+  check(await page.locator('#scr-body .p5cmp').count() === 1, 'la pantalla de copa pinta el calco .p5cmp');
 } else {
   check(true, 'sin acceso a copa visible aún (nota)');
 }

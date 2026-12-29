@@ -1,6 +1,39 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-19 COMPETICIÓN/copas calcada a PCF5 (sesión 69)
+
+**Hecho**: `competicion()` deja de ser modal y pasa a pantalla p5
+«EQUIPOS EN COMPETICIONES» (entra en SCREEN_VIEWS). Strip con trofeo
++ nombre de la competición + chip de estado (Campeones/En
+competición/Eliminados/No disputada) + selector de ronda ◀▶ con
+memoria por competición (`cmpSel`, acción `cmp-round`). La caja de
+la eliminatoria calca `europa_tmp`/`uefa_tmp`: bandas IDA/VUELTA (o
+PARTIDO ÚNICO) con la sede real, filas escudo|equipo|marcador navy y
+banda TOTAL con agregado + veredicto; la final calca `rey_tmp`
+(RESULTADO + duelo de escudos + sede + CAMPEÓN). Hueco honesto sin
+tie: celdas vacías y la nota que toca (el motor solo simula la
+eliminatoria del club — el resto del cuadro no se inventa). Panel
+PARTICIPANTES calcado a `competiciones.png`: filas
+escudo|equipo|ORDENADOR teñidas por `--cc`, el mánager firma la
+suya; bolsa real (liga+Segunda en copa, `D.uefaTeams` por piso euro).
+Rail con todas las competiciones + nav Resultados/Clasificación.
+`compColor` izado a módulo. i18n +9 claves ×7 y fix de «Total»
+(pl/ru/zh decían «control total»).
+
+**Iteraciones**: 1 — el primer prep (18 jornadas fijas) caía justo
+antes del sorteo de octavos («Pendiente de sorteo»); el prep
+`competicion` ahora itera hasta que la eliminatoria está en juego.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+pantallas, i18n-competiciones (migrado modal→pantalla + LOTE/EXPECT),
+copa y tour-pantallas verdes. Capturas `docs/factory/capturas/
+pv19-competicion-{1920,1440}.png`.
+
+**Estado**: PV-19 **POR APROBAR**. Siguiente: PV-20 — Previa del
+partido (cromo PCF5).
+
+
 ## 2026-12-29 — PV-18 GOLEADORES calcado a la pantalla de PCF5 (sesión 68)
 
 **Hecho**: cambio estructural — la sección `goles` ERA la Moviola

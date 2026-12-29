@@ -10465,3 +10465,128 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 @media (max-width:1180px){
   .p5gol__cols{grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
 }
+
+/* ── PV-19 — COMPETICIÓN calcada de las pantallas de copa de PCF5
+   (preserve/uefa_tmp.png · europa_tmp.png · rey_tmp.png) + el panel
+   «EQUIPOS EN COMPETICIONES» de real640/competiciones.png: tira de la
+   competición con trofeo + selector de ronda ◀▶, cajas IDA/VUELTA/
+   TOTAL con sede y escudos, la final con banda RESULTADO + CAMPEÓN,
+   panel de participantes (escudo|equipo|ORDENADOR — el mánager firma
+   su fila) y rail de competiciones. El panel se tiñe con --cc (el
+   color de la competición en la leyenda PCF5). */
+.p5cmp{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px}
+.p5cmp__strip{flex:none;gap:14px}
+.p5cmp__strip .p5sel{margin-left:auto;flex:none}
+.p5cmp__rsel .p5sel__n{min-width:150px;padding:2px 16px;font-size:17px}
+.p5cmp__state{flex:none;display:inline-flex;align-items:center;padding:4px 14px;
+  font:700 13.5px/1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+  color:#fff;background:#000060;border:1px solid #4a4ae0;border-radius:2px;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.p5cmp__state.is-ok{color:#7fd000;border-color:#4a8a00}
+.p5cmp__state.is-bad{color:#ff6d55;border-color:#8a2020}
+.p5cmp__main{flex:1;min-height:0;display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,340px) 218px;gap:10px}
+
+/* zona de la eliminatoria */
+.p5cmp__play{display:flex;flex-direction:column;min-height:0;padding:10px 12px}
+.p5cmp__lbl{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:0 4px 7px}
+.p5cmp__lbl b{font:700 15px/1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+  color:#0000be;font-style:italic}
+.p5cmp__lbl span{font:600 12px/1 var(--font-sport);color:#33465e;text-transform:uppercase}
+.p5cmp__tie{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.p5cmp__legs{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;
+  justify-content:center}
+.p5cmp__leg{border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0;
+  border-radius:2px;overflow:hidden;
+  background:linear-gradient(180deg,#fdfdf6,#efefe0)}
+.p5cmp__legband{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:6px 12px;background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096)}
+.p5cmp__legband b{font:700 15px/1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;
+  color:#ffdf00;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.p5cmp__legband i{font:600 12px/1 var(--font-sport);letter-spacing:.04em;color:#9aa4e8;
+  text-transform:uppercase;font-style:italic;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5cmp__trow{display:grid;grid-template-columns:34px minmax(0,1fr) 64px;align-items:center;
+  min-height:38px;border-top:1px solid #c8ccd4}
+.p5cmp__trow .p5cmp__tc{display:flex;align-items:center;justify-content:center;height:100%;
+  background:linear-gradient(180deg,#fff,#e8ecf2);border-right:1px solid #c8ccd4}
+.p5cmp__trow .mini-crest{width:24px;height:24px}
+.p5cmp__trow b{padding:0 10px;font:700 15.5px/1.05 var(--font-sport);letter-spacing:.03em;
+  color:#1a2a5a;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5cmp__trow.is-user b{color:#000080}
+.p5cmp__trow.is-user{box-shadow:inset 3px 0 0 #ffdf00}
+.p5cmp__sc{display:flex;align-items:center;justify-content:center;height:100%;
+  font:800 17px/1 var(--font-sport);color:#ffdf00;
+  background:#000080;border-left:1px solid #4a4ae0;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
+.p5cmp__tot{display:flex;align-items:center;gap:14px;padding:7px 12px;
+  background:linear-gradient(180deg,#2626a0,#0000dc 45%,#0000b4);
+  border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0;border-radius:2px}
+.p5cmp__tot>b{font:700 14px/1 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;color:#fff}
+.p5cmp__totsc{flex:1;font:800 19px/1 var(--font-sport);letter-spacing:.06em;color:#ffdf00;
+  text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.p5cmp__totsc i{font:600 12px/1 var(--font-sport);color:#c8d0f0;font-style:italic}
+.p5cmp__note{padding:8px 12px;font:600 italic 13.5px/1.3 var(--font-sport);color:#1a2a5a;
+  text-align:center;background:linear-gradient(180deg,#fff,#f0f0f0);
+  border:1px solid #c8ccd4;border-radius:2px}
+.p5cmp__tie.is-void .p5cmp__leg{opacity:.92}
+.p5cmp__tie.is-void .p5cmp__trow b{text-align:center;color:#5a6a84}
+
+/* la final (rey_tmp): banda RESULTADO + duelo grande + CAMPEÓN */
+.p5cmp__tie--final{justify-content:flex-start}
+.p5cmp__band{padding:7px 0;text-align:center;
+  font:800 17px/1 var(--font-sport);letter-spacing:.12em;text-transform:uppercase;
+  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65);
+  background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;border-radius:2px}
+.p5cmp__fmid{display:flex;align-items:center;justify-content:center;gap:18px;
+  padding:14px 8px;background:linear-gradient(180deg,#fdfdf6,#efefe0);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;border-radius:2px}
+.p5cmp__fd{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;max-width:34%}
+.p5cmp__fd .mini-crest--lg{width:56px;height:64px}
+.p5cmp__fd b{font:700 14px/1.1 var(--font-sport);letter-spacing:.04em;text-transform:uppercase;
+  color:#1a2a5a;text-align:center}
+.p5cmp__fsc{font:800 30px/1 var(--font-sport);letter-spacing:.05em;color:#0000be;
+  text-shadow:0 1px 0 #fff}
+.p5cmp__fsc i{font:600 14px/1 var(--font-sport);color:#960000;font-style:italic}
+.p5cmp__venue{text-align:center;padding:4px;font:700 13px/1.2 var(--font-sport);
+  letter-spacing:.06em;text-transform:uppercase;color:#005f00}
+.p5cmp__champ{display:flex;align-items:center;justify-content:center;gap:14px;
+  padding:9px 0;font:800 19px/1 var(--font-sport);letter-spacing:.16em;text-transform:uppercase;
+  color:#ffdf00;text-shadow:0 1px 2px rgba(0,0,0,.7);
+  background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+  border:2px solid #000060;border-top-color:#ffd750;border-left-color:#ffd750;border-radius:2px}
+.p5cmp__champ i{font-style:normal;color:#7fd000;font-size:12px}
+
+/* panel PARTICIPANTES (filas EQUIPOS EN COMPETICIONES) */
+.p5cmp__side{display:flex;flex-direction:column;min-height:0;padding:10px 10px 8px}
+.p5cmp__pool{flex:1;min-height:0;overflow-y:auto;margin-top:2px;padding-right:2px;
+  scrollbar-width:thin}
+.p5cmp__pool::-webkit-scrollbar{width:12px}
+.p5cmp__pool::-webkit-scrollbar-track{background:#e4e6ea;border:1px solid #aaa}
+.p5cmp__pool::-webkit-scrollbar-thumb{background:#000080;border:2px solid #e4e6ea}
+.p5cmp__prow{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,42%);
+  align-items:stretch;min-height:34px;margin-bottom:2px;
+  border:1px solid color-mix(in srgb,var(--cc) 45%,#202040)}
+.p5cmp__prow .p5cmp__pc{display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#fff,#e8ecf2);border-right:1px solid #c8ccd4}
+.p5cmp__prow .mini-crest{width:23px;height:23px}
+.p5cmp__prow>b{display:flex;align-items:center;padding:3px 9px;
+  font:700 13.5px/1.05 var(--font-sport);letter-spacing:.02em;text-transform:uppercase;
+  color:#f4f6ff;background:color-mix(in srgb,var(--cc) 52%,#14142e);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5cmp__prow>i{display:flex;align-items:center;justify-content:center;padding:3px 6px;
+  font:600 italic 11.5px/1.05 var(--font-sport);letter-spacing:.02em;text-transform:uppercase;
+  color:#5a2030;background:#f0d4d4;border-left:1px solid #b09090;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5cmp__prow.is-user{border-color:#ffdf00}
+.p5cmp__prow.is-user>b{background:linear-gradient(180deg,#1a1a6e,#0000be 55%,#000096);color:#ffdf00}
+.p5cmp__prow.is-user>i{color:#000080;font-weight:800}
+
+/* rail: el activo lleva el borde oro de las solapas vivas */
+.p5cmp .p5rail{overflow-y:auto}
+.p5cmp .p5railbtn.is-on{border-top-color:#ffd750;border-left-color:#ffd750;
+  background:linear-gradient(180deg,#2626a0,#0000dc 45%,#0000b4)}
+.p5cmp .p5railbtn.is-on .p5railbtn__t{color:#ffdf00}
+.p5cmp .p5status{flex:none;margin-top

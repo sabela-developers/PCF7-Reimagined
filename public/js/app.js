@@ -105,6 +105,10 @@
      traduce los genéricos con fila en T y no anota deuda con los propios. */
   const compName = c => tData(c.name);
   const compShort = c => tData(c.short);
+  /* Paleta de la leyenda PCF5: Liga clara, Copa amarilla, Copa de
+     Europa/Champions verde, UEFA violeta; cualquier otra cae al
+     salmón del banco. */
+  const compColor = id => ({ liga: '#9dbce8', copa: '#ffd43b', ucl: '#5ab45a', uefa: '#b06ac8' })[id] || '#d99080';
   const levelBars = (n, max = 5) =>
     `<span class="level" aria-label="${esc(t('Nivel {n} de {m}', { n, m: max }))}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const outcomeLetter = o => t({ V: 'V', E: 'E', D: 'D' }[o]);
@@ -624,7 +628,7 @@
      del desk son pantallas independientes con su cabecera y su «Volver»;
      el modal queda para sub-flujos dentro de ellas (fichas, negociación,
      crédito) y diálogos de utilidad (opciones, abandonar, partido). */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, goles: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1, partidocfg: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, goles: 1, competicion: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1, partidocfg: 1 };
   /* Marcador de auto-apertura de la pretemporada (F-18): cuántos
      amistosos jugados ya vio la pantalla en esta carga — efímero, cada
      recarga la muestra una vez. */
@@ -651,6 +655,9 @@
      `equipo|corto` del pichichi elegido; `golArm` es el hueco armado
      que espera el clic sobre una fila de la tabla. */
   let golSlots = [null, null, null], golArm = null;
+  /* Competición (PV-19): la ronda hojeada en el selector ◀▶ de cada
+     copa — memoria por competición mientras dure la vista. */
+  let cmpSel = {};
   /* Junta (PV-14): los campos de prima del calco PCF5 llevan el valor
      pendiente (los ◀▶ lo preparan y el ok lo firma) y la tabla de
      créditos recuerda la fila marcada con el checkbox rosa. */
@@ -4201,10 +4208,6 @@
       const E = L.EVENTS;
       const cur = Math.min(s.ev, E.length - 1);
       const hoy = E.length ? E[cur].date : new Date(D.seasonStart.y, D.seasonStart.m, D.seasonStart.d);
-      /* Paleta de la leyenda PCF5: Liga clara, Copa amarilla, Copa de
-         Europa/Champions verde, UEFA violeta; cualquier otra cae al
-         salmón del banco. */
-      const compColor = id => ({ liga: '#9dbce8', copa: '#ffd43b', ucl: '#5ab45a', uefa: '#b06ac8' })[id] || '#d99080';
       /* día → evento visible: el calendario solo mancha lo que le toca
          al usuario (la copa muerta o ajena no tiñe el mes). */
       const evOfDay = {};
@@ -4312,26 +4315,168 @@
       };
     },
 
+    /* PV-19 — calco PCF5 de COMPETICIÓN: la pantalla de copa del mánager
+       (preserve/uefa_tmp.png · europa_tmp.png · rey_tmp.png — tira de la
+       competición con su trofeo, selector de ronda ◀▶, cajas
+       IDA/VUELTA/TOTAL con sede y escudos, la final como rey_tmp:
+       banda RESULTADO + CAMPEÓN) con el panel PARTICIPANTES de «EQUIPOS
+       EN COMPETICIONES» (real640/competiciones.png: escudo | equipo |
+       ORDENADOR — el mánager firma su propia fila) y el rail de
+       competiciones. Honesto: el motor solo simula la eliminatoria del
+       club — el resto del cuadro no se inventa (el hueco de sorteo o la
+       eliminación quedan explícitos). */
     competicion(compId) {
       const s = S();
-      const comp = L.COMPS[compId] || L.COMPS.copa;
-      const cup = s.cups[comp.id];
-      const status = cup.champion ? `<span class="status status--ok">${t('¡Campeones!')}</span>`
-        : cup.alive ? `<span class="status status--ok">${t('En competición')}</span>` : `<span class="status status--bad">${t('Eliminados')}</span>`;
-      const rows = comp.rounds.map((r, ri) => {
-        const tie = cup.ties[ri];
-        if (!tie) return `<div class="item"><span class="item__main"><span class="item__title">${esc(t(r.name))}</span><span class="item__sub">${cup.alive ? t('Pendiente de sorteo') : '—'}</span></span></div>`;
-        const opp = L.team(tie.opp);
-        const legs = tie.legs.map(m => `${L.team(m.h).short} ${m.hg}-${m.ag} ${L.team(m.a).short}`).join(' · ') || t('Por jugar');
-        const verdict = tie.winner === U ? `<span class="status status--ok">${t('Superada')}</span>` : tie.winner ? `<span class="status status--bad">${t('Eliminados')}</span>` : `<span class="status">${t('En juego')}</span>`;
-        return `<div class="item">${G.crest(opp, 'mini-crest mini-crest--lg')}
-          <span class="item__main"><span class="item__title">${esc(t(r.name))} · ${esc(opp.name)}</span>
-          <span class="item__sub">${esc(opp.country ? t(opp.country) : opp.league || '')} · ${legs}${tie.pens ? ` · ${t('penaltis')} ${tie.pens[0]}-${tie.pens[1]}` : ''}</span></span>${verdict}</div>`;
+      const comp = L.COMPS[compId] || L.COMPS.copa || Object.values(L.COMPS).find(c => c.id !== 'liga');
+      const cid = comp.id;
+      const cup = (s.cups || {})[cid] || { alive: false, champion: false, ties: {} };
+      const cc = compColor(cid);
+      const isUser = !!(cup.alive || cup.champion || Object.keys(cup.ties || {}).length);
+      const nR = comp.rounds.length;
+      const lastTie = () => { let m = -1; for (let i = 0; i < nR; i++) if (cup.ties[i]) m = i; return m; };
+      /* La ronda vista: la que está en juego (tie sin ganador), la
+         siguiente por sortear si el club sigue en pie, la que lo
+         eliminó si cayó y la primera si no la disputa. Se recuerda por
+         competición mientras dure la visita a la pantalla. */
+      const defRound = () => {
+        if (!isUser) return 0;
+        for (let i = 0; i < nR; i++) if (cup.ties[i] && !cup.ties[i].winner) return i;
+        if (cup.alive) return Math.min(lastTie() + 1, nR - 1);
+        return Math.max(0, lastTie());
+      };
+      if (cmpSel[cid] == null || cmpSel[cid] < 0 || cmpSel[cid] >= nR) cmpSel[cid] = defRound();
+      const ri = cmpSel[cid];
+      const r = comp.rounds[ri];
+      const tie = cup.ties[ri] || null;
+
+      const chip = cup.champion ? `<span class="p5cmp__state is-ok">${t('¡Campeones!')}</span>`
+        : cup.alive ? `<span class="p5cmp__state is-ok">${t('En competición')}</span>`
+        : isUser ? `<span class="p5cmp__state is-bad">${t('Eliminados')}</span>`
+        : `<span class="p5cmp__state">${t('No disputada')}</span>`;
+      const navR = dir => `<button class="p5selnav" data-action="cmp-round" data-arg="${cid}:${dir}" ${ri + dir < 0 || ri + dir >= nR ? 'disabled' : ''} aria-label="${dir < 0 ? t('Anterior') : t('Siguiente')}">${dir < 0 ? '◀' : '▶'}</button>`;
+
+      const teamOf = tid => L.team(tid) || { id: tid, name: '?', short: '·', colors: ['#334155', '#64748b'], pattern: 'solid' };
+      const trow = (tid, sc) => {
+        const tm = teamOf(tid);
+        return `<div class="p5cmp__trow${tid === U ? ' is-user' : ''}">
+          <span class="p5cmp__tc">${G.crest(tm, 'mini-crest')}</span><b>${esc(tm.name)}</b><span class="p5cmp__sc">${sc}</span></div>`;
+      };
+      const legBox = (label, h, a, venue, lg) => `<div class="p5cmp__leg">
+          <div class="p5cmp__legband"><b>${esc(label)}</b><i>${esc(venue || '·')}</i></div>
+          ${trow(h, lg ? lg.hg : '·')}${trow(a, lg ? lg.ag : '·')}
+        </div>`;
+
+      const tieBody = () => {
+        if (!tie) {
+          /* Hueco honesto: el club no la disputa, cayó una ronda antes
+             o el sorteo todavía no se celebró — la caja queda con sus
+             celdas vacías como en el original. */
+          const nota = !isUser ? t('El club no disputa {comp} esta temporada.', { comp: compName(comp) })
+            : (!cup.alive && !cup.champion && ri > lastTie())
+              ? t('Eliminados en {round}', { round: t(comp.rounds[Math.max(0, lastTie())].name) })
+              : t('Pendiente de sorteo');
+          return `<div class="p5cmp__tie is-void">
+            <div class="p5cmp__leg">
+              <div class="p5cmp__legband"><b>${esc(t(r.name))}</b><i>·</i></div>
+              <div class="p5cmp__trow is-void"><span class="p5cmp__tc"></span><b>·</b><span class="p5cmp__sc">·</span></div>
+              <div class="p5cmp__trow is-void"><span class="p5cmp__tc"></span><b>·</b><span class="p5cmp__sc">·</span></div>
+            </div>
+            <div class="p5cmp__note">${esc(nota)}</div>
+          </div>`;
+        }
+        const opp = teamOf(tie.opp);
+        /* La final es la caja de rey_tmp: banda RESULTADO, escudos a lo
+           grande con la sede y la banda CAMPEÓN cuando ya cayó. */
+        if (r.final) {
+          const lg = (tie.legs || [])[0];
+          return `<div class="p5cmp__tie p5cmp__tie--final">
+            <div class="p5cmp__band">${esc(t('Resultado'))}</div>
+            <div class="p5cmp__fmid">
+              <span class="p5cmp__fd">${G.crest(teamOf(U), 'mini-crest mini-crest--lg')}<b>${esc(teamOf(U).name)}</b></span>
+              <span class="p5cmp__fsc">${lg ? `${lg.hg} - ${lg.ag}` : '· - ·'}${tie.pens ? `<i> · ${t('penaltis')} ${tie.pens[0]}-${tie.pens[1]}</i>` : ''}</span>
+              <span class="p5cmp__fd">${G.crest(opp, 'mini-crest mini-crest--lg')}<b>${esc(opp.name)}</b></span>
+            </div>
+            <div class="p5cmp__venue">${esc(t('Estadio'))} · ${esc(comp.finalVenue || '')}</div>
+            ${cup.champion
+              ? `<div class="p5cmp__champ"><i>◆</i><b>${esc(t('Campeón'))}</b><i>◆</i></div>`
+              : `<div class="p5cmp__note">${lg ? (tie.winner === U ? t('¡Campeones!') : t('Eliminados')) : t('Por jugar')}</div>`}
+          </div>`;
+        }
+        /* Ronda normal: cajas IDA/VUELTA (o PARTIDO ÚNICO) con su sede,
+           escudos y marcador; el TOTAL agrega desde la perspectiva del
+           equipo que abrió la eliminatoria. */
+        const legsHtml = r.weeks.map((_, k) => {
+          const userHome = r.weeks.length === 1 ? tie.homeFirst : (k === 0 ? tie.homeFirst : !tie.homeFirst);
+          const h = userHome ? U : tie.opp, a = userHome ? tie.opp : U;
+          return legBox(t(r.weeks.length === 1 ? 'Partido único' : k === 0 ? 'Ida' : 'Vuelta'),
+            h, a, teamOf(h).stadium, (tie.legs || [])[k] || null);
+        }).join('');
+        let g1 = 0, g2 = 0, any = false;
+        (tie.legs || []).forEach(m => {
+          const h0 = tie.homeFirst ? U : tie.opp;
+          if (m.h === h0) { g1 += m.hg; g2 += m.ag; } else { g1 += m.ag; g2 += m.hg; }
+          any = true;
+        });
+        const verdict = tie.winner === U ? `<span class="p5cmp__state is-ok">${t('Superada')}</span>`
+          : tie.winner ? `<span class="p5cmp__state is-bad">${t('Eliminados')}</span>`
+          : `<span class="p5cmp__state">${t('En juego')}</span>`;
+        return `<div class="p5cmp__tie">
+          <div class="p5cmp__legs">${legsHtml}</div>
+          <div class="p5cmp__tot"><b>${t('Total')}</b><span class="p5cmp__totsc">${any ? `${g1} - ${g2}` : '· - ·'}${tie.pens ? `<i> · ${t('penaltis')} ${tie.pens[0]}-${tie.pens[1]}</i>` : ''}</span>${verdict}</div>
+        </div>`;
+      };
+
+      /* PARTICIPANTES — las filas de «EQUIPOS EN COMPETICIONES»: la bolsa
+         real de la copa (Primera + Segunda en la Copa del Rey; la bancada
+         euro:* del pack en las continentales). El club del usuario firma
+         su fila con el nombre del mánager aunque no venga en la bolsa
+         (en Europa compite sin estar en uefaTeams). */
+      const seen = new Set();
+      const pool = [];
+      const pushTm = tm => { if (tm && tm.id && !seen.has(tm.id)) { seen.add(tm.id); pool.push(tm); } };
+      if (cid === 'copa') { (D.teams || []).forEach(pushTm); (D.segundaTeams || []).forEach(pushTm); }
+      else (D.uefaTeams || []).filter(x => (x.euro || 'uefa') === cid).forEach(pushTm);
+      if (isUser && !seen.has(U)) pool.unshift(L.team(U));
+      const mgrCtl = esc(D.userManager || t('Mánager'));
+      const poolRow = tm => `<div class="p5cmp__prow${tm.id === U ? ' is-user' : ''}">
+          <span class="p5cmp__pc">${G.crest(tm, 'mini-crest')}</span>
+          <b>${esc(tm.name)}</b>
+          <i>${tm.id === U ? mgrCtl : esc(t('Ordenador'))}</i>
+        </div>`;
+
+      const rail = Object.keys(L.COMPS).filter(k => k !== 'liga').map(k => {
+        const c = L.COMPS[k];
+        return `<button class="p5railbtn${k === cid ? ' is-on' : ''}" data-open="competicion" data-arg="${k}">
+          <span class="p5railbtn__t">${esc(compShort(c))}</span>
+          <img class="p5railbtn__ic" src="${c.trophy}" alt="" loading="lazy"></button>`;
       }).join('');
+
       return {
-        tag: compShort(comp), title: compName(comp),
-        html: `<div class="cup-hero"><img src="${comp.trophy}" alt="${esc(t('Trofeo: {comp}', { comp: compName(comp) }))}"><div>${card(t('Estado'), status, t('Final en {venue}', { venue: comp.finalVenue }))}</div></div>
-          <div class="list">${rows}</div>`
+        tag: compShort(comp), title: t('Equipos en competiciones'), p5: true,
+        html: `<div class="p5cmp" style="--cc:${cc}">
+          <div class="p5strip p5cmp__strip">
+            <img class="p5strip__ic" src="${comp.trophy}" alt="">
+            <b>${esc(compName(comp))}</b>
+            ${chip}
+            <span class="p5sel p5cmp__rsel">${navR(-1)}<span class="p5sel__n">${esc(t(r.name))}</span>${navR(1)}</span>
+          </div>
+          <div class="p5cmp__main">
+            <section class="p5panel p5cmp__play">
+              <div class="p5cmp__lbl"><b>${esc(t('Eliminatoria'))}</b></div>
+              ${tieBody()}
+            </section>
+            <section class="p5panel p5cmp__side">
+              <div class="p5cmp__lbl"><b>${esc(t('Participantes'))}</b><span>${pool.length} ${t('clubes')}</span></div>
+              <div class="p5cmp__pool">${pool.map(poolRow).join('')}</div>
+            </section>
+            <aside class="p5rail">
+              ${rail}
+              <button class="p5railbtn p5railbtn--nav" data-open="resultados"><span class="p5railbtn__t">${t('Resultados')}</span></button>
+              <button class="p5railbtn p5railbtn--nav" data-open="clasificacion"><span class="p5railbtn__t">${t('Clasificación')}</span></button>
+            </aside>
+          </div>
+          <div class="p5status">${t('Los equipos dirigidos por jugadores muestran su nombre; el resto los controla el ordenador.')}</div>
+        </div>`
       };
     },
 
@@ -8669,6 +8814,7 @@
       if (name === 'salidas' && screenName !== 'salidas' && screenName !== 'fichar') { ofrScope = 'pais'; ofrPool = 'liga'; ofrClub = ''; ofrCountry = ''; }
       if (name === 'club' && screenName !== 'club') mgrSel = null;
       if (name === 'goles' && screenName !== 'goles') { golSlots = [null, null, null]; golArm = null; }
+      if (name === 'competicion' && screenName !== 'competicion') cmpSel = {};
       showScreen(name, arg);
       return;
     }
@@ -9613,6 +9759,15 @@
       golSlots[golArm] = d; golArm = null; Sound.click(); refresh();
     },
     'gol-clear'(d) { golSlots[Number(d)] = null; Sound.click(); refresh(); },
+    /* Competición (PV-19): el selector ◀▶ de ronda por copa —
+       `arg = "comp:dir"`; cmpSel recuerda la ronda hojeada de cada
+       competición mientras dure la vista. */
+    'cmp-round'(d) {
+      const [cid, dir] = String(d).split(':');
+      const nR = (L.COMPS[cid] && L.COMPS[cid].rounds.length) || 0;
+      if (nR) cmpSel[cid] = clamp((cmpSel[cid] ?? 0) + Number(dir), 0, nR - 1);
+      Sound.click(); refresh();
+    },
     'news-scope'(d) { newsScope = d; Sound.click(); refresh(); },
     'news-sec'(d) { newsSec = d; Sound.click(); refresh(); },
     'news-sem'(d) { newsSem = d; Sound.click(); refresh(); },

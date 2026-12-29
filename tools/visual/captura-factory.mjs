@@ -122,7 +122,12 @@
          'promanager' = la SELECCIÓN DE OFERTAS del modo Pro: launcher →
          tarjeta Promanager → setup → ofertas de España 2000/01 con sus
          objetivos firmados y el Sevilla elegido (la captura de F-26;
-         no bootea partida — la pantalla ES la captura). */
+         no bootea partida — la pantalla ES la captura).
+         'competicion' = 18 jornadas sembradas (dieciseisavos de copa
+         ya fallados y octavos con la ida disputada) + la pantalla de
+         copa abierta: tira con selector de ronda, cajas IDA/VUELTA/
+         TOTAL y panel PARTICIPANTES con la fila del mánager (la
+         captura de PV-19). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, openVia, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -1227,6 +1232,28 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       await page.waitForTimeout(250);
     }
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.waitForTimeout(400);
+  }
+
+  if (prep === 'competicion') {
+    /* PV-19: la pantalla de copa con la eliminatoria EN JUEGO — se
+       avanza hasta que la ronda de octavos (ronda 1) tenga la ida
+       jugada y la vuelta pendiente (las cajas IDA/VUELTA/TOTAL se ven
+       con marcador real). Si el club cae antes, la captura queda
+       honesta: la ronda fatal con el veredicto Eliminados. */
+    await avanzarJornadas(page, 16, { seed: 7 });
+    for (let i = 0; i < 12; i++) {
+      const st = await page.evaluate(() => {
+        const c = PCF.league.state.cups && PCF.league.state.cups.copa;
+        const t1 = c && c.ties && c.ties[1];
+        const lg = t1 && t1.legs ? t1.legs.length : 0;
+        return { alive: !!(c && c.alive), drawn: !!t1, legs: lg, done: !!(t1 && t1.winner) };
+      });
+      if ((st.legs >= 1 && !st.done) || (!st.alive && st.drawn)) break;
+      await avanzarJornadas(page, 1, { seed: 7 });
+    }
+    await openVia(page, 'competicion', 'copa');
+    await page.waitForSelector('#scr-body .p5cmp', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
 
