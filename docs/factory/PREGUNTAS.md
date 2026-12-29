@@ -52,6 +52,18 @@ Las respuestas desbloquean tareas marcadas en BACKLOG. Contesta por número.
 13. ¿Alguna pantalla a medias que te chirrie especialmente y quieras
     subir en el orden del backlog?
 
+## Auditoría
+
+14. **Cola de goleadas del simulador** (audit sesión 81): el detector
+    F-01 marca GOLEADA si UN solo partido de liga llega a margen ≥10
+    (temporada = 380 partidos). Medido con 3 semillas: máximos de 8-11,
+    1-2 partidos grandes por temporada siempre de un top contra un
+    equipo débil (8-0, 0-8); la tasa de goleadas ≥5 queda en 5-8%
+    (fútbol real ~2-4%, la alarma de tasa está en 10% y no salta).
+    ¿Lo dejamos como cola honesta (subir el umbral del detector o
+    quitar el flag de partido único), o quieres que se afile la cola
+    del motor de goles para que un 11-0 sea más raro?
+
 ## Preguntas resueltas (histórico)
 
 ### 2026-12-28 — las 13 contestadas por el usuario (verbatim)

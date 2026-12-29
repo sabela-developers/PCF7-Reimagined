@@ -1,6 +1,34 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — Auditoría final + STOP (sesión 81)
+
+**Hecho**: con la cola sin tareas PENDIENTE (toda la fase PV
+PV-01→PV-30 POR APROBAR, el resto HECHO/POR APROBAR/cerrado), el
+ciclo ejecutó la auditoría de parada de CICLO:
+
+- Papel al día: la fila PV-30 del BACKLOG quedó EN CURSO tras el
+  commit `ab5302b` de la sesión 80 — ya está POR APROBAR.
+- `npm test` 171/171 · `npm run build` OK.
+- `sim-temporadas.mjs` (F-01): 3 temporadas reales (2000/01→2002/03,
+  Málaga — 5º/7º/9º) hasta el cese del mánager en la 3ª (término
+  legal F-12, no trabada). Veranos limpios, mercado vivo, sin
+  inflación/ruina/plantillas rotas, 0 errores JS. Flags GOLEADA:
+  margen máx 11 en dos temporadas (partido único de 380). Verificado
+  con `probe-goleadas.tmp.mjs` (semillas 2-3): máximos 8, 1-2
+  partidos/temporada, siempre un top contra un débil — cola honesta;
+  la tasa ≥5 queda en 5-8%, bajo la alarma del 10%. Registrada la
+  decisión de afinado como **pregunta 14** en PREGUNTAS.md.
+- `smoke-grabacion.mjs`: 38 PASS / 0 errores JS (guardar/cargar real
+  end-to-end).
+- Ejecutable Windows: no aplica (entregable = build vite).
+
+**Resultado**: `ENTREGA.md` actualizado (tercera detención, lista
+completa de lo POR APROBAR: los 30 PV + el histórico F) y `STOP`
+creado en la raíz. Para reactivar la factory: borrar `STOP` y
+contestar (OKs de capturas, pregunta 14 o spec nueva).
+
+
 ## 2026-12-29 — PV-30 UTILITARIOS calcados al navydlg de PCF5 (sesión 80)
 
 **Hecho**: las superficies de diálogo/aviso del juego adoptan el

@@ -1,9 +1,36 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 80 — fase PV: **PV-30 POR APROBAR** —
-el último PV: la fase PV queda cerrada en cuanto des el OK).
+Actualizado: 2026-12-29 (sesión 81 — **STOP**: cola agotada por
+tercera vez; auditoría final corrida y ENTREGA.md al día. La
+factory no arranca otro ciclo hasta que borres `STOP` y contestes
+— OKs de capturas, pregunta 14 o spec nueva).
 
 ## Estado
+
+**STOP creado.** No queda ninguna tarea PENDIENTE: toda la fase PV
+(PV-01→PV-30) está POR APROBAR a la espera de tu OK a las capturas
+`docs/factory/capturas/pvNN-*-{1920,1440}.png`, y el resto del
+backlog está HECHO/POR APROBAR/cerrado por decisión. Lo pendiente
+de tu mano está detallado en `docs/factory/ENTREGA.md`; la duda de
+diseño abierta es la **pregunta 14** de PREGUNTAS.md (cola de
+goleadas del simulador: ¿umbral del detector o afinar el motor?).
+
+**Auditoría de cierre (esta sesión)**:
+- `npm test` 171/171 · `npm run build` OK.
+- `sim-temporadas.mjs` (F-01): 3 temporadas reales (Málaga,
+  5º/7º/9º, campeones Barça/Depor/Madrid) hasta el cese legal del
+  mánager en la 3ª (F-12, informado, no trabada). Veranos limpios,
+  mercado vivo (40-44 mov./verano), sin inflación ni ruina, 0
+  errores JS. Flags GOLEADA (margen máx. 11, partido único de 380):
+  verificado con `tools/visual/probe-goleadas.tmp.mjs` en semillas
+  2-3 — máximos 8, siempre top-vs-débil, tasa ≥5 del 5-8% bajo la
+  alarma del 10%. Cola honesta → pregunta 14.
+- `smoke-grabacion.mjs`: 38 PASS / 0 errores JS.
+- Ejecutable Windows: no aplica (entregable = build vite).
+- Papel al día: PV-30 en BACKLOG pasó EN CURSO → POR APROBAR
+  (commit `ab5302b`, sesión 80). Servidor dev: `http://127.0.0.1:5194/`.
+
+## Estado anterior
 
 **PV-30 POR APROBAR** — UTILITARIOS: calco del **navydlg** de PCF5
 (`~/pcf5-work/post_alarma.png` + `analysis_navydlg_zoom.png` — banda

@@ -1,0 +1,39 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmy991rtzfo"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmy991rtzfo"
+}
+=== TEMPORADA 1/5: 2000/2001 · La Liga (div 1, 20 clubes, media liga 70.84) ===
+  5º/20 · 68 pts (19-11-8) · GF 53 GC 36 · campeón FC Barcelona 97
+  liga: 380 partidos, 2.91 goles/p, margen máx 11, goleadas≥5: 17
+  caja 3922 · presupuesto 712 · plantilla 20 (2 POR, media 70.6, máx 82) · pichichi Palermo 13
+=== TEMPORADA 2/5: 2001/2002 · La Liga (div 1, 20 clubes, media liga 68.33) ===
+  verano: 5 retiradas · 17 debuts · mercado 40 mov. (12025) · contratos +2/-0 · bajan Real Zaragoza/UD Las Palmas/Real Oviedo · suben Sevilla FC/Real Betis/Recreativo de Huelva
+  7º/20 · 70 pts (22-4-12) · GF 68 GC 37 · campeón Deportivo de La Coruña 98
+  liga: 380 partidos, 2.98 goles/p, margen máx 11, goleadas≥5: 31
+  caja 6868 · presupuesto 783 · plantilla 19 (2 POR, media 71.3, máx 82) · pichichi Makaay 20 · copas: copa
+=== TEMPORADA 3/5: 2002/2003 · La Liga (div 1, 20 clubes, media liga 69.98) ===
+  verano: 2 retiradas · 22 debuts · mercado 44 mov. (13635) · contratos +6/-2 · bajan CD Numancia/Sevilla FC/Real Betis · suben Real Zaragoza/UD Las Palmas/Real Oviedo
+  9º/20 · 55 pts (16-7-15) · GF 54 GC 56 · campeón Real Madrid CF 102
+  liga: 380 partidos, 2.95 goles/p, margen máx 9, goleadas≥5: 19
+  caja 9423 · presupuesto 783 · plantilla 17 (1 POR, media 72.1, máx 82) · pichichi Dani García 12
+  (la carrera terminó con el cese — no hay más temporadas que simular)
+=== RESUMEN DE TEMPORADAS ===
+  2000/2001  5º  68pts · GF 53 GC 36 · caja 3922 · media pl. 70.6 · campeón FC Barcelona
+  2001/2002  7º  70pts · GF 68 GC 37 · caja 6868 · media pl. 71.3 · campeón Deportivo de La Coruña
+  2002/2003  9º  55pts · GF 54 GC 56 · caja 9423 · media pl. 72.1 · campeón Real Madrid CF
+=== ANOMALÍAS (2) ===
+  [GOLEADA] 2000/2001: margen máximo 11
+  [GOLEADA] 2001/2002: margen máximo 11
+=== ERRORES JS (0) ===

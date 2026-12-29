@@ -1,5 +1,68 @@
 # ENTREGA — estado al detener la factory
 
+Fecha: 2026-12-29 (sesión 81). Rama: `factory`.
+
+La cola del BACKLOG vuelve a quedar sin tareas ejecutables: la fase
+PV entera (PV-01→PV-30, el calco visual de PCF5 pantalla a pantalla)
+está `POR APROBAR` a la espera de tu OK a las capturas, y lo demás
+está `HECHO`, `POR APROBAR` o cerrado por decisión. Por eso existe
+el archivo `STOP` en la raíz: la factory no arranca otro ciclo hasta
+que reabras orden (aprobar/rechazar capturas, contestar la pregunta
+14 o pedir una spec nueva). Para reactivarla basta borrar `STOP` y
+contestar.
+
+Es la **tercera detención por agotamiento**. La auditoría de cierre
+corrió en esta sesión (81):
+
+- `npm test` 171/171, `npm run build` OK.
+- `sim-temporadas.mjs` (F-01): 3 temporadas reales jugadas
+  (2000/01→2002/03, Málaga) hasta que la junta cesó al mánager en la
+  3ª — término legal F-12, informado sin anomalía, no trabada.
+  Transiciones verano limpias, mercado vivo, sin inflación ni ruina,
+  0 errores JS. Flags: 2 GOLEADA de partido único (margen máx. 11);
+  verificado con 2 semillas extra (`probe-goleadas.tmp.mjs`): máximos
+  de 8, 1-2 partidos/temporada siempre top-vs-débil — cola honesta,
+  no deriva. Decisión de afinado en **PREGUNTAS 14**.
+- `smoke-grabacion.mjs`: 38 PASS / 0 errores JS — grabación real
+  end-to-end (huella, reversión, save+reload con mutaciones
+  profundas, «Grabar y salir»).
+- Ejecutable de Windows: no aplica — el entregable es el build vite
+  (igual que en las dos detenciones anteriores).
+
+## Pendiente de tu aprobación (POR APROBAR)
+
+Todo está hecho y verificado (cada PV con sus smokes verdes,
+`npm test` 171/171 y build OK en su commit), pero «hecho» del todo
+exige tu OK a las capturas en `docs/factory/capturas/`:
+
+**Fase PV — calco visual PCF5 (`pvNN-*-{1920,1440}.png`):**
+
+- PV-01 Resultados · PV-02 Clasificación · PV-03 Calendario ·
+  PV-04 Ver rival · PV-05 Noticias · PV-06 Fichar · PV-07 Salidas ·
+  PV-08 Negociación compra · PV-09 Negociación venta ·
+  PV-10 Plantilla · PV-11 Ficha de jugador · PV-13 Caja ·
+  PV-14 Decisiones+Junta · PV-15 Bandeja · PV-16 Estadio ·
+  PV-17 Club/Info manager · PV-18 Goleadores · PV-19 Competición ·
+  PV-20 Previa del partido · PV-21 Partido en directo ·
+  PV-22 Configuración del partido · PV-23 Opciones ·
+  PV-24 Guardar/Cargar · PV-25 Cese · PV-26 Futuro del mánager ·
+  PV-27 Campeón · PV-28 Pretemporada · PV-29 Fin de temporada ·
+  PV-30 Utilitarios (abandonar/appcf/toast).
+- PV-12 filial: excluida (dormido por decisión). Las 4 intocables
+  (desk, alineación, tácticas, empleados) sin tocar — verificado por
+  `smoke-alineacion-ds` 82/82 y `smoke-pantallas` en cada commit.
+
+**De la entrega anterior (sigue pendiente el mismo OK):** la lista
+de F-32→F-40 y el histórico de fases 1/2 de abajo — mismas capturas
+`f3*`/`f4*` en `docs/factory/capturas/`.
+
+Si alguna captura no te convence, dilo: la tarea vuelve a EN CURSO
+con el motivo y se rehace esa parte (no se descarta el resto).
+
+---
+
+## Histórico — segunda entrega (sesión 51)
+
 Fecha: 2026-12-29 (sesión 51). Rama: `factory`.
 
 La cola del BACKLOG vuelve a quedar sin tareas ejecutables: con F-41
