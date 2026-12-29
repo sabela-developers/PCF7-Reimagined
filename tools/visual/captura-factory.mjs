@@ -446,16 +446,15 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     });
     await page.click('[data-open="estadio"]');
     await page.waitForSelector('#scr-body .stadium-hero', { timeout: 10000 });
-    /* F-38: el encuadre baja al límite de secciones — la fila de zonas
-       con sus chips de fase arriba y el catálogo PCF5 de instalaciones
-       (bloqueadas con requisito, ingresos semanales) ocupando el resto. */
+    /* PV-16: el catálogo vive en el scroll propio de .p5est__cat —
+       «Instalaciones» centrada deja ver la fila de zonas arriba y las
+       tarjetas con requisito/ingresos debajo. */
     await page.evaluate(() => {
-      const body = document.querySelector('#scr-body');
-      const lbl = [...body.querySelectorAll('.field__label')]
+      const cat = document.querySelector('#scr-body .p5est__cat');
+      const lbl = cat && [...cat.querySelectorAll('.field__label')]
         .find(l => l.textContent.trim().toLowerCase().startsWith('instalaciones'));
-      const card = body.querySelector('.stgrid .stcard');
-      const rowH = card ? card.getBoundingClientRect().height : 260;
-      if (lbl) body.scrollTop += lbl.getBoundingClientRect().top - body.getBoundingClientRect().top - rowH - 60;
+      if (lbl) lbl.scrollIntoView({ block: 'center' });
+      else if (cat) cat.scrollTop = cat.scrollHeight;
     });
     await page.waitForTimeout(500);
   }

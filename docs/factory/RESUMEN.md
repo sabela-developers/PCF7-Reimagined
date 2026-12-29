@@ -1,6 +1,41 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-16 ESTADIO calcado a «ESTADO DE LAS OBRAS» de PCF5 (sesión 66)
+
+**Hecho**: `estadio()` devuelve `cfg.p5` con cuerpo `.p5est` en dos
+columnas como `real640/obras.png`. Izda: panel blanco «ESTADO DE
+LAS OBRAS» (`.p5obras`) con las 4 familias GRADAS/PARKING/
+EQUIPAMIENTO/SERVICIOS en barras navy + icono y columnas POR
+PAGAR/SEM; listado de TODO el catálogo por familia con estado por
+fila (obra viva con barra de progreso + cuota + semanas, pendiente
+`·`, hecha atenuada), cuotas huérfanas anexadas y pie «TOTAL
+REMODELACIÓN» = Σ cuotas vivas; badge oro «Obras en curso (n de
+max)». Dcha: banda verde `#005F00` del recinto, tabla
+AFORO/PARKING/CÉSPED con rótulos contractuales + nota de merma,
+foto real `.stadium-hero` (`mountStadiumPhoto` intacto) y botones
+REMODELAR (acción `est-anchor` → scroll interno del catálogo)/
+OBRAS → caja / DÍA DE PARTIDO → partido; catálogo `.stgrid` en
+filas compactas dentro de scroll propio `.p5est__cat`;
+`.p5status` al pie. Claves i18n nuevas ×7; prep `estadio` de
+captura-factory actualizado al scroll interno.
+
+**Iteraciones**: 2 — el panel izdo quedaba casi vacío listando
+solo obras vivas (PCF5 lista todas las líneas posibles → refactor
+a filas de catálogo por familia) y las `.stcard` recortaban el
+nombre (rejilla a 2 filas: nombre arriba, chips debajo). Banda
+del recinto navy→verde `#005F00` según ESTILO-PCF5.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+estadio (0 fails), mediaflag (VERDE), pantallas (PASS) e
+i18n-zonas (VERDE, 0 fallback ×7).
+
+**Capturas**: `capturas/pv16-estadio-{1920,1440}.png`.
+
+**Espera respuesta del usuario**: OK a las capturas (PV-16 queda
+POR APROBAR en `VISUAL.md`).
+
+
 ## 2026-12-29 — PV-15 BANDEJA con cromo PCF5 (sin equivalente directo) (sesión 65)
 
 **Hecho**: `bandeja()` devuelve `cfg.p5` con título «Bandeja del

@@ -1,8 +1,75 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 65 — fase PV: PV-15 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 66 — fase PV: PV-16 POR APROBAR).
 
 ## Estado
+
+**PV-16 POR APROBAR** — ESTADIO (`estadio()` en `public/js/app.js`
+~l.7497), calco de «ESTADO DE LAS OBRAS» de PCF5
+(`~/pcf5-work/real640/obras.png`). Capturas para tu OK en
+`docs/factory/capturas/pv16-estadio-{1920,1440}.png`.
+
+**Qué cambió**:
+- `app.js`: `estadio()` → `p5: true`. Cuerpo `.p5est` en dos
+  columnas como la referencia — izda panel blanco «ESTADO DE LAS
+  OBRAS» (`.p5obras`): las 4 familias GRADAS/PARKING/EQUIPAMIENTO/
+  SERVICIOS con barras navy + icono y columnas POR PAGAR/SEM;
+  listado de TODO el catálogo (`stadiumCatalog()`) agrupado por
+  familia con estado por fila — obra viva con barra `.p5obras__pr`
+  + cuota + semanas, pendiente con `·`, hecha atenuada `is-done`;
+  cuotas huérfanas (`st.debts` sin ítem en catálogo) se anexan al
+  final; pie «TOTAL REMODELACIÓN» = Σ cuotas vivas; badge oro
+  «Obras en curso (n de max)». Dcha panel recinto: banda verde
+  `#005F00` con el nombre del estadio, tabla AFORO/PARKING/CÉSPED
+  (`.card__k` conserva los rótulos contractuales + nota merma),
+  foto `.stadium-hero` con `mountStadiumPhoto` intacto, botones
+  REMODELAR (acción nueva `est-anchor` → scroll interno del
+  catálogo)/OBRAS (`caja`)/DÍA DE PARTIDO (`partido`); catálogo
+  `.stgrid` en filas compactas dentro de scroll propio
+  `.p5est__cat` con `.field__label` «Ampliación de aforo» /
+  «Instalaciones»; `.p5status` al pie.
+- `styles.css`: bloque `.p5obras*` + `.p5est*` al final (~l.10100)
+  — tabla de familias con cabeceras navy/oro, filas de estado,
+  banda de recinto con gradiente verde PCF5, `.stcard` regrillado
+  en modo fila (icono / nombre a todo lo ancho / chips debajo /
+  compra a la dcha).
+- `i18n.js`: claves nuevas del encabezado/estados del libro de
+  obras ×7 («Obras en curso ({n} de {max})», «Por pagar», «Sem»,
+  «Total remodelación», «Cuotas de obra vivas», «Hecho», «Sin
+  obras en esta familia», «{n} por jornada — quedan {m}»,
+  «Parking», «Sin parking», «Semanas», «Ir a la taquilla»,
+  «Día de partido»…). `textos` del harness sigue casando
+  /construir|hecho/i y /semanas/.
+- `captura-factory.mjs`: prep `estadio` actualizado — la etiqueta
+  «Instalaciones» vive ahora dentro del scroll propio
+  `.p5est__cat` (no en `#scr-body`; regla transversal sin scroll
+  de página).
+
+**Contratos que sobreviven**: `.stadium-hero`/`__art`/`__foto`,
+`.card__k` «Aforo actual»/«Estado del césped», `.field__label`
+«Obras en curso»/«Ampliación de aforo»/«Instalaciones», `.stgrid
+.stcard` + `.stcard__chip`/`--lock`/`--cash`/`.is-locked`/`is-done`,
+botones `data-action="build"`/`build-terms`, textos
+Construir/Hecho/semanas.
+
+**Iteraciones**: 2 — (1) el panel izdo salía casi vacío listando
+solo las obras vivas: PCF5 lista todas las líneas posibles →
+refactor a filas de catálogo por familia (helpers `debtOf`/
+`obraName` fuera); (2) las `.stcard` del catálogo recortaban el
+nombre al compartir fila con chips+coste → rejilla a 2 filas
+(nombre arriba, chips debajo). Banda del recinto navy→verde
+`#005F00` según `ESTILO-PCF5.md`.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+estadio (0 fails), mediaflag (VERDE), pantallas (PASS) e
+i18n-zonas (VERDE, 0 fallback ×7) tras el último fix.
+
+## Siguiente
+
+**PV-17** — CLUB / INFO MANAGER (`club()` en `public/js/app.js`,
+botón INFO MANAGER de `real640/junta.png`).
+
+## Estado anterior
 
 **PV-15 POR APROBAR** — BANDEJA (`bandeja()` en `public/js/app.js`).
 Sin equivalente directo en PCF5: cromo libre con el lenguaje `.scr--p5`

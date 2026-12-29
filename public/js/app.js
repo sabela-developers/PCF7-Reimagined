@@ -7493,25 +7493,95 @@
        césped que se degrada con partidos y lluvia y se renueva, catálogo
        de obras con plazo real — nada es instantáneo ya. El pago a plazos
        lo habilita el financiero medio/alto y la vacante de instalaciones
-       deja solo la obra básica a precio de tarifa. */
+       deja solo la obra básica a precio de tarifa.
+       PV-16 — calco de «ESTADO DE LAS OBRAS» de PCF5
+       (real640/obras.png): panel izquierdo con las familias de obras
+       (GRADAS/PARKING/EQUIPAMIENTO/SERVICIOS) en barras navy y las
+       columnas POR PAGAR/SEM, TOTAL REMODELACIÓN al pie; panel derecho
+       con la ficha del recinto (AFORO/PARKING/CÉSPED) sobre la foto y
+       el catálogo de remodelar en filas. Los selectores contractuales
+       se conservan: .stadium-hero__art/__foto (mountStadiumPhoto),
+       .card__k, los .field__label de sección, .stcard y sus chips,
+       data-action build/build-terms y la palabra «semanas». */
     estadio() {
       const s = S();
       const tm = L.team(U);
       const st = L.stadiumState();
       const catalog = L.stadiumCatalog();
       const cfg = (window.STAFFDEF && STAFFDEF.STADIUM) || {};
-      const obraName = w => (w.params ? t(w.name, w.params) : t(w.name));
       const debtName = d => (d.name && typeof d.name === 'object')
         ? t(d.name.key, d.name.params) : t(String(d.name).replace(/^@/, ''));
       const merma = st.effective < st.capacity;
       const pitchBad = st.pitch < (cfg.pitchBad || 40);
       const pitchWarn = !pitchBad && st.pitch < (cfg.pitchWarn || 55);
-      /* Pasada visual PCF5 (F-37, ESTILO §0.1): el recinto como postal —
-         la foto manda a todo lo ancho con el nombre sobre la veladura,
-         el catálogo se lee por icono+coste+plazo y la descripción de cada
-         obra vive en tooltip. Los selectores contractuales se conservan:
-         .stadium-hero__art/__foto (mountStadiumPhoto), .card__k, los
-         data-action y la palabra «semanas» en pantalla. */
+      const pitchWord = pitchBad ? t('Muy deteriorado') : pitchWarn ? t('Deteriorado') : t('Bueno');
+      /* Las familias de la tabla PCF5: GRADAS cubre aforo y estructura
+         (la cubierta cierra las gradas), PARKING sus niveles, y el
+         catálogo 'servicios' se reparte entre EQUIPAMIENTO (césped,
+         focos, marcador, megafonía, calefacción) y SERVICIOS (tienda,
+         museo, palcos, restaurante). */
+      const SERV_IDS = ['tienda', 'museo', 'palcos', 'palcos2', 'restaurante'];
+      const famOf = (kind, id) =>
+        kind === 'aforo' || kind === 'estructura' ? 'gradas'
+        : kind === 'parking' ? 'parking'
+        : kind === 'cesped' ? 'equip'
+        : SERV_IDS.includes(id) ? 'serv' : 'equip';
+      const sameName = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const famOfDebt = d => {
+        const it = catalog.find(c => sameName(c.upId ? '@' + c.name : { key: c.name, params: c.params || {} }, d.name));
+        return it ? famOf(it.kind, it.id) : 'serv';
+      };
+      const FAMS = [
+        ['gradas', t('Gradas'), 'i3-stadium'],
+        ['parking', t('Parking'), 'i3-decisions'],
+        ['equip', t('Equipamiento'), 'i3-lineup'],
+        ['serv', t('Servicios'), 'i3-goals'],
+      ];
+      /* Filas del libro de obras (calco de la tabla PCF5): cada familia
+         lista TODAS sus líneas posibles — como los rótulos fijos de la
+         referencia (FOCOS, CALEF. CESPED…) — y cada una marca su estado
+         real en POR PAGAR (cuota viva; 0 si se pagó al contado y sigue
+         en marcha) y SEM (semanas que le quedan a la obra). La línea
+         sin obra ni deuda deja las celdas vacías, como en PCF5. Las
+         cuotas huérfanas (obra cerrada sin línea en el catálogo) se
+         apuntan al final de su familia. */
+      const catNameObj = it => it.upId ? '@' + it.name : { key: it.name, params: it.params || {} };
+      const itemDebt = it => st.debts.find(d => sameName(d.name, catNameObj(it)));
+      const workOf = it => st.works.find(w => w.id === it.id);
+      const itemName = it => (it.params ? t(it.name, it.params) : t(it.name));
+      const famRows = fam => {
+        const items = catalog.filter(c => famOf(c.kind, c.id) === fam);
+        const rows = items.map(it => {
+          const w = workOf(it), dd = itemDebt(it);
+          const prog = w
+            ? `<span class="p5obras__pr"><i style="--v:${Math.round((w.weeksTotal - w.weeksLeft) / w.weeksTotal * 100)}%"></i></span>` : '';
+          return `<div class="p5obras__r${it.done ? ' is-done' : ''}"${w && w.merma ? ` data-tip="${esc(t('Quedan {n} semanas — la grada merma un {p}% el aforo vendible', { n: w.weeksLeft, p: Math.round(w.merma * 100) }))}"` : ''}>
+            <span class="p5obras__n">${esc(itemName(it))}${prog}</span>
+            <i class="p5obras__pp">${dd ? mMoney(dd.left) : w ? mMoney(0) : '·'}</i>
+            <i class="p5obras__sm">${w ? w.weeksLeft : '·'}</i></div>`;
+        }).concat(st.debts
+          .filter(d => famOfDebt(d) === fam && !items.some(it => sameName(catNameObj(it), d.name)))
+          .map(d => `<div class="p5obras__r" data-tip="${esc(t('{n} por jornada — quedan {m}', { n: mMoney(d.weekly), m: mMoney(d.left) }))}">
+            <span class="p5obras__n">${esc(debtName(d))}</span>
+            <i class="p5obras__pp">${mMoney(d.left)}</i>
+            <i class="p5obras__sm">·</i></div>`));
+        return rows.join('') || `<div class="p5obras__r is-empty"><span class="p5obras__n">·</span><i class="p5obras__pp">·</i><i class="p5obras__sm">·</i></div>`;
+      };
+      const totalRemodel = st.debts.reduce((a, d) => a + d.left, 0);
+      const obrasPanel = `<section class="p5panel p5obras" id="p5est-obras">
+          <div class="p5obras__head">
+            <svg class="p5obras__warn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 23 21H1Z" fill="#ffdf00" stroke="#8a8ab0" stroke-width="1.6"/><rect x="11" y="8.5" width="2" height="6.4" fill="#000"/><rect x="11" y="16.4" width="2" height="2.2" fill="#000"/></svg>
+            <b>${t('Estado de las obras')}</b>
+            <span class="field__label p5obras__cnt">${esc(t('Obras en curso ({n} de {m})', { n: st.works.length, m: st.worksMax }))}</span>
+          </div>
+          <div class="p5obras__book">${FAMS.map(([f, label, ic]) =>
+            `<div class="p5obras__fam">
+              <div class="p5obras__sec">${G.icon(ic, 'p5obras__sic', PCF.icons3d.viewBox(ic))}<b>${esc(label)}</b>
+                <span class="p5obras__cols"><i>${esc(t('Por pagar'))}</i><i>${esc(t('Sem'))}</i></span></div>
+              ${famRows(f)}
+            </div>`).join('')}</div>
+          <div class="p5obras__total"><b>${t('Total remodelación')}</b><b class="p5obras__tn">${mMoney(totalRemodel)}</b></div>
+        </section>`;
       /* F-38: el catálogo PCF5 — el icono sigue a la obra concreta y el
          kind queda de respaldo (zonas comparten el del estadio). */
       const icoId = {
@@ -7522,18 +7592,6 @@
       };
       const icoKind = { aforo: 'i3-stadium', cesped: 'i3-lineup', parking: 'i3-decisions', servicios: 'i3-goals', estructura: 'i3-stadium' };
       const ico3 = (ic, id) => { const k = icoId[id] || icoKind[ic] || 'i3-stadium'; return G.icon(k, 'stico', PCF.icons3d.viewBox(k)); };
-      const enCurso = st.works.length
-        ? `<div class="field"><span class="field__label">${t('Obras en curso ({n} de {m})', { n: st.works.length, m: st.worksMax })}</span><div class="list">${st.works.map(w =>
-            `<div class="item obra">${ico3(w.kind, w.id)}<div class="item__main"><div class="item__title">${esc(obraName(w))}</div>
-              <div class="obra__track"><i style="--v:${Math.round((w.weeksTotal - w.weeksLeft) / w.weeksTotal * 100)}%"></i>
-              <span>${esc(t('Quedan {n} semanas', { n: w.weeksLeft }))}</span></div></div>
-              ${w.merma ? `<span class="obra__merma" data-tip="${esc(t('Quedan {n} semanas — la grada merma un {p}% el aforo vendible', { n: w.weeksLeft, p: Math.round(w.merma * 100) }))}">−${Math.round(w.merma * 100)}%</span>` : ''}
-              <span class="status">${w.weeksTotal - w.weeksLeft + 1}/${w.weeksTotal}</span></div>`).join('')}</div></div>` : '';
-      const cuotas = st.debts.length
-        ? `<div class="field"><span class="field__label">${t('Cuotas de obra vivas')}</span><div class="list">${st.debts.map(d =>
-            `<div class="item obra">${G.icon('i3-cash', 'stico', PCF.icons3d.viewBox('i3-cash'))}<div class="item__main"><div class="item__title">${esc(debtName(d))}</div>
-              <div class="item__sub">${esc(t('quedan {m} por pagar', { m: mMoney(d.left) }))}</div></div>
-              <span class="stcard__cost">${mMoney(d.weekly)}<small class="stcard__per">${esc(t('por jornada'))}</small></span></div>`).join('')}</div></div>` : '';
       const lleno = st.works.length >= st.worksMax;
       const cardOf = it => {
         const nm = it.params ? t(it.name, it.params) : t(it.name);
@@ -7581,23 +7639,44 @@
         ? `<p class="note">${t(st.worksMax > 1
             ? 'Ya hay {n} obras en marcha: es el máximo que el encargado coordina a la vez.'
             : 'Ya hay una obra en marcha: es el máximo que el club coordina a la vez.', { n: st.worksMax })}</p>` : '';
+      /* Ficha del recinto al estilo del cajón de datos de PCF5:
+         AFORO/PARKING/CÉSPED en celdas navy+blanco. Los niveles de
+         parking construidos se leen del registro de instalaciones. */
+      const parkingLvl = ['parking', 'parking2', 'parking3'].filter(id => s.upgrades && s.upgrades.includes(id)).length;
       return {
-        tag: t('Estadio'), title: t('Estadio'),
-        html: `<div class="stadium-hero"><div class="stadium-hero__media">
-            <span class="stadium-hero__art t-stadium">${G.icon('i3-stadium', 'stadium-hero__svg', PCF.icons3d.viewBox('i3-stadium'))}</span>
-            <div class="stadium-hero__plate"><b class="stadium-hero__name">${esc(tm.stadium)}</b>
-              <span class="stadium-hero__cap">${fmt(st.capacity)} ${esc(t('localidades'))}</span></div>
+        tag: t('Estadio'), title: t('Estadio'), p5: true,
+        html: `<div class="p5est">
+          <div class="p5est__row">
+            ${obrasPanel}
+            <div class="p5est__right">
+              <section class="p5panel p5est__venue">
+                <div class="p5est__vband">${esc(tm.stadium)}</div>
+                <div class="p5est__info">
+                  <div class="p5est__ir"><span class="p5est__ik card__k">${t('Aforo actual')}</span>
+                    <b class="p5est__iv">${fmt(st.capacity)} ${esc(t('asientos'))}</b>
+                    ${merma ? `<span class="p5est__im">${esc(t('{n} vendibles mientras duren las obras', { n: fmt(st.effective) }))}</span>` : ''}</div>
+                  <div class="p5est__ir"><span class="p5est__ik card__k">${t('Parking')}</span>
+                    <b class="p5est__iv">${parkingLvl ? `${esc(t('Nivel'))} ${parkingLvl}` : t('Sin parking')}</b></div>
+                  <div class="p5est__ir"><span class="p5est__ik card__k">${t('Estado del césped')}</span>
+                    <b class="p5est__iv p5est__iv--${pitchBad ? 'bad' : pitchWarn ? 'warn' : 'ok'}">${pitchWord}</b>
+                    <span class="p5est__pm" data-tip="${esc(pitchBad ? t('Muy deteriorado: lesiona y estropea el juego en casa') : pitchWarn ? t('Deteriorado: conviene renovarlo') : t('El terreno está en buen estado'))}"><i style="--v:${Math.round(st.pitch)}%"></i></span></div>
+                </div>
+                <div class="stadium-hero"><div class="stadium-hero__media">
+                    <span class="stadium-hero__art t-stadium">${G.icon('i3-stadium', 'stadium-hero__svg', PCF.icons3d.viewBox('i3-stadium'))}</span>
+                    <div class="stadium-hero__plate"><b class="stadium-hero__name">${esc(tm.stadium)}</b>
+                      <span class="stadium-hero__cap">${fmt(st.capacity)} ${esc(t('localidades'))}${st.real ? ` / ${fmt(st.real)}` : ''}</span></div>
+                </div></div>
+                <div class="p5est__acts">
+                  <button class="p5railbtn" data-action="est-anchor" data-arg="p5est-cat">${G.icon('i3-stadium', 'p5railbtn__ic', PCF.icons3d.viewBox('i3-stadium'))}<span class="p5railbtn__t">${t('Remodelar')}</span></button>
+                  <button class="p5railbtn" data-action="est-anchor" data-arg="p5est-obras"><span class="p5railbtn__t">${t('Obras')}</span></button>
+                  <button class="p5railbtn p5railbtn--nav" data-open="partido"><span class="p5railbtn__t">${t('Día de partido')}</span></button>
+                </div>
+              </section>
+              <div class="p5est__cat" id="p5est-cat">${gridAforo}${gridInstal}${vacante}${tope}</div>
+              <div class="p5status">${t('Cada obra tarda sus semanas de plazo — la grada merma el aforo mientras se levanta.')}</div>
+            </div>
           </div>
-            <div class="cards cards--2">
-              ${card(t('Aforo actual'), fmt(st.capacity),
-                merma ? t('{n} vendibles mientras duren las obras', { n: fmt(st.effective) }) : t('Techo estructural: {n}', { n: fmt(st.capMax) }))}
-              ${card(t('Estado del césped'), meter(Math.round(st.pitch)),
-                pitchBad ? t('Muy deteriorado: lesiona y estropea el juego en casa')
-                  : pitchWarn ? t('Deteriorado: conviene renovarlo')
-                  : t('El terreno está en buen estado'))}
-            </div></div>
-          ${enCurso}${cuotas}
-          ${gridAforo}${gridInstal}${vacante}${tope}`
+        </div>`
       };
     },
 
@@ -9436,6 +9515,10 @@
         t('Cancelar investigación'), done);
     },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
+    /* PV-16 — los botones OBRAS/REMODELAR del calco solo desplazan la
+       zona del panel que ya está en pantalla (en PCF5 eran dos vistas
+       del mismo recinto; aquí conviven en una). */
+    'est-anchor'(id) { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'nearest' }); Sound.click(); },
     /* El pago a plazos de la obra (F-14): solo aparece cuando el
        financiero medio/alto lo habilita — dentro, buyUpgrade decide si
        aplica de verdad. */
