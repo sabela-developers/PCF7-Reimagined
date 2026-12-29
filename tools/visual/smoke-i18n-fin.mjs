@@ -175,9 +175,12 @@ const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k));
 const visibleIncludes = (txt, needle) => txt.toLowerCase().includes(needle.toLowerCase());
 const sinHuecos = (txt) => !/\{[a-z]+\}/.test(txt);
-const textoModal = () => page.evaluate(() => document.querySelector('#modal')?.innerText || '');
+/* PV-29: el cierre es una pantalla p5 en #screen — los textos se miden
+   en el screen entero (incluye la cabecera .scr__title con el título)
+   y el rebosado en su cuerpo. */
+const textoModal = () => page.evaluate(() => document.querySelector('#screen')?.innerText || '');
 const medirXModal = () => page.evaluate(() => {
-  const el = document.querySelector('#modal-body');
+  const el = document.querySelector('.scr__body');
   return el ? el.scrollWidth - el.clientWidth : -999;
 });
 
@@ -251,8 +254,8 @@ for (const lang of ['it', 'fr', 'de']) {
   await page.locator('#btn-play').first().click();
   await page.waitForTimeout(1500);
   const abierto = await page.evaluate(() => {
-    const md = document.querySelector('#modal');
-    return !!(md && !md.hidden && document.querySelector('.fin'));
+    const sc = document.querySelector('#screen');
+    return !!(sc && !sc.hidden && sc.querySelector('.fin'));
   });
   check(abierto, `${lang}: el cierre de temporada no se abre desde el balón`);
 
@@ -272,7 +275,7 @@ for (const lang of ['it', 'fr', 'de']) {
   /* la acción de pasar de temporada es «Jugar la {season}» — se compara
      con la misma interpolación que pinta el botón, no con un literal viejo */
   const nueva = await page.evaluate(() => {
-    const btn = document.querySelector('#modal [data-action="next-season"]');
+    const btn = document.querySelector('#screen [data-action="next-season"]');
     const D = PCF.DATA, label = (PCF.evolution ? PCF.evolution.pack.nextSeasonLabel(D.season) : D.season);
     return { btn: btn ? btn.textContent.replace(/\s+/g, ' ').trim() : '', exp: PCF.i18n.t('Jugar la {season}', { season: label }) };
   });
@@ -303,10 +306,10 @@ for (const lang of ['it', 'fr', 'de']) {
     });
   });
   /* solo las filas de copa: premios y XI ideal reusan .fin__coparow en su
-     propia sección — se excluye por la clase de bloque (F-27a: además el
-     scope es el modal, no el documento entero) */
+     propia sección — se excluye por la clase de bloque (F-27a/PV-29: el
+     scope es la pantalla #screen, no el documento entero) */
   const coparows = await page.evaluate(() =>
-    [...document.querySelectorAll('#modal .fin__coparow')]
+    [...document.querySelectorAll('#screen .fin__coparow')]
       .filter((r) => !r.closest('.fin__sec--premios'))
       .map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
   console.log('  copas:', JSON.stringify(copasInfo.map((c) => c.k + ':' + c.estado + (c.ronda ? '/' + c.ronda : ''))));

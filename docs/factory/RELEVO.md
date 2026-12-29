@@ -1,10 +1,80 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 78 — fase PV: **PV-28 POR APROBAR**).
-Siguiente en cola: **PV-29 — Fin de temporada** (`partido` → `.fin`;
-cromo PCF5 de cierre de temporada).
+Actualizado: 2026-12-29 (sesión 79 — fase PV: **PV-29 POR APROBAR**).
+Siguiente en cola: **PV-30 — Utilitarios** (abandonar, confirmaciones,
+toast, appcf — el último PV; tras él la fase PV queda cerrada).
 
 ## Estado
+
+**PV-29 POR APROBAR** — FIN DE TEMPORADA (`fin()` en
+`public/js/app.js` ~l.8412, pantalla p5 — el balón SEGUIR la abre por
+el redirect `open('partido')`→`fin` cuando `L.over`; el cese manda
+antes). Calco de la cadena de cierre real de PCF5 documentada en el
+preserve (PCF5-log: FINAL DE LIGA con filas verdes `#C0DCC0` +
+FINAL DE TEMPORADA tipo «News extra» + spec `IF5PAFIN.HTM`; las
+firmas de píxel son de `harvest_ctl.py`, no sobrevive captura).
+Capturas para tu OK en
+`docs/factory/capturas/pv29-fin-{1920,1440}.png` (prep `premios`,
+temporada real acelerada).
+
+**Hecho** (a la primera):
+- `app.js`: `fin` entra en SCREEN_VIEWS; `open('partido')` redirige
+  con `L.over` (después del branch de cese); `partido()` delega a
+  `SECTIONS.fin()` por si llega por `screenReturn`; `ACTIONS.reset`
+  cierra también la pantalla (`closeScreen(true)`).
+- `fin()` → `p5:true`, título «Fin de la temporada {season}»,
+  cuerpo `.fin.p5fin` en dos columnas:
+  - `.p5fin__liga` (panel blanco + banda navy «FINAL DE LIGA ·
+    {liga} {season}»): el hero `.fin__hero` CAMPEÓN en fila verde
+    `#C0DCC0` (dorada `fin__hero--user` si el usuario lo gana) y la
+    tabla de honores `.p5fin__hrow` — filas verdes para
+    subcampeón/Champions/UEFA por las zonas reales de la
+    clasificación (ascenso en Segunda), descensos en salmon, corte
+    punteado, la del usuario navy-oro.
+  - `.p5fin__me` «Tu temporada»: los 4 `.cls-chipstat` + balance
+    PG·PE·PP + `.p5fin__verdict` — la línea IF5PAFIN real:
+    mánager—club, objetivo con chip resuelto de `boardRead().status`
+    (Cumplido/Fracasado/En riesgo/En el objetivo), posición y la
+    lectura «La Directiva está…» por bandas de confianza.
+  - `.p5fin__paper` «NEWS · Fin de temporada»: `.p5fin__scroll`
+    interno con copas (arco real `.fin__coparow`), premios del año
+    (`premiosAno()` con las cartas re-temadas a claro), palmarés e
+    historial de carrera cuando existen, y `trofeosLiga()`.
+  - `.p5status` con `loansFinAviso()` + la nota del mundo;
+    `.match__actions` en molde negro PCF5 (VER CLASIFICACIÓN /
+    FUTURO DEL MÁNAGER / REPETIR / SEGUIR «Jugar la {season}» con
+    ▶ verde `#3CE06E` — el SEGUIR de flecha verde del original).
+- `styles.css`: bloque `.p5fin*` al EOF (~l.11916) — paneles,
+  bandas, filas de honor, veredicto, scroll papel, chips/secciones/
+  premios re-temados a claro, `.p5status` y la botonera.
+- `i18n.js`: +5 claves ×7 («Final de Liga», «Ascenso», «La
+  Directiva está contenta con tu gestión.», «La Directiva esperaba
+  más de esta temporada.», «La Directiva cuestiona tu gestión.»).
+
+**Contratos intactos**: `.fin`, `.fin__hero`(±`--user`)/`__k`/`__name`/
+`__meta`/`.fin__copa`, `.fin__chips .cls-chipstat`, `.fin__balance`,
+`.fin__sec`/`.fin__sect`/`.fin__sec--premios`, `.fin__coparow`
+(+`.fin__copaic`), `.trofeos-liga` (`trofeo-cat--pich`/`--zam`),
+`.fin .match__actions .btn` (clasificacion/futuro/next-season/reset),
+`loansFinAviso`.
+
+**Migración modal→pantalla de los harnesses**: smoke-fin-temporada
+(`visible` = `#screen` con `.fin`), smoke-i18n-fin
+(`textoModal`/`medirXModal`/`#modal`→`#screen`), smoke-directiva §20,
+captura-factory prep `futuro`. El resto de `next-season`/`.fin` en
+harnesses usa selectores document-wide (sin cambio).
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+smoke-fin-temporada VERDE (campeón/puntos/puesto/copas/clasificación
+desde el cierre/persistencia); smoke-i18n-fin VERDE (lote 37 claves
+×7 + homónimo + it/fr/de en vivo, fallback=0); smoke-premios VERDE;
+smoke-pantallas PASS; smoke-pretemporada VERDE; smoke-carrera VERDE
+(30 PASS — palmarés/historial en alemán en el cierre T+1). Capturas
+revisadas: composición FINAL DE LIGA + hoja NEWS a las dos
+resoluciones, premios legibles tras el re-tema claro.
+
+
+## Estado anterior
 
 **PV-28 POR APROBAR** — PRETEMPORADA (`pretemporada()` en
 `public/js/app.js` ~l.7166, pantalla p5 — se auto-abre tras la
@@ -69,9 +139,8 @@ retirado. Capturas revisadas contra `pretemp.png`: composición y
 cromo calcados a las dos resoluciones, sin scroll general.
 
 
-## Estado anterior
 
-**PV-27 POR APROBAR** — CAMPEÓN (`campeon()` en `public/js/app.js`
+ — CAMPEÓN (`campeon()` en `public/js/app.js`
 ~l.6929, pantalla p5 — renderAll la abre sola cuando
 `L.championPending()` declara un título sin celebrar). Calco de la
 escena del alirón de PCF5 (`~/pcf5-work/real640/supercopa.png` +

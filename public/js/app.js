@@ -628,7 +628,7 @@
      del desk son pantallas independientes con su cabecera y su «Volver»;
      el modal queda para sub-flujos dentro de ellas (fichas, negociación,
      crédito) y diálogos de utilidad (opciones, abandonar, partido). */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, goles: 1, competicion: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1, partidocfg: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, goles: 1, competicion: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1, partidocfg: 1, fin: 1 };
   /* Marcador de auto-apertura de la pretemporada (F-18): cuántos
      amistosos jugados ya vio la pantalla en esta carga — efímero, cada
      recarga la muestra una vez. */
@@ -8404,91 +8404,158 @@
       };
     },
 
-    partido() {
+    /* PV-29 — FIN DE TEMPORADA (pantalla p5): calco de la cadena de
+       cierre real de PCF5 documentada en el preserve (FINAL DE LIGA con
+       sus filas verdes de honores + la hoja FINAL DE TEMPORADA con el
+       veredicto del mánager, spec IF5PAFIN). El hero CAMPEÓN y todas las
+       clases .fin__* se conservan: son el contrato de los harnesses. */
+    fin() {
       const s = S();
       const nextSeasonLabel = () => (window.PCF && PCF.evolution ? PCF.evolution.pack.nextSeasonLabel(D.season) : D.season);
-      if (L.over) {
-        /* Cierre de temporada rico (slice 0 de entre-temporadas): campeón
-           real de la simulación, la trayectoria del club, los Pichichi y
-           Zamora del año y el arco en las copas — todo verdad del motor. */
-        const rows = L.standings();
-        const champ = rows[0];
-        const esUser = champ.team.id === U;
-        const me = rows.find(r => r.team.id === U) || { pts: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0 };
-        const pos = L.positionOf(U);
-        const gd = me.gf - me.gc;
-        const sgn = v => (v > 0 ? '+' + v : '' + v);
-        const chip = (k, v, cls = '') => `<div class="cls-chipstat"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
-        const hero = `<div class="fin__hero${esUser ? ' fin__hero--user' : ''}">
-          <img class="fin__copa" src="${L.COMPS.liga.trophy}" alt="">
-          <span class="fin__hero__id">
-            <span class="fin__hero__k">${t(esUser ? '¡Campeones de Liga!' : 'Campeón de Liga')}</span>
-            <span class="fin__hero__name">${G.crest(champ.team, 'mini-crest mini-crest--lg')}${esc(champ.team.name)}</span>
-            <span class="fin__hero__meta">${t('{n} puntos', { n: champ.pts })} · ${esc(D.season)}</span>
-          </span>
+      const rows = L.standings();
+      const champ = rows[0];
+      const esUser = champ.team.id === U;
+      const me = rows.find(r => r.team.id === U) || { pts: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0 };
+      const pos = L.positionOf(U);
+      const gd = me.gf - me.gc;
+      const sgn = v => (v > 0 ? '+' + v : '' + v);
+      const chip = (k, v, cls = '') => `<div class="cls-chipstat"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
+      const C = L.COMPS;
+      const hayEuro = (D.div || 1) === 1;
+      /* Plazas de honor de la tabla cerrada — la misma regla de la
+         clasificación viva: 1-4 Champions con ucl, 1-6 UEFA sin él; en
+         Segunda la zona de honor es el ascenso; las 3 últimas descienden. */
+      const zoneOf = i => {
+        if (i >= rows.length - 3) return 'down';
+        if (!hayEuro) return i < 3 ? 'up' : '';
+        if (C.ucl) return i < 4 ? 'ucl' : i < 6 ? 'uefa' : '';
+        return C.uefa && i < 6 ? 'uefa' : '';
+      };
+      const zoneLbl = z => ({
+        ucl: C.ucl ? compShort(C.ucl) : '', uefa: C.uefa ? compShort(C.uefa) : '',
+        up: t('Ascenso'), down: t('Descenso'),
+      })[z] || '';
+      const hero = `<div class="fin__hero${esUser ? ' fin__hero--user' : ''}">
+        <img class="fin__copa" src="${L.COMPS.liga.trophy}" alt="">
+        <span class="fin__hero__id">
+          <span class="fin__hero__k">${t(esUser ? '¡Campeones de Liga!' : 'Campeón de Liga')}</span>
+          <span class="fin__hero__name">${G.crest(champ.team, 'mini-crest mini-crest--lg')}${esc(champ.team.name)}</span>
+          <span class="fin__hero__meta">${t('{n} puntos', { n: champ.pts })} · ${esc(D.season)}</span>
+        </span>
+      </div>`;
+      /* Tabla de honores del FINAL DE LIGA: la fila del campeón (hero) y
+         debajo las plazas europeas/ascenso y los descensos — las filas
+         verdes C0DCC0 del original, con la del usuario destacada si cae
+         dentro. */
+      const honorRow = (r, i) => {
+        const z = zoneOf(i);
+        const isU = r.team.id === U;
+        const lbl = i === 1 ? t('Subcampeón') : zoneLbl(z);
+        return `<div class="p5fin__hrow${z ? ` is-${z}` : ''}${isU ? ' is-user' : ''}">
+          <span class="p5fin__hrk">${i + 1}</span>
+          <span class="p5fin__htm">${G.crest(r.team, 'mini-crest')}<b>${esc(r.team.name)}</b></span>
+          <span class="p5fin__hzone">${esc(lbl)}</span>
+          <span class="p5fin__hpts">${r.pts} ${t('Pts')}</span>
         </div>`;
-        const ficha = `<section class="fin__sec">
-          <h4 class="fin__sect">${t('Tu temporada')}</h4>
-          <div class="fin__chips">
-            ${chip(t('Posición'), `${pos}º`)}
-            ${chip(t('Puntos'), me.pts)}
-            ${chip(t('Diferencia'), sgn(gd), gd >= 0 ? 'pos' : 'neg')}
-            ${chip(t('Goles'), `${me.gf}:${me.gc}`)}
-          </div>
-          <p class="fin__balance">${me.pg} ${t('PG')} · ${me.pe} ${t('PE')} · ${me.pp} ${t('PP')}</p>
-        </section>`;
-        const copaRows = Object.keys(s.cups).filter(k => {
-          const c = s.cups[k];
-          return c && (c.champion || Object.keys(c.ties || {}).length);
-        }).map(k => {
-          const comp = L.COMPS[k];
-          const cup = s.cups[k];
-          let st;
-          if (cup.champion) st = `<span class="status status--ok">${t('¡Campeones!')}</span>`;
-          else {
-            let idx = -1;
-            comp.rounds.forEach((r, ri) => { const tie = cup.ties[ri]; if (tie && tie.winner && tie.winner !== U) idx = ri; });
-            if (idx >= 0) {
-              const opp = L.team(cup.ties[idx].opp);
-              st = `<span class="status status--bad">${t('Eliminados en {round}', { round: t(comp.rounds[idx].name) })}</span>
-                <span class="fin__vs">${G.crest(opp, 'mini-crest')}${esc(opp.name)}</span>`;
-            } else st = `<span class="status status--bad">${t('Eliminados')}</span>`;
-          }
-          return `<div class="fin__coparow"><img class="fin__copaic" src="${comp.trophy}" alt="" loading="lazy">
-            <span class="fin__copaname">${esc(compName(comp))}</span>${st}</div>`;
-        }).join('');
-        const copas = copaRows ? `<section class="fin__sec"><h4 class="fin__sect">${t('Copas y torneos')}</h4>${copaRows}</section>` : '';
-        /* La memoria de la carrera (slice 4): el palmarés acumulado con el
-           club y el historial de temporadas cruzan la transición. Solo se
-           pinta cuando hay pasado — la primera temporada no lo tiene. Los
-           nombres persistidos van CRUDOS y se traducen aquí con tData:
-           cambiar de idioma traduce también el pasado. */
-        const career = s.career;
-        const palmRows = career && career.palmares && career.palmares.length
-          ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
-            career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}</span>
-              <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
-          : '';
-        const histRows = career && career.history && career.history.length
-          ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu historial en el club')}</h4>` +
-            career.history.map(hh => `<div class="fin__coparow"><span class="fin__copaname">${esc(hh.season)}${hh.league ? ' · ' + esc(tData(hh.league)) : ''}</span>
-              <span class="fin__vs">${hh.pos}º — ${t('{n} puntos', { n: hh.pts })} (${hh.pg}-${hh.pe}-${hh.pp})</span></div>`).join('') + '</section>'
-          : '';
-        return {
-          tag: t('Temporada'), title: t('Fin de la temporada {season}', { season: D.season }), cls: 'modal--comp',
-          html: `<div class="fin">${hero}
-            <div class="fin__layout">
-              ${ficha}${copas}${SECTIONS.premiosAno()}${palmRows}${histRows}
+      };
+      const corte = Math.max(0, rows.length - 3);
+      const limite = Math.min(corte, 6);
+      const honorRows = rows.slice(1, limite).map((r, i) => honorRow(r, i + 1)).join('')
+        + (corte > limite ? '<div class="p5fin__cut"></div>' : '')
+        + rows.slice(corte).map((r, i) => honorRow(r, corte + i)).join('');
+      /* El veredicto del palco (IF5PAFIN: «objetivo cumplido, posición N,
+         la Directiva está contenta») con los datos reales de la junta. */
+      const b = L.boardRead ? L.boardRead() : null;
+      const stTxt = { done: t('Cumplido'), failed: t('Fracasado'), risk: t('En riesgo'), ontrack: t('En el objetivo') };
+      const stCls = { done: 'is-ok', failed: 'is-bad', risk: 'is-mid', ontrack: 'is-mid' };
+      const conf = b ? Math.round(b.confidence) : null;
+      const juntaTxt = conf == null ? ''
+        : t(conf >= 62 ? 'La Directiva está contenta con tu gestión.'
+          : conf >= 45 ? 'La Directiva esperaba más de esta temporada.'
+          : 'La Directiva cuestiona tu gestión.');
+      const veredicto = b && b.objective ? `<p class="p5fin__verdict">
+          <b>${esc(D.userManager)}</b> — ${esc(L.team(U).name)}: ${t('Objetivo')}
+          <i class="p5fin__st ${stCls[b.status] || 'is-mid'}">${stTxt[b.status] || ''}</i>
+          (${esc(t(b.objective.label))}) · <b>${pos}º</b>${juntaTxt ? ` — ${esc(juntaTxt)}` : ''}</p>` : '';
+      const ficha = `<section class="fin__sec p5fin__me">
+        <h4 class="fin__sect">${t('Tu temporada')}</h4>
+        <div class="fin__chips">
+          ${chip(t('Posición'), `${pos}º`)}
+          ${chip(t('Puntos'), me.pts)}
+          ${chip(t('Diferencia'), sgn(gd), gd >= 0 ? 'pos' : 'neg')}
+          ${chip(t('Goles'), `${me.gf}:${me.gc}`)}
+        </div>
+        <p class="fin__balance">${me.pg} ${t('PG')} · ${me.pe} ${t('PE')} · ${me.pp} ${t('PP')}</p>
+        ${veredicto}
+      </section>`;
+      const copaRows = Object.keys(s.cups).filter(k => {
+        const c = s.cups[k];
+        return c && (c.champion || Object.keys(c.ties || {}).length);
+      }).map(k => {
+        const comp = L.COMPS[k];
+        const cup = s.cups[k];
+        let st;
+        if (cup.champion) st = `<span class="status status--ok">${t('¡Campeones!')}</span>`;
+        else {
+          let idx = -1;
+          comp.rounds.forEach((r, ri) => { const tie = cup.ties[ri]; if (tie && tie.winner && tie.winner !== U) idx = ri; });
+          if (idx >= 0) {
+            const opp = L.team(cup.ties[idx].opp);
+            st = `<span class="status status--bad">${t('Eliminados en {round}', { round: t(comp.rounds[idx].name) })}</span>
+              <span class="fin__vs">${G.crest(opp, 'mini-crest')}${esc(opp.name)}</span>`;
+          } else st = `<span class="status status--bad">${t('Eliminados')}</span>`;
+        }
+        return `<div class="fin__coparow"><img class="fin__copaic" src="${comp.trophy}" alt="" loading="lazy">
+          <span class="fin__copaname">${esc(compName(comp))}</span>${st}</div>`;
+      }).join('');
+      const copas = copaRows ? `<section class="fin__sec"><h4 class="fin__sect">${t('Copas y torneos')}</h4>${copaRows}</section>` : '';
+      /* La memoria de la carrera (slice 4): el palmarés acumulado con el
+         club y el historial de temporadas cruzan la transición. Solo se
+         pinta cuando hay pasado — la primera temporada no lo tiene. Los
+         nombres persistidos van CRUDOS y se traducen aquí con tData:
+         cambiar de idioma traduce también el pasado. */
+      const career = s.career;
+      const palmRows = career && career.palmares && career.palmares.length
+        ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
+          career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}</span>
+            <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
+        : '';
+      const histRows = career && career.history && career.history.length
+        ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu historial en el club')}</h4>` +
+          career.history.map(hh => `<div class="fin__coparow"><span class="fin__copaname">${esc(hh.season)}${hh.league ? ' · ' + esc(tData(hh.league)) : ''}</span>
+            <span class="fin__vs">${hh.pos}º — ${t('{n} puntos', { n: hh.pts })} (${hh.pg}-${hh.pe}-${hh.pp})</span></div>`).join('') + '</section>'
+        : '';
+      return {
+        tag: t('Temporada'), title: t('Fin de la temporada {season}', { season: D.season }), p5: true,
+        html: `<div class="fin p5fin">
+          <div class="p5fin__main">
+            <div class="p5panel p5fin__liga">
+              <div class="p5fin__band"><b>${t('Final de Liga')}</b><span>${esc(compName(C.liga))} · ${esc(D.season)}</span></div>
+              <div class="p5fin__honor">${hero}${honorRows}</div>
+              ${ficha}
             </div>
-            ${SECTIONS.trofeosLiga()}
-            <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
+            <div class="p5panel p5fin__paper">
+              <div class="p5fin__band p5fin__band--news"><i>NEWS</i><b>${t('Fin de temporada')}</b></div>
+              <div class="p5fin__scroll">${copas}${SECTIONS.premiosAno()}${palmRows}${histRows}${SECTIONS.trofeosLiga()}</div>
+            </div>
+          </div>
+          <div class="p5status p5fin__status">${loansFinAviso()}<span class="p5fin__statusnote">${t('El mundo seguirá girando: tu plantilla envejece un año, los veteranos cuelgan las botas y el mercado se regenera.')}</span></div>
+          <div class="match__actions p5fin__acts">
+            <button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
             ${L.boardOffers && L.boardOffers() ? `<button class="btn" data-open="futuro">${t('Futuro del mánager')}</button>` : ''}
-            <button class="btn" data-action="next-season">${t('Jugar la {season}', { season: nextSeasonLabel() })}</button>
-            <button class="btn btn--ghost" data-action="reset">${t('Repetir la temporada')}</button></div>
-            ${loansFinAviso()}
-            <p class="fin__next">${t('El mundo seguirá girando: tu plantilla envejece un año, los veteranos cuelgan las botas y el mercado se regenera.')}</p></div>`
-        };
-      }
+            <button class="btn btn--ghost" data-action="reset">${t('Repetir la temporada')}</button>
+            <button class="btn p5fin__go" data-action="next-season">${t('Jugar la {season}', { season: nextSeasonLabel() })}</button>
+          </div>
+        </div>`
+      };
+    },
+
+    partido() {
+      const s = S();
+      /* PV-29 — el cierre de temporada vive en la pantalla `fin`: open()
+         redirige allí; la delegación queda por si algún camino llama a
+         la sección directamente (p. ej. screenReturn a un modal). */
+      if (L.over) return SECTIONS.fin();
       /* PV-20 — la previa calcada al «PANEL DE CONTROL MANAGER» de PCF5
          (~/pcf5-work/panelo.png): el careo de los dos equipos con su
          controlador (ORDENADOR / TECLADO + teclas reales) y, dentro del
@@ -8999,6 +9066,7 @@
     /* Carrera muerta (F-12): SEGUIR ya no juega partidos — lleva a la
        pantalla de cese. El resto de accesos sigue abierto al repaso. */
     if (name === 'partido' && L.boardFired && L.boardFired()) name = 'cese';
+    else if (name === 'partido' && L.over) name = 'fin';
     /* El futuro del mánager (F-13): las llamadas del extranjero se
        mezclan en la mesa al abrirla — el registro del mundo carga
        perezoso y la pantalla se repinta cuando llegan. */
@@ -9704,7 +9772,7 @@
       if (PCF.launcher && PCF.launcher.show) { PCF.launcher.show(); }
       applySettings();
     },
-    reset() { L.reset(); closeModal(); renderAll(); toast(t('Nueva temporada {season} lista', { season: D.season })); tip(); },
+    reset() { L.reset(); closeModal(); closeScreen(true); renderAll(); toast(t('Nueva temporada {season} lista', { season: D.season })); tip(); },
     /* Entre-temporadas (slice 1): el botón principal del cierre de temporada.
        La evolución corre en packboot.continueSeason — si falla, el overlay
        se retira solo y el toast explica el callejón. */

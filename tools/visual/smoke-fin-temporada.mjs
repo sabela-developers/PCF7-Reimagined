@@ -96,8 +96,10 @@ await page.screenshot({ path: `${outDir}/fin-temporada.png` });
 /* --- contraste DOM contra la verdad del motor --- */
 const dom = await page.evaluate(() => {
   const q = (sel) => (document.querySelector(sel) ? document.querySelector(sel).textContent.trim() : null);
-  const modal = document.querySelector('#modal');
-  const visible = modal && !modal.hidden;
+  /* PV-29: el cierre es una pantalla p5, no un modal — el contrato es
+     #screen visible con el .fin dentro. */
+  const scr = document.querySelector('#screen');
+  const visible = scr && !scr.hidden && !!scr.querySelector('.fin');
   return {
     visible,
     hero: q('.fin__hero__name'),
@@ -121,7 +123,7 @@ console.log('chips:', JSON.stringify(dom.chips));
 console.log('copas:', JSON.stringify(dom.coparows));
 console.log('acciones:', JSON.stringify(dom.acciones));
 
-check(dom.visible, 'el modal de cierre no se abre desde el balón');
+check(dom.visible, 'la pantalla de cierre no se abre desde el balón');
 check(!dom.nada, 'no existe el contenedor .fin');
 check(!dom.finalPosViejo, 'sobrevive el cierre raquítico viejo (.final-pos)');
 check(dom.hero && dom.hero.includes(acel.campeon), `el héroe no nombra al campeón real (${acel.campeon})`);

@@ -720,15 +720,15 @@ await page.evaluate(() => {               // la pantalla del cese quedó abierta
   if (mod && !mod.hidden) { const c = mod.querySelector('.modal__close'); if (c) c.click(); }
 });
 await page.waitForTimeout(400);
-await page.click('#btn-play');            // temporada cerrada → modal de fin
+await page.click('#btn-play');            // temporada cerrada → pantalla de fin (PV-29)
 await page.waitForTimeout(800);
 const uiFin = await page.evaluate(() => ({
-  fin: !!document.querySelector('#modal-body .fin'),
-  enlace: !!document.querySelector('#modal-body [data-open="futuro"]'),
+  fin: !!document.querySelector('#screen .fin'),
+  enlace: !!document.querySelector('#screen .fin [data-open="futuro"]'),
 }));
 console.log('  fin de temporada:', JSON.stringify(uiFin));
 check(uiFin.fin && uiFin.enlace, 'sin pantalla de fin o sin acceso a «Futuro del mánager»');
-await page.click('#modal-body [data-open="futuro"]');
+await page.click('#screen .fin [data-open="futuro"]');
 await page.waitForTimeout(900);
 const uiFut = await page.evaluate(() => ({
   screen: !!document.querySelector('#screen .fut, .fut'),

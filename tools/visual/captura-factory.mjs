@@ -442,8 +442,10 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       await L.boardOffersLoad();
     });
     await page.click('#btn-play');
-    await page.waitForSelector('#modal-body [data-open="futuro"]', { timeout: 10000 });
-    await page.click('#modal-body [data-open="futuro"]');
+    /* PV-29: el cierre es pantalla — el enlace a la mesa vive en
+       #screen .fin, no en el modal. */
+    await page.waitForSelector('#screen .fin [data-open="futuro"]', { timeout: 10000 });
+    await page.click('#screen .fin [data-open="futuro"]');
     await page.waitForSelector('#screen .p5fut__ofr', { timeout: 10000 });
     await page.waitForTimeout(600);
   }
