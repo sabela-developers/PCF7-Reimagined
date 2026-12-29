@@ -101,3 +101,12 @@ Efectos: norma ESTILO §0.1 (visual primero), fase 3 del BACKLOG
 (F-32→F-41), spec nueva `partido-interactivo.md`. La pregunta 4 del
 histórico (ambición del partido) queda ampliada: además de V3, el
 partido será JUGABLE en modo interactivo con teclas redefinibles.
+
+
+### 2026-12-29 — pregunta 14 contestada por el usuario
+
+**14 → B**: afilar el motor de goles. Hay que retocar la distribución
+para que las goleadas extremas (margen ≥10, p. ej. un 11-0) sean más
+raras y la cola se acerque al fútbol real (tasa de goleadas ≥5 hacia el
+2-4%), sin alterar el comportamiento normal del partido. El detector
+F-01 se mantiene como está — es el motor lo que se afina.
