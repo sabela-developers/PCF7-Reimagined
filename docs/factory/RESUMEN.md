@@ -1,6 +1,45 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-08 NEGOCIACIÓN COMPRA calcada al diálogo PCF5 (sesión 59)
+
+**Hecho**: el modal `negociar()` (mesa compradora del mercado) viste el
+cromo de diálogo de PCF5 — clase `modal--neg5` propia (la mesa
+vendedora `negociarVenta` y el crédito conservan `modal--neg` hasta
+PV-09/PV-13). No hay captura real del diálogo de fichaje de PCF5: la
+composición se dedujo del cromo de diálogo documentado
+(`sel2_popup_1x.png`, `asset_prom_ofertas_dlg*.png` — banda granate
+con texto blanco, panel claro, banda navy de campo, botones negros
+CANCELAR rojo / OK blanco) más la tabla de `fichar_real.png`. Piezas:
+panel de 700px claro biselado; `.modal__head` granate
+`#9c1a1a→#5f0808` con bandas rayadas en los bordes y título plata
+centrado («NEGOCIACIÓN · {jugador}»), close negro+oro; `.neg__head`
+como fila de la tabla de venta (cara, nombre navy, `.neg__stars` oro
+nueva con ghost si la media es horquilla, escudo del vendedor);
+`.neg__deadline` strip de estado rojo; `.neg__pane` blanco con
+`.neg__pane-title` en banda navy `#0000be` («Tramo 1 · el club» /
+«Tramo 2 · el jugador» / «La conversación»); `.neg__ask` navy con la
+petición en rojo `#a80000`; `.neg__in` celeste `#d6e4f0` (los campos
+editables PCF5); `.neg__actions .btn` negros — Ofertar/`btn--go` oro,
+Pagar cláusula blanco, Abandonar/`btn--ghost` rojo; `.neg__log` panel
+claro con líneas navy y marcador ▶; `.modal__foot` retintado con
+CERRAR negro+oro. Contratos intactos: `.neg__head`, `.neg__pane`,
+`.neg__deadline`, `.neg__log-list`, `data-negbid/terms/sellon/buyback/
+wage/years/prom`, `neg-bid`, `neg-clause`, `neg-walk`, `neg-sign`,
+`.neg__report`, `.note` en paneles.
+
+**Harnesses**: sin cambios — todos los contratos se conservan.
+Verificación: `npm test` 171/171, `npm run build` OK, smoke-negociacion
+0 fallos (UI incluida: head/pane/deadline/bidIn/bidBtn/clauseBtn/
+walkBtn/log), smoke-pantallas PASS (modal dentro de pantalla + las 4
+intocables), smoke-ojeadores-expedicion verde (`.neg__report` en la
+mesa), smoke-ventas 0 fallos, smoke-i18n-zonas VERDE.
+
+**Estado**: PV-08 **POR APROBAR**. Capturas para tu OK en
+`docs/factory/capturas/pv08-negociar-{1920,1440}.png` (comparar con el
+cromo de diálogo de PCF5). Siguiente: PV-09 — negociación venta según
+`VISUAL.md`.
+
 ## 2026-12-29 — PV-07 SALIDAS/OFERTAS calcada a PCF5 «OFERTAS» (sesión 58)
 
 **Hecho**: la pestaña Salidas de `fichar()` reproduce

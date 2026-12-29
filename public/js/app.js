@@ -4677,13 +4677,18 @@
       const rep = L.reportOf ? L.reportOf(tr.id) : null;
       const repHtml = rep ? `<p class="neg__report"><b>${esc(t('Informe de ojeadores'))}</b> · ${esc(fmapName(rep.zone))} · ${esc(t('Semana {n}', { n: rep.week }))} — ${esc(t('Media {n}', { n: rep.med }))}${rep.pot != null ? ` · ${esc(t('Potencial {n}', { n: rep.pot }))}` : ''} · ${esc(t('valor {v}', { v: mMoney(rep.price) }))}</p>` : '';
       const tmSeller = (D.teams || []).find(x => x.name === tr.club || x.short === tr.club);
+      /* PV-08: la cabecera se compone como una fila de la tabla de
+         JUGADORES A LA VENTA — cara, nombre, estrellas de la media
+         leída y el escudo del vendedor en marco metálico. */
+      const starN = clamp(Math.round((sr.exact ? sr.med : (sr.lo + sr.hi) / 2) / 20), 1, 5);
       const cab = `<div class="neg__head">
         ${mktFaceHtml(tr.id, tr.pos, true)}
         <div class="neg__who"><b>${esc(tr.name)}</b>
+          <span class="neg__stars${sr.exact ? '' : ' is-ghost'}">${'★'.repeat(starN)}<i>${'★'.repeat(5 - starN)}</i></span>
           <span>${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
         ${tmSeller ? `<span class="neg__club">${G.crest(tmSeller, 'mini-crest mini-crest--lg')}<small>${esc(tmSeller.short || tmSeller.name)}</small></span>` : ''}
       </div>${repHtml}`;
-      const fin = (txt) => ({ tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), html: cab + `<p class="note">${txt}</p>` });
+      const fin = (txt) => ({ tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), cls: 'modal--neg5', html: cab + `<p class="note">${txt}</p>` });
       if (res === 'signed') return fin(t('{name} ya es jugador del {u}.', { name: tr.name, u: L.team(U).name }));
       if (res === 'refused') return fin(t('{name} no quiere fichar por el {u} esta temporada.', { name: tr.name, u: L.team(U).name }));
       if (res === 'locked') {
@@ -4802,7 +4807,7 @@
             <ul class="neg__log-list">${n.log.map(e => `<li>${esc((LOG_TXT[e.k] || (() => e.k))(e.params || {}))}</li>`).join('')}</ul></div>`
         : '';
       return {
-        tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), cls: 'modal--neg',
+        tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), cls: 'modal--neg5',
         html: `${cab}
           <p class="neg__deadline">${t(restan <= 1 ? 'El club se retira de la mesa esta semana' : 'Plazo de la operación: {n} semanas', { n: restan })}</p>
           ${clubHtml}${playerHtml}${logHtml}`

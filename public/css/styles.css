@@ -9174,3 +9174,125 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  .p5ofr__head,.p5ofr .item--mkt{grid-template-columns:34px minmax(0,1fr) 36px 42px 68px 168px}
  .p5ofr .item--mkt .btn{padding:3px 6px;font-size:10px}
 }
+
+/* ============================================================
+   PV-08 · NEGOCIACIÓN COMPRA — calco del diálogo PCF5
+   (~/pcf5-work/analysis/sel2_popup_1x.png + asset_prom_ofertas_dlg*):
+   banda granate con el título en plata, cuerpo claro, paneles
+   blancos con título en banda navy, cifras rojas, campos celeste
+   y botones negros (acción oro / salida roja como CANCELAR-OK).
+   Solo la mesa compradora: la vendedora (PV-09) y el crédito
+   (PV-13) siguen en .modal--neg hasta su turno.
+   ============================================================ */
+.modal--neg5 .modal__panel{width:min(700px,100%);border-radius:4px;
+ background:linear-gradient(180deg,#f4f5f9,#e8eaf2);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+ box-shadow:0 10px 40px rgba(10,16,34,.55),2px 3px 8px rgba(20,30,50,.4)}
+.modal--neg5 .modal__head{padding:0;position:relative;
+ background:linear-gradient(180deg,#9c1a1a,#7c0d0d 55%,#5f0808);
+ border-bottom:2px solid #3a0404;min-height:44px}
+.modal--neg5 .modal__head::before,.modal--neg5 .modal__head::after{
+ content:'';position:absolute;top:0;bottom:0;width:88px;pointer-events:none;
+ background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 10px,transparent 10px 20px)}
+.modal--neg5 .modal__head::before{left:0;border-right:1px solid rgba(0,0,0,.4)}
+.modal--neg5 .modal__head::after{right:0;border-left:1px solid rgba(0,0,0,.4)}
+.modal--neg5 .modal__tag{display:none}
+.modal--neg5 .modal__title{flex:1;text-align:center;padding:9px 60px;
+ font:700 22px/1.1 var(--font-sport);letter-spacing:.12em;color:#f0f0f0;
+ text-shadow:0 1px 0 #300,0 -1px 0 rgba(255,255,255,.18),0 2px 3px rgba(0,0,0,.5)}
+.modal--neg5 .modal__close{position:absolute;top:50%;right:8px;transform:translateY(-50%);
+ width:30px;height:30px;border-radius:2px;z-index:2;
+ background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ color:#ffdf00;font-size:15px}
+.modal--neg5 .modal__close:hover{background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a);color:#ffe95c}
+.modal--neg5 .modal__body{padding:12px 14px;color:#1a2a5a;
+ scrollbar-width:thin;scrollbar-color:#000080 #e8ecf4}
+.modal--neg5 .modal__body::-webkit-scrollbar{width:10px}
+.modal--neg5 .modal__body::-webkit-scrollbar-track{background:#e8ecf4;border:1px solid #c9cfdd}
+.modal--neg5 .modal__body::-webkit-scrollbar-thumb{background:#000080;border:2px solid #e8ecf4}
+.modal--neg5 .modal__foot{background:linear-gradient(180deg,#e8eaf0,#d4d8e4);
+ border-top:1px solid #aab2c6;color:#3a4a68}
+.modal--neg5 .modal__foot .btn{background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ border-radius:2px;color:#ffdf00}
+.modal--neg5 .modal__foot .btn:hover:not(:disabled){background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a);color:#ffe95c}
+
+/* cabecera del jugador — la fila de la tabla de venta: cara, nombre
+   navy, estrellas oro de la media leída y el escudo del vendedor */
+.modal--neg5 .neg__head{display:flex;align-items:center;gap:12px;
+ padding:8px 12px;margin-bottom:8px;
+ background:linear-gradient(180deg,#fff,#f0f0f0);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+ border-radius:2px;box-shadow:2px 3px 8px rgba(20,30,50,.3)}
+.modal--neg5 .neg__head .mkt-face{border-color:#8a94a8}
+.modal--neg5 .neg__who b{font:800 21px/1.05 var(--font-sport);letter-spacing:.04em;
+ text-transform:uppercase;color:#0000be}
+.modal--neg5 .neg__who>span:not(.neg__stars){font:600 13px/1.3 var(--font-sport);letter-spacing:.03em;color:#3a4a68}
+.modal--neg5 .neg__who .neg__stars{font-size:14px;letter-spacing:2px;color:#e3a700;text-shadow:0 1px 0 #fff}
+.modal--neg5 .neg__who .neg__stars i{font-style:normal;color:#c9ccd4}
+.modal--neg5 .neg__who .neg__stars.is-ghost{opacity:.5}
+.modal--neg5 .neg__club{color:#3a4a68}
+.modal--neg5 .neg__club small{letter-spacing:.06em}
+.modal--neg5 .neg__report{margin:0 0 8px;padding:5px 10px;color:#1a2a5a;
+ font:600 12px/1.4 var(--font-sport);
+ background:linear-gradient(180deg,#fff,#eef0f4);
+ border:1px solid #aab2c6;border-radius:2px}
+.modal--neg5 .neg__report b{color:#a80000}
+/* tira de estado — el plazo de la mesa */
+.modal--neg5 .neg__deadline{margin:0 0 10px;padding:5px 12px;
+ font:700 12.5px/1.3 var(--font-sport);letter-spacing:.04em;text-transform:uppercase;color:#a80000;
+ background:linear-gradient(180deg,#fff,#eef0f4);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;border-radius:2px}
+/* paneles de tramo: blanco biselado con título en banda navy */
+.modal--neg5 .neg__pane{padding:0;margin-bottom:10px;overflow:hidden;
+ background:linear-gradient(180deg,#fff,#f4f5f9);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+ border-radius:2px;box-shadow:2px 3px 8px rgba(20,30,50,.28)}
+.modal--neg5 .neg__pane--player{border-color:#8a94a8}
+.modal--neg5 .neg__pane-title{margin:0;padding:6px 12px;
+ font:700 14px/1.2 var(--font-sport);letter-spacing:.09em;text-transform:uppercase;color:#fff;
+ text-shadow:0 1px 2px rgba(0,0,0,.6);
+ background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096)}
+.modal--neg5 .neg__pane .neg__ask,.modal--neg5 .neg__pane .neg__form,
+.modal--neg5 .neg__pane .neg__actions,.modal--neg5 .neg__pane .note{padding-left:12px;padding-right:12px}
+.modal--neg5 .neg__ask{margin:10px 0 6px;font:700 15px/1.3 var(--font-sport);
+ letter-spacing:.03em;text-transform:uppercase;color:#1a2a5a}
+.modal--neg5 .neg__ask .neg__fig{font:800 19px/1 var(--font-sport);color:#a80000}
+.modal--neg5 .neg__last{font:600 12.5px/1 var(--font-sport);color:#5a6478;text-transform:none}
+.modal--neg5 .note{margin:4px 0 8px;font:600 12.5px/1.4 var(--font-sport);color:#3a4a68}
+/* campos celeste de la oferta (los editables PCF5 con su borde acero) */
+.modal--neg5 .neg__form{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.modal--neg5 .neg__fld{display:flex;flex-direction:column;gap:3px;
+ font:700 11px/1.2 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;color:#0000be}
+.modal--neg5 .neg__in{min-width:110px;padding:6px 8px;border-radius:2px;
+ border:2px solid #8a94a8;border-top-color:#5a6478;border-left-color:#5a6478;
+ background:#d6e4f0;color:#1a2a5a;font:700 14px/1.2 var(--font-sport)}
+.modal--neg5 .neg__in:disabled{opacity:.55;background:#e4e6ea}
+.modal--neg5 .neg__in:focus{outline:2px solid #0000be;outline-offset:0}
+/* botones negros del diálogo: acción principal en oro, resto blanco,
+   la salida en rojo (CANCELAR/OK del original) */
+.modal--neg5 .neg__actions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.modal--neg5 .neg__actions .btn{padding:7px 16px;border-radius:2px;
+ font:700 13.5px/1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;color:#fff;
+ background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ box-shadow:2px 2px 4px rgba(20,30,50,.4)}
+.modal--neg5 .neg__actions .btn:hover:not(:disabled){background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a);color:#fff}
+.modal--neg5 .neg__actions .btn--go{color:#ffdf00}
+.modal--neg5 .neg__actions .btn--go:hover:not(:disabled){color:#ffe95c}
+.modal--neg5 .neg__actions .btn--ghost{color:#ff4d4d;background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000)}
+.modal--neg5 .neg__actions .btn--ghost:hover:not(:disabled){color:#ff8080}
+.modal--neg5 .neg__actions .btn:disabled{opacity:.45;filter:grayscale(.6)}
+/* la conversación: panel claro con líneas navy marcadas */
+.modal--neg5 .neg__log{margin-bottom:2px;overflow:hidden;
+ background:linear-gradient(180deg,#fff,#f4f5f9);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+ border-radius:2px;box-shadow:2px 3px 8px rgba(20,30,50,.28)}
+.modal--neg5 .neg__log-list{margin:0;padding:8px 12px 10px;list-style:none;
+ display:flex;flex-direction:column;gap:4px}
+.modal--neg5 .neg__log-list li{position:relative;padding-left:16px;
+ font:600 12.5px/1.35 var(--font-sport);color:#1a2a5a;border-bottom:1px solid #e4e8f0}
+.modal--neg5 .neg__log-list li:last-child{border-bottom:0}
+.modal--neg5 .neg__log-list li::before{content:'▶';position:absolute;left:0;top:1px;
+ font-size:9px;color:#a80000}

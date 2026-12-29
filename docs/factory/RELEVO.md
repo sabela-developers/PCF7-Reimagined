@@ -1,8 +1,30 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 58 — fase PV: PV-07 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 59 — fase PV: PV-08 POR APROBAR).
 
 ## Estado
+
+**PV-08 POR APROBAR** — NEGOCIACIÓN COMPRA (modal `negociar`) calcada
+al cromo de diálogo PCF5 (`~/pcf5-work/analysis/sel2_popup_1x.png`,
+`asset_prom_ofertas_dlg*.png` — no existe captura real del diálogo de
+fichaje; la composición se dedujo del cromo de diálogo + tabla de
+`fichar_real.png`), intento 1/3, a la primera. Capturas para tu OK en
+`docs/factory/capturas/pv08-negociar-{1920,1440}.png`.
+PV-01…PV-07 siguen POR APROBAR (`capturas/pv0N-*-{1920,1440}.png`).
+Siguiente: **PV-09** — negociación venta (`negociarVenta`, mismo cromo:
+reusar `modal--neg5` o evaluar diferencias propias de la mesa
+vendedora). Detalles: `negociar()` devuelve `cls:'modal--neg5'` (venta
+y crédito conservan `modal--neg` hasta PV-09/PV-13) + `.neg__stars`
+oro/ghost en la cabecera; bloque `.modal--neg5` al final de styles.css
+(banda granate rayada, paneles blancos con banda navy, cifra `#a80000`,
+campos celeste `#d6e4f0`, botones negros oro/blanco/rojo = OK/CANCELAR
+del diálogo real). Contratos intactos: `.neg__head/.neg__pane/
+.neg__deadline/.neg__log-list/data-neg*/neg-bid/neg-clause/neg-walk/
+neg-sign/.neg__report`. Verificación: `npm test` 171/171, build OK,
+smokes negociacion/pantallas/ojeadores-expedicion/ventas/i18n-zonas
+verdes; las 4 intocables sin tocar.
+
+## Estado anterior
 
 **PV-07 POR APROBAR** — SALIDAS/OFERTAS calcada a «OFERTAS» de PCF5
 (`~/pcf5-work/real640/ofertas.png`), intento 1/3, a la primera.
