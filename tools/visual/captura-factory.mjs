@@ -1125,6 +1125,36 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(500);
   }
 
+  if (prep === 'ficha') {
+    /* PV-11: la ficha pjug del mánager — mismo semillero que 'plantilla'
+       (6 jornadas, cortos, transferible/lesionado/sancionado) y se abre
+       la ficha de un titular en último año de contrato: el panel DATOS
+       llega poblado (foto, campos-color, bio, metros) y la zona GESTIÓN
+       enseña la renovación viva. */
+    await avanzarJornadas(page, 6, { seed: 7 });
+    const pid = await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      const y1 = L.contractTargetYear();
+      const cortos = [s.squad.find(p => p.pos === 'DEF'), s.squad.find(p => p.pos === 'DEL')];
+      cortos.filter(Boolean).forEach(p => { p.contractEnd = y1; p.contractTotal = 3; });
+      const ven = s.squad.find(p => p.pos === 'MED' && p.contractEnd > y1);
+      if (ven) L.transferList(ven.id);
+      const inj = s.squad.find(p => p.pos === 'DEF' && !s.xi.includes(p.id));
+      if (inj) inj.injured = 3;
+      const san = s.squad.find(p => p.pos === 'DEL' && !s.xi.includes(p.id) && !p.injured && p.contractEnd > y1);
+      if (san) { san.suspended = 1; san.suspendedAt = s.ev; }
+      const pro = s.squad.find(p => s.xi.includes(p.id) && p.pos === 'DEL' && p.contractEnd === y1)
+        || s.squad.find(p => s.xi.includes(p.id));
+      if (pro) { pro.contractEnd = y1; pro.contractTotal = 3; }
+      return pro && pro.id;
+    });
+    await page.locator('[data-open="plantilla"]').first().click();
+    await page.waitForSelector('#scr-body .p5plant .tbl--p5plant tr.is-click', { timeout: 10000 }).catch(() => {});
+    await page.locator(`#scr-body tr[data-action="open-ficha"][data-arg="${pid}"]`).first().click();
+    await page.waitForSelector('#modal-body .ficha.pf5', { timeout: 8000 });
+    await page.waitForTimeout(500);
+  }
+
   if (prep === 'interactivo') {
     /* F-40: el partido JUGABLE por la vía real — SEGUIR → previa →
        «Partido interactivo». La captura coge la jugada en marcha:

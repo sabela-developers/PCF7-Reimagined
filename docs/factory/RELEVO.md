@@ -1,8 +1,75 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 61 — fase PV: PV-10 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 62 — fase PV: PV-11 POR APROBAR).
 
 ## Estado
+
+**PV-11 POR APROBAR** — FICHA DE JUGADOR (modal `ficha`) calcada a la
+ficha pjug real de PCF5 (`~/pcf5-work/assets/dbase_ui/pjug_*.png` —
+perfil/ct/tray/palm/title_*). Intentos de captura: 3 iteraciones
+visuales (bandera overflow → selector `.flag` es el span, no el svg;
+metros sin redondear; `align-items:baseline` heredado encogía la
+barra `<b>` del chip). Capturas para tu OK en
+`docs/factory/capturas/pv11-ficha-{1920,1440}.png` (prep `ficha`:
+Darío Silva en último año — zona GESTIÓN con renovar/brazalete/
+transferible).
+
+**Qué cambió**:
+- `app.js`: `ficha(id)` devuelve `cls:'modal--ficha5'` — cabecera =
+  banda lima con el nombre (el tag lo pinta solo el número+nombre);
+  solapas `.pf5__tab` PERFIL|C.TÉCNICAS|PALMARÉS|TRAYECTORIA con
+  estado efímero `fichaTab`/`fichaSub` (reset al abrir en `open()`)
+  y acciones `ficha-tab`/`ficha-sub`/`ficha-print` (window.print()).
+- Vista PERFIL (default): `.pf5__pd` = foto `mktFaceHtml` grande +
+  `.pf5__grid` de `.ficha__chip` — etiqueta `.ficha__k` blanca sobre
+  barra `<b>` coloreada (`pf5f--slate/slate2/green/plum` + `--wide`
+  span 2): demarcación (tag pos), edad, nacionalidad (`natCanon`
+  +`fmapName`+`PCFFlagIcons` extranjero), dorsal, media, procedencia
+  (pcl/cantera/cedido), contrato, cláusula, ficha semanal, vestuario,
+  liderazgo, estado; debajo `.pf5__hist` «Su historia» con la bio por
+  hechos y los metros (moral/forma/confianza, `Math.round`) +
+  `.ficha__premios` records. Sub-tabs DATOS|SEGUIMIENTO|NOTAS:
+  seguimiento = tabla de statsOf (pj/mj/poses/jp/g/tiros/pases/
+  entradas/paradas/ta/exp) y notas = el textarea persistente.
+- Vista C.TÉCNICAS: campo SVG vertical con el punto en pf
+  (`L.positionDefinition` → depth/lane) + «Por dónde juega…» con las
+  demarcaciones pf/pf2 y barras navy de facetas `ensureParams`
+  (POR→PO/RE/CA/PA/VE/TI, campo→VE/RE/CA/PA/AG/FE/EN/TI).
+- Vista TRAYECTORIA: foto izda + tabla Temp.|Equipo|Part.|Gol. —
+  temporada anterior (pa/pg, club `pcl` alias si llegó este año),
+  en curso (statsOf), «Con esta camiseta» (ha/hg), «Carrera» (ca/cg).
+- Vista PALMARÉS: foto + tabla Temp.|Título (premios del jugador +
+  récords) u honesta «Sin datos para esta temporada.».
+- Zona GESTIÓN fija al pie con banda navy: `renewalHtml` +
+  `vestuarioHtml` + `saleHtml` + `buyBackHtml` intactos — cero
+  migración de harness ([data-renewbox], renew-preview/confirm,
+  captain-toggle, transfer-list/unlist, .renew--refused).
+- `styles.css`: bloque `.modal--ficha5`+`.pf5*` al final (banda lima
+  #64820A→#C8E63C, banda navy, chips slate/verde/plum, tabs papel).
+- `i18n.js`: +4 claves ×7 («Perfil», «Carrera», «Con esta camiseta»,
+  «Gestión»); el resto ya existían.
+- `captura-factory`: prep `ficha` nuevo (plantilla → open-ficha del
+  titular en último año).
+- Contratos preservados: `.ficha`, `.ficha__chip`, `.ficha__k`,
+  `.ficha__bio p`, `.ficha__meter`, `.ficha__premios .tag--award`,
+  `#modal-close`; smokes SIN tocar.
+
+**Verificado**: `npm test` 171/171, `npm run build` OK,
+smoke-ficha PASS (12 chips, bio por hechos ES/EN/DE, i18n),
+smoke-renovaciones 65/65, smoke-vestuario/premios/ventas/pantallas/
+i18n-zonas verdes; las 4 intocables sin tocar. Tabs verificadas con
+capturas extra (tecnicas/trayectoria/palmares).
+
+**Siguiente**: PV-13 — CAJA (`caja` + finHtml/credito; refs
+`~/pcf5-work/caja_real.png` + `real640/ingresos.png`). PV-12 (filial)
+sigue excluida por decisión. OJO: el crédito vive hoy en
+`modal--neg` — PV-13 lo migra al cromo de su pantalla.
+
+**Primer paso exacto**: localizar `caja()` en `public/js/app.js` y
+estudiar los harnesses que la leen (créditos/inversiones) antes de
+deducir el cromo de `caja_real.png`.
+
+## Estado anterior
 
 **PV-10 POR APROBAR** — PLANTILLA (`real640/plantilla.png` +
 análisis del preserve PCF5-log; `plantilla()` + cedidos) calcada:

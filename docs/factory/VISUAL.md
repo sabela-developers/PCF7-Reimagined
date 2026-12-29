@@ -35,7 +35,7 @@ Ref = captura real PCF5 en `~/pcf5-work/` o el repo preserve.
 | PV-08 | Negociación compra | `negociar` (modal) | cromo tabla PCF5 (`sel2_popup_1x.png`, `asset_prom_ofertas_dlg*.png`) | **POR APROBAR** (sesión 59): cromo `modal--neg5` — banda granate rayada con título plata, paneles blancos con título navy, cifra roja, campos celeste, botones negros (Ofertar oro / cláusula blanco / Abandonar rojo); capturas `pv08-negociar-{1920,1440}.png` |
 | PV-09 | Negociación venta | `negociarVenta` (modal) | cromo tabla PCF5 | **POR APROBAR** (sesión 60): reusa `modal--neg5` de PV-08, estrellas exactas + escudo comprador, Vender oro/Contraofertar blanco/Rechazar rojo; capturas `pv09-negventa-{1920,1440}.png` |
 | PV-10 | Plantilla | `plantilla` (+cedidos) | `real640/plantilla.png` | **POR APROBAR** (sesión 61): tabla por secciones navy con las tintas muestreadas, estrellas con medias, pareja AÑOS quedan/total (`contractTotal` nuevo sellado en todas las firmas), banderas de extranjero, rail filial+ambiente+parón; capturas `pv10-plantilla-{1920,1440}.png` |
-| PV-11 | Ficha de jugador | `ficha` (modal) | ficha PCF5 (sin captura; deducir de plantilla+sectec) | pendiente |
+| PV-11 | Ficha de jugador | `ficha` (modal) | `dbase_ui/pjug_*.png` (perfil/ct/tray/palm) | **POR APROBAR** (sesión 62): `modal--ficha5` — banda lima con el nombre, solapas PERFIL/C.TÉCNICAS/PALMARÉS/TRAYECTORIA, chips etiqueta/barra coloreada, campo+facetas, trayectoria honesta, zona GESTIÓN fija con las acciones intactas; capturas `pv11-ficha-{1920,1440}.png` |
 | PV-12 | Jóvenes promesas / filial | `filial` (oculto) | `real640/jovenes.png` | excluida (filial dormido por decisión) |
 | PV-13 | Caja | `caja` (+finHtml, credito) | `caja_real.png`, `real640/ingresos.png` | pendiente |
 | PV-14 | Decisiones + Junta | `decisiones` (+juntaHtml) | `real640/junta.png` | pendiente |
@@ -62,8 +62,10 @@ Ref = captura real PCF5 en `~/pcf5-work/` o el repo preserve.
   `f4*`) siguen `por aprobar` en sus filas del BACKLOG; esta tabla manda
   para el calco — aunque el usuario las aprobara, el rediseño PCF5 las
   reemplaza igualmente salvo las 4 intocables.
-- La ficha de jugador (PV-11) no tiene captura PCF5 localizada; si al
-  llegar a ella sigue sin referencia, se deduce de plantilla/sectec o se
-  pregunta en `PREGUNTAS.md`.
+- La ficha de jugador (PV-11) parecía sin captura PCF5; la referencia
+  real apareció en `~/pcf5-work/assets/dbase_ui/pjug_*.png` (la ficha
+  pjug del DBASE: banda lima + solapas + panel blanco). Regla útil:
+  antes de deducir un cromo, revisar `assets/dbase_ui/` y
+  `assets/` del pcf5-work.
 - El partido 3D de PCF5 (PV-21) no es calcoable 1:1 con nuestro visor 2D:
   se calca el cromo (marcador, barras, botonera), no el motor de juego.

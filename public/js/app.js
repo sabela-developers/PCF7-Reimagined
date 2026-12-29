@@ -635,6 +635,9 @@
      muere como carrera pero se conserva (spec directiva regla 3). */
   let ceseShown = false;
   let resultsView = null, clasView = null, calView = null, rivView = 'info', selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
+  /* PV-11 — solapas de la ficha pjug: tramo superior (perfil/técnicas/
+     palmarés/trayectoria) y mini-solapa de PERFIL (datos/seguimiento/notas). */
+  let fichaTab = 'perfil', fichaSub = 'datos';
   /* Estado de la ventana News extra (PV-05): competición del papel,
      sección del pie y semana — resets al entrar como rivView/calView. */
   let newsScope = 'liga', newsSec = 'fichajes', newsSem = 'actual';
@@ -5478,7 +5481,7 @@
         : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>`
         : p.intlAway ? `<span class="status status--warn">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}${t('Con la selección')}</span>`
         : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`;
-      const chip = (k, v) => `<div class="ficha__chip"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
+      const chip = (k, v, c) => `<div class="ficha__chip${c ? ' ' + c : ''}"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
       const ri = L.renewalInfo ? L.renewalInfo(id) : null;
       const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
       const contractTxt = p.loanFrom
@@ -5580,35 +5583,140 @@
       const recTagsHtml = recTags.length ? `<div class="ficha__premios">${recTags.map(x =>
         x === 'Leyenda' ? `<span class="tag tag--legend">${esc(t('Leyenda del club'))}</span>`
           : `<span class="tag tag--record" title="${esc(t(x))}">${esc(t('Récord del club'))}</span>`).join('')}</div>` : '';
+      /* PV-11 — calco de la ficha pjug del DBASE de PCF5 (referencia
+         ~/pcf5-work/assets/dbase_ui/pjug_perfil.png y hermanas):
+         solapas PERFIL|C.TÉCNICAS|PALMARÉS|TRAYECTORIA sobre panel
+         blanco, banda navy con el título del tramo, foto a la izquierda
+         y campos etiqueta-blanca/barra-color; mini-solapas
+         DATOS|SEGUIMIENTO|NOTAS dentro de PERFIL e IMPRIMIR|VOLVER al
+         pie como en el original. La zona GESTIÓN queda fija debajo del
+         panel: las acciones del mánager (renovar, brazalete, lista de
+         transferibles) siempre a mano. */
+      const f = p.f || {};
+      const y0f = parseInt(D.season, 10) || 2000;
+      const teamN = L.team(U).name;
+      const prevClub = f.pcl ? (PCF.packboot && PCF.packboot.alias ? PCF.packboot.alias(f.pcl) : f.pcl) : null;
+      const procedencia = p.loanFrom ? (p.loanFromName || '—')
+        : prevClub || (f.hg0 ? t('Cantera') : teamN);
+      /* Bandera del extranjero de la liga, mismo criterio que la
+         plantilla (nacionalidad canonizada distinta del país jugado). */
+      const ligaNatF = natCanon(fmapName(String(D.country || '')));
+      const natFlag = (() => {
+        const c = natCanon(p.nat);
+        return (c && c !== ligaNatF && window.PCFFlagIcons) ? ' ' + PCFFlagIcons.html(c) : '';
+      })();
+      const band5 = txt => `<div class="pf5band"><span>${txt}</span><i></i><i></i><i></i><i></i><i></i></div>`;
+      /* Las demarcaciones finas reales (pf principal + pf2): el punto del
+         campo y el pie de la foto salen de positionDefinition, que ya
+         normaliza los códigos heredados (LD→RB, DFC→CB…). */
+      const pfDefs = [];
+      [p.pf, p.pf2].forEach(x => {
+        (Array.isArray(x) ? x : [x]).forEach(v => {
+          const d = v && L.positionDefinition ? L.positionDefinition(v) : null;
+          if (d && !pfDefs.some(o => o.code === d.code)) pfDefs.push(d);
+        });
+      });
+      const pfTxt = pfDefs.length ? pfDefs.map(d => t(d.label)).join(' / ') : t(POS[p.pos]);
+      const photo = `<figure class="pf5__photo">${mktFaceHtml(p.id, null, true)}<figcaption>${esc(pfTxt)}</figcaption></figure>`;
+      /* PERFIL · datos personales — los campos etiqueta+barra del
+         original (slate los datos, verde la procedencia, malva la
+         economía y el vestuario). */
+      const datosHtml = `<div class="pf5__pd">${photo}
+          <div class="pf5__grid">
+            ${chip(t('Demarcación'), `<span class="tag pos-${p.pos}">${t(POS[p.pos])}</span>`, 'pf5f--slate')}
+            ${chip(t('Edad'), p.age != null ? t('{n} años', { n: p.age }) : '—', 'pf5f--slate')}
+            ${chip(t('Nacionalidad'), esc(p.nat || '—') + natFlag, 'pf5f--slate pf5f--wide')}
+            ${chip(t('Dorsal'), p.num, 'pf5f--slate')}
+            ${chip(t('Media'), p.med, 'pf5f--slate2')}
+            ${chip(t('Procedencia'), esc(procedencia), 'pf5f--green pf5f--wide')}
+            ${chip(t('Contrato'), contractTxt, 'pf5f--plum pf5f--wide')}
+            ${!p.loanFrom && L.clauseOf ? chip(t('Cláusula'), mMoney(L.clauseOf(p)), 'pf5f--plum') : ''}
+            ${chip(t('Ficha semanal'), p.loanFrom ? '—' : mMoney1(L.wageOf(p)), 'pf5f--plum')}
+            ${chip(t('Vestuario'), capR ? t(capR === 1 ? '© capitán' : '© {n}º capitán', { n: capR }) : t('sin brazalete'), 'pf5f--plum')}
+            ${lid != null ? chip(t('Liderazgo'), lid, 'pf5f--plum') : ''}
+            ${chip(t('Estado'), status, 'pf5f--slate2')}
+          </div></div>
+        ${bio.length ? `<section class="pf5__hist"><h3>${t('Su historia')}</h3><div class="ficha__bio">${bio.map(sent => `<p>${sent}</p>`).join('')}</div></section>` : ''}
+        <div class="ficha__meters">
+          <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(Math.round(p.moral))}</div>
+          <div class="ficha__meter"><span class="ficha__k">${t('Forma')}</span>${meter(Math.round(p.form))}</div>
+          ${confianza != null ? `<div class="ficha__meter"><span class="ficha__k">${t('Confianza')}</span>${meter(Math.round(confianza))}</div>` : ''}
+        </div>
+        ${premiosHtml}${recTagsHtml}`;
+      /* PERFIL · seguimiento — la fila de estadísticas de la temporada. */
+      const stt = L.statsOf(p.id);
+      const stCols = p.pos === 'POR'
+        ? [[t('Partidos'), stt.pj], [t('Minutos'), stt.mj], [t('Paradas'), stt.paradas], [t('Amarillas'), stt.ta], [t('Rojas'), stt.exp]]
+        : [[t('Partidos'), stt.pj], [t('Minutos'), stt.mj], [t('Goles'), stt.g], [t('Tiros'), stt.tiros], [t('Entradas'), stt.entradas], [t('Amarillas'), stt.ta], [t('Rojas'), stt.exp]];
+      const segHtml = `<div class="pf5tblw"><table class="pf5tbl"><thead><tr>${stCols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody><tr>${stCols.map(c => `<td>${c[1]}</td>`).join('')}</tr></tbody></table></div>`;
+      /* PERFIL · notas — el bloc del original, persistido por jugador. */
+      let noteTxt = '';
+      try { noteTxt = localStorage.getItem(`pcf7-fichanote-${p.id}`) || ''; } catch (e) { /* sin almacenamiento */ }
+      const notasHtml = `<textarea class="pf5notes" data-bind="fichanote" data-pid="${p.id}" placeholder="${esc(t('Escribe aquí tus notas…'))}" spellcheck="false">${esc(noteTxt)}</textarea>`;
+      /* C.TÉCNICAS — campo con su zona y las barras de facetas. */
+      const prim = pfDefs[0] || (L.positionDefinition ? L.positionDefinition({ DEF: 'CB', MED: 'CM', DEL: 'ST' }[p.pos] || '') : null);
+      const px = p.pos === 'POR' ? 50 : (prim ? Math.round(prim.lane * 100) : 50);
+      const py = p.pos === 'POR' ? 133 : (prim ? Math.round((1 - prim.depth) * 150) : 105);
+      const secDots = pfDefs.slice(1).map(d =>
+        `<circle cx="${Math.round(d.lane * 100)}" cy="${Math.round((1 - d.depth) * 150)}" r="3.6" fill="none" stroke="#fde047" stroke-width="1.6" opacity=".8"/>`).join('');
+      const prm = L.ensureParams(p);
+      const FAC = p.pos === 'POR'
+        ? [['PO', 'Portero'], ['RE', 'Reflejos'], ['CA', 'Calidad'], ['PA', 'Pase'], ['VE', 'Velocidad'], ['TI', 'Tiro']]
+        : [['VE', 'Velocidad'], ['RE', 'Reflejos'], ['CA', 'Calidad'], ['PA', 'Pase'], ['AG', 'Regate'], ['FE', 'Remate'], ['EN', 'Entradas'], ['TI', 'Tiro']];
+      const tecHtml = `<div class="pf5__tec">
+          <figure class="pf5__tecpitch"><svg viewBox="0 0 100 150" class="db-pitch" aria-hidden="true">
+            <rect width="100" height="150" fill="#2f8f3a"/><g fill="#000" opacity=".08">${[0, 2, 4, 6, 8].map(i => `<rect y="${i * 16.6}" width="100" height="16.6"/>`).join('')}</g>
+            <g stroke="#fff" stroke-width="1" fill="none" opacity=".9"><rect x="2" y="2" width="96" height="146"/><line x1="2" y1="75" x2="98" y2="75"/><circle cx="50" cy="75" r="11"/>
+            <rect x="26" y="2" width="48" height="22"/><rect x="38" y="2" width="24" height="8"/><rect x="26" y="126" width="48" height="22"/><rect x="38" y="140" width="24" height="8"/></g>
+            ${secDots}<circle cx="${px}" cy="${py}" r="11" fill="#fde047" opacity=".16"/><circle cx="${px}" cy="${py}" r="5.5" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>
+            <figcaption>${t('Por dónde juega')}…<b>${esc(pfTxt)}</b></figcaption></figure>
+          <div class="pf5__facs">${FAC.map(([k, lab]) => `<div class="pf5fac"><span class="pf5fac__l">${t(lab)}</span><span class="pf5fac__bar"><i style="width:${prm[k]}%"></i></span><b>${prm[k]}</b></div>`).join('')}</div>
+        </div>`;
+      /* PALMARÉS — los honores de la temporada y las marcas del club. */
+      const palRows = [
+        ...premiosJug.map(x => [PCF.perfil.seasonFmt(y0f), t(x.name) + (x.n > 1 ? ' ×' + x.n : '')]),
+        ...recTags.map(x => ['·', t(x === 'Leyenda' ? 'Leyenda del club' : 'Récord del club')])
+      ];
+      const palHtml = `<div class="pf5__palm">${photo}${palRows.length
+        ? `<div class="pf5tblw"><table class="pf5tbl"><thead><tr><th>${t('Temp.')}</th><th>${t('Título')}</th></tr></thead><tbody>${palRows.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`
+        : `<p class="pf5empty">${t('Sin datos para esta temporada.')}</p>`}</div>`;
+      /* TRAYECTORIA — la temporada anterior, la en curso y los totales
+         honestos (ha/hg y ca/cg son semilla del pack; lo jugado en la
+         partida se suma encima como hace el libro de récords). */
+      const sfmt = PCF.perfil.seasonFmt;
+      const haTot = (p.signed ? 0 : (f.ha || 0)) + (stt.pj || 0);
+      const hgTot = (p.signed ? 0 : (f.hg || 0)) + (stt.g || 0);
+      const caTot = (f.ca || 0) + (stt.pj || 0);
+      const cgTot = (f.cg || 0) + (stt.g || 0);
+      const trayRows = [];
+      if (f.pa) trayRows.push([sfmt(y0f - 1), (f.j === y0f && prevClub) ? prevClub : teamN, f.pa, f.pg || 0]);
+      trayRows.push([sfmt(y0f), teamN, stt.pj || 0, stt.g || 0]);
+      if (haTot > (stt.pj || 0)) trayRows.push([t('Con esta camiseta'), teamN, haTot, hgTot]);
+      if (caTot > haTot) trayRows.push([t('Carrera'), '—', caTot, cgTot]);
+      const trayHtml = `<div class="pf5__palm">${photo}<div class="pf5tblw"><table class="pf5tbl">
+          <thead><tr><th>${t('Temp.')}</th><th>${t('Equipo')}</th><th>${t('Part.')}</th><th>${t('Gol.')}</th></tr></thead>
+          <tbody>${trayRows.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div></div>`;
+      const TABS5 = [['perfil', 'Perfil'], ['tecnicas', 'C.Técnicas'], ['palmares', 'Palmarés'], ['trayectoria', 'Trayectoria']];
+      const SUBS5 = [['datos', 'Datos'], ['seguimiento', 'Seguimiento'], ['notas', 'Notas']];
+      if (!TABS5.some(x => x[0] === fichaTab)) fichaTab = 'perfil';
+      if (!SUBS5.some(x => x[0] === fichaSub)) fichaSub = 'datos';
+      const views5 = {
+        perfil: [t('Datos personales'), ({ datos: datosHtml, seguimiento: segHtml, notas: notasHtml })[fichaSub]],
+        tecnicas: [t('Características técnicas'), tecHtml],
+        palmares: [t('Palmarés'), palHtml],
+        trayectoria: [t('Trayectoria'), trayHtml]
+      };
+      const [bandTxt, viewHtml] = views5[fichaTab];
       return {
-        tag: t('Ficha de jugador'), title: `${p.num}. ${p.name}`,
-        html: `<div class="ficha">
-          <div class="ficha__head">
-            <span class="ficha__num">${p.num}</span>
-            <div class="ficha__chips">
-              ${chip(t('Demarcación'), `<span class="tag pos-${p.pos}">${t(POS[p.pos])}</span>`)}
-              ${chip(t('Edad'), p.age != null ? t('{n} años', { n: p.age }) : '—')}
-              ${chip(t('Nacionalidad'), esc(p.nat || '—'))}
-              ${chip(t('Media'), p.med)}
-              ${chip(t('Contrato'), contractTxt)}
-              ${!p.loanFrom && L.clauseOf ? chip(t('Cláusula'), mMoney(L.clauseOf(p))) : ''}
-              ${chip(t('Vestuario'), capR ? t(capR === 1 ? '© capitán' : '© {n}º capitán', { n: capR }) : t('sin brazalete'))}
-              ${lid != null ? chip(t('Liderazgo'), lid) : ''}
-              ${chip(t('Estado'), status)}
-            </div>
+        tag: t('Ficha de jugador'), title: `${p.num}. ${p.name}`, cls: 'modal--ficha5',
+        html: `<div class="ficha pf5">
+          <nav class="pf5__tabs" role="tablist">${TABS5.map(([k, lab]) => `<button type="button" role="tab" aria-selected="${fichaTab === k}" class="pf5__tab${fichaTab === k ? ' is-on' : ''}${k === 'palmares' && !palRows.length ? ' is-empty' : ''}" data-action="ficha-tab" data-arg="${k}">${t(lab)}</button>`).join('')}</nav>
+          <div class="pf5__panel">${band5(bandTxt)}${viewHtml}</div>
+          <div class="pf5__row">
+            ${fichaTab === 'perfil' ? `<nav class="pf5__subs">${SUBS5.map(([k, lab]) => `<button type="button" class="pf5__sub${fichaSub === k ? ' is-on' : ''}" data-action="ficha-sub" data-arg="${k}">${t(lab)}</button>`).join('')}</nav>` : '<span class="pf5__rowspace"></span>'}
+            <div class="pf5__btns"><button class="btn pf5__bprint" data-action="ficha-print" data-arg="${p.id}">${t('Imprimir')}</button><button class="btn pf5__bback" data-action="close">${t('Volver')}</button></div>
           </div>
-          ${renewalHtml}
-          ${vestuarioHtml}
-          ${saleHtml}
-          ${buyBackHtml}
-          <div class="ficha__bio">${bio.map(sent => `<p>${sent}</p>`).join('')}</div>
-          <div class="ficha__meters">
-            <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(p.moral)}</div>
-            <div class="ficha__meter"><span class="ficha__k">${t('Forma')}</span>${meter(p.form)}</div>
-            ${confianza != null ? `<div class="ficha__meter"><span class="ficha__k">${t('Confianza')}</span>${meter(confianza)}</div>` : ''}
-          </div>
-          ${premiosHtml}
-          ${recTagsHtml}
+          <div class="pf5__gest">${band5(t('Gestión'))}<div class="pf5__gestin">${renewalHtml}${vestuarioHtml}${saleHtml}${buyBackHtml}</div></div>
         </div>`
       };
     },
@@ -7869,6 +7977,7 @@
     if (name === 'calendario') calView = null;
     if (name === 'rival') rivView = 'info';
     if (name === 'noticias') { newsScope = 'liga'; newsSec = 'fichajes'; newsSem = 'actual'; }
+    if (name === 'ficha' && (current !== 'ficha' || String(currentArg) !== String(arg))) { fichaTab = 'perfil'; fichaSub = 'datos'; }
     selSlot = null;
     const wasOpen = !$('#modal').hidden;
     current = name;
@@ -9311,7 +9420,11 @@
       refresh(); renderInfo();
     },
     'auto-xi'() { L.autoPick(); selSlot = null; Sound.click(); refresh(); renderInfo(); },
-    'open-ficha'(id) { Sound.click(); open('ficha', id); }
+    'open-ficha'(id) { Sound.click(); open('ficha', id); },
+    /* PV-11 — solapas de la ficha pjug e imprimir (botón del cromo PCF5). */
+    'ficha-tab'(k) { fichaTab = String(k); Sound.click(); refresh(); },
+    'ficha-sub'(k) { fichaSub = String(k); Sound.click(); refresh(); },
+    'ficha-print'() { Sound.click(); window.print(); }
   };
 
   function syncVolume(key) {
@@ -9412,6 +9525,12 @@
       e.target.style.setProperty('--v', `${((Number(e.target.value) - min) / (max - min)) * 100}%`);
     }
     if (!k) return;
+    /* Notas de la ficha pjug (PV-11): se graban directas en localStorage
+       sin repintar — el textarea conservaría el foco y el texto vivo. */
+    if (k === 'fichanote') {
+      try { localStorage.setItem(`pcf7-fichanote-${e.target.dataset.pid}`, e.target.value); } catch (err) { /* sin almacenamiento */ }
+      return;
+    }
     const v = Number(e.target.value);
     const s = S();
     const set = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };

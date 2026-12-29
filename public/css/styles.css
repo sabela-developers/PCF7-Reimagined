@@ -9405,3 +9405,245 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
   .scr--p5 .p5plant{grid-template-columns:1fr}
   .scr--p5 .p5plant .p5rail{flex-direction:row;flex-wrap:wrap}
 }
+
+/* ---------- PV-11 FICHA DE JUGADOR pjug (modal--ficha5) ----------
+   Calco de la ficha de jugador del DBASE de PCF5
+   (~/pcf5-work/assets/dbase_ui/pjug_perfil.png y hermanas): banda lima
+   con el nombre, solapas biseladas, panel blanco con banda navy del
+   tramo, foto a la izquierda, campos etiqueta-blanca/barra-color,
+   mini-solapas amarillas DATOS|SEGUIMIENTO|NOTAS, IMPRIMIR|VOLVER al
+   pie y la zona GESTIÓN fija del mánager. */
+.modal--ficha5 .modal__panel{width:min(760px,100%);border-radius:4px;
+  background:linear-gradient(180deg,#c6cfe2,#a9b4cd);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  box-shadow:0 10px 40px rgba(10,16,34,.55),2px 3px 8px rgba(20,30,50,.4)}
+/* cabecera: la banda lima del título original con el nombre en relieve */
+.modal--ficha5 .modal__head{padding:0;position:relative;min-height:44px;
+  background:linear-gradient(180deg,#a9cc2e,#7ba112 55%,#64820a);
+  border-bottom:2px solid #3f5604}
+.modal--ficha5 .modal__head::before,.modal--ficha5 .modal__head::after{
+  content:'';position:absolute;top:0;bottom:0;width:88px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 10px,transparent 10px 20px)}
+.modal--ficha5 .modal__head::before{left:0;border-right:1px solid rgba(0,0,0,.25)}
+.modal--ficha5 .modal__head::after{right:0;border-left:1px solid rgba(0,0,0,.25)}
+.modal--ficha5 .modal__tag{display:none}
+.modal--ficha5 .modal__title{flex:1;text-align:center;padding:9px 60px;
+  font:800 22px/1.1 var(--font-sport);letter-spacing:.1em;color:#fff;
+  text-shadow:0 1px 0 #2c3d02,0 -1px 0 rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.45)}
+.modal--ficha5 .modal__close{position:absolute;top:50%;right:8px;transform:translateY(-50%);
+  width:30px;height:30px;border-radius:2px;z-index:2;
+  background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+  color:#ffdf00;font-size:15px}
+.modal--ficha5 .modal__close:hover{background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a);color:#ffe95c}
+.modal--ficha5 .modal__body{padding:10px 14px 12px;color:#1a2a5a;
+  scrollbar-width:thin;scrollbar-color:#000080 #e8ecf4}
+.modal--ficha5 .modal__body::-webkit-scrollbar{width:10px}
+.modal--ficha5 .modal__body::-webkit-scrollbar-track{background:#e8ecf4;border:1px solid #c9cfdd}
+.modal--ficha5 .modal__body::-webkit-scrollbar-thumb{background:#000080;border:2px solid #e8ecf4}
+/* el pie lo cubren IMPRIMIR|VOLVER dentro de la ficha, como el original */
+.modal--ficha5 .modal__foot{display:none}
+
+/* solapas superiores: trapecios grises biselados, la viva en blanco */
+.modal--ficha5 .pf5__tabs{display:flex;gap:3px;align-items:flex-end;padding:0 4px}
+.modal--ficha5 .pf5__tab{padding:7px 22px 6px 14px;border:0;cursor:pointer;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 100%,0 100%);
+  font:800 12.5px/1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+  color:#2a3550;background:linear-gradient(180deg,#e4e6ec,#c4c9d6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.modal--ficha5 .pf5__tab:hover{background:linear-gradient(180deg,#f0f2f6,#d4d9e4)}
+.modal--ficha5 .pf5__tab.is-on{color:#0000be;background:linear-gradient(180deg,#fff,#eef0f6);
+  box-shadow:inset 0 1px 0 #fff;padding-bottom:8px;margin-bottom:-2px}
+.modal--ficha5 .pf5__tab.is-empty:not(.is-on){opacity:.5}
+
+/* panel blanco con su banda navy de tramo (la del original lleva las
+   cinco columnas navy a la derecha) */
+.modal--ficha5 .pf5__panel{margin-top:-1px;padding:0 0 14px;
+  background:linear-gradient(180deg,#fff,#f4f5f9);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  border-radius:2px;box-shadow:2px 3px 8px rgba(20,30,50,.28)}
+.modal--ficha5 .pf5band{display:flex;align-items:center;gap:6px;margin:0 0 12px;
+  padding:6px 12px;
+  background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+  font:800 15px/1.2 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.modal--ficha5 .pf5band span{flex:1}
+.modal--ficha5 .pf5band i{width:8px;height:20px;background:#00008f}
+.modal--ficha5 .pf5band i:nth-of-type(2){width:6px}
+.modal--ficha5 .pf5band i:nth-of-type(3){width:5px}
+.modal--ficha5 .pf5band i:nth-of-type(4){width:4px}
+.modal--ficha5 .pf5band i:nth-of-type(5){width:3px}
+
+/* PERFIL — foto izquierda + campos etiqueta/barra a la derecha */
+.modal--ficha5 .pf5__pd{display:grid;grid-template-columns:180px minmax(0,1fr);
+  gap:16px;padding:0 14px}
+.modal--ficha5 .pf5__photo{margin:0;text-align:center}
+.modal--ficha5 .pf5__photo .mkt-face{display:block;width:170px;height:196px;
+  margin:0 auto;border:3px solid #fff;outline:2px solid #8a94a8;
+  box-shadow:3px 4px 8px rgba(20,30,50,.35);background:#dfe4ee}
+.modal--ficha5 .pf5__photo .mkt-face__img{object-fit:cover;object-position:50% 12%}
+.modal--ficha5 .pf5__photo figcaption{margin-top:7px;
+  font:800 11.5px/1.3 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;
+  color:#0000be}
+.modal--ficha5 .pf5__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px;align-content:start}
+.modal--ficha5 .pf5f--wide{grid-column:span 2}
+/* el campo pjug: etiqueta blanca de tapa sobre barra de color con el dato */
+.modal--ficha5 .ficha__chip{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  border-radius:2px;overflow:hidden;background:#fff}
+.modal--ficha5 .ficha__chip .ficha__k{display:block;padding:3px 8px;
+  font:800 10.5px/1.2 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+  color:#111;background:linear-gradient(180deg,#fff,#e8ebf2)}
+.modal--ficha5 .ficha__chip>b{display:block;padding:5px 8px;min-height:24px;
+  font:700 13.5px/1.2 var(--font-sport);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.4);
+  background-color:#3d5070;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.02) 45%,rgba(0,0,0,.22));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 3px rgba(0,0,0,.25);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal--ficha5 .ficha__chip.pf5f--slate>b{background-color:#3d5070}
+.modal--ficha5 .ficha__chip.pf5f--slate2>b{background-color:#2a3f66}
+.modal--ficha5 .ficha__chip.pf5f--green>b{background-color:#1e5a1e}
+.modal--ficha5 .ficha__chip.pf5f--plum>b{background-color:#4a2360}
+.modal--ficha5 .ficha__chip>b .tag{margin:0}
+.modal--ficha5 .ficha__chip>b .status{padding:0;font-size:12px;color:#ffe95c}
+.modal--ficha5 .ficha__chip>b .flag{display:inline-block;width:20px;height:14px;
+  vertical-align:-2px;margin-left:6px;border-radius:2px;overflow:hidden}
+.modal--ficha5 .ficha__chip>b .flag svg{display:block;width:100%;height:100%}
+
+/* Su historia: bio por hechos bajo los datos personales */
+.modal--ficha5 .pf5__hist{margin:12px 14px 0}
+.modal--ficha5 .pf5__hist h3{margin:0 0 4px;
+  font:800 12.5px/1.2 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;
+  color:#0000be}
+.modal--ficha5 .ficha__bio{padding:8px 12px;
+  background:linear-gradient(180deg,#fff,#f4f6fb);
+  border:1px solid #aab2c6;border-radius:2px}
+.modal--ficha5 .ficha__bio p{margin:0 0 6px;font:600 13px/1.45 var(--font-sport);color:#1a2a5a}
+.modal--ficha5 .ficha__bio p:last-child{margin-bottom:0}
+/* metros moral/forma/confianza: etiqueta + pista navy */
+.modal--ficha5 .ficha__meters{display:flex;gap:10px;flex-wrap:wrap;margin:10px 14px 0}
+.modal--ficha5 .ficha__meter{display:flex;align-items:center;gap:8px;flex:1;min-width:170px}
+.modal--ficha5 .ficha__meter .ficha__k{padding:3px 8px;border-radius:2px;
+  font:800 10.5px/1.2 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+  color:#111;background:linear-gradient(180deg,#fff,#e8ebf2);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4}
+.modal--ficha5 .ficha__meter .meter{flex:1;display:flex;align-items:center;gap:6px}
+.modal--ficha5 .ficha__meter .meter .bar{flex:1;height:14px;border-radius:2px;
+  border:2px solid #5a6478;background:#dfe4ee;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.modal--ficha5 .ficha__meter .meter .bar i{display:block;height:100%;width:var(--v);
+  background:linear-gradient(180deg,#4a74d8,#0000be 55%,#000096)}
+.modal--ficha5 .ficha__meter .meter b{font:800 12px/1 var(--font-sport);color:#1a2a5a}
+.modal--ficha5 .ficha__premios{display:flex;gap:6px;flex-wrap:wrap;margin:10px 14px 0}
+
+/* fila inferior: mini-solapas amarillas + IMPRIMIR|VOLVER */
+.modal--ficha5 .pf5__row{display:flex;align-items:flex-end;gap:10px;margin-top:6px}
+.modal--ficha5 .pf5__rowspace{flex:1}
+.modal--ficha5 .pf5__subs{display:flex;gap:3px}
+.modal--ficha5 .pf5__sub{padding:6px 18px 5px 12px;border:0;cursor:pointer;
+  clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);
+  font:800 11.5px/1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+  color:#3d3a05;background:linear-gradient(180deg,#f5ee5e,#d4cb22)}
+.modal--ficha5 .pf5__sub:hover{background:linear-gradient(180deg,#faf4a0,#e4dc3a)}
+.modal--ficha5 .pf5__sub.is-on{color:#1a2a5a;background:linear-gradient(180deg,#fff,#eef0f6)}
+.modal--ficha5 .pf5__btns{margin-left:auto;display:flex;gap:8px}
+.modal--ficha5 .pf5__btns .btn{padding:7px 18px;border-radius:2px;
+  font:800 13px/1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+  box-shadow:2px 2px 4px rgba(20,30,50,.4)}
+.modal--ficha5 .pf5__bprint{color:#fff;
+  background:linear-gradient(180deg,#4a74d8,#0000be 55%,#000096)}
+.modal--ficha5 .pf5__bprint:hover:not(:disabled){background:linear-gradient(180deg,#5a84e8,#1010ce 55%,#0000a6)}
+.modal--ficha5 .pf5__bback{color:#fff;
+  background:linear-gradient(180deg,#5a8420,#3f6a10 55%,#2f5408)}
+.modal--ficha5 .pf5__bback:hover:not(:disabled){background:linear-gradient(180deg,#6a9430,#4f7a20 55%,#3f6418)}
+
+/* zona GESTIÓN: banda navy + paneles de acción del mánager */
+.modal--ficha5 .pf5__gest{margin-top:10px}
+.modal--ficha5 .pf5__gestin{display:flex;flex-direction:column;gap:8px;padding:0 2px}
+.modal--ficha5 .renew{margin:0;padding:0}
+.modal--ficha5 .renew>.btn{margin:0}
+.modal--ficha5 .renew__box{padding:10px;margin-top:6px;
+  background:linear-gradient(180deg,#fff,#f4f5f9);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  border-radius:2px}
+.modal--ficha5 .renew__box .ficha__chip{flex:1;min-width:150px}
+.modal--ficha5 .renew__title{font:800 13px/1.2 var(--font-sport);letter-spacing:.08em;
+  text-transform:uppercase;color:#0000be;margin-bottom:4px}
+.modal--ficha5 .renew__terms{font:600 12.5px/1.4 var(--font-sport);color:#1a2a5a}
+.modal--ficha5 .renew__facts{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.modal--ficha5 .renew__actions{display:flex;gap:8px;margin-top:8px}
+.modal--ficha5 .renew--refused{padding:8px 12px;
+  background:linear-gradient(180deg,#fff,#f4f5f9);
+  border:2px solid #a80000;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  border-radius:2px;color:#a80000}
+.modal--ficha5 .renew--refused span{display:block;color:#5a3040;font-size:12px}
+.modal--ficha5 .renew--vestuario{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.modal--ficha5 .pf5__gestin .btn{padding:7px 16px;border-radius:2px;
+  font:700 13px/1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;color:#fff;
+  background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+  box-shadow:2px 2px 4px rgba(20,30,50,.4)}
+.modal--ficha5 .pf5__gestin .btn:hover:not(:disabled){background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a)}
+.modal--ficha5 .pf5__gestin .btn--go{color:#ffdf00}
+.modal--ficha5 .pf5__gestin .btn--ghost{color:#ff4d4d}
+.modal--ficha5 .pf5__gestin .note{margin:0;font:600 12.5px/1.4 var(--font-sport);color:#3a4a68}
+.modal--ficha5 .pf5__gestin .neg__fld{display:flex;flex-direction:column;gap:3px;
+  font:700 11px/1.2 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;color:#0000be}
+.modal--ficha5 .pf5__gestin .neg__in{min-width:110px;padding:6px 8px;border-radius:2px;
+  border:2px solid #8a94a8;border-top-color:#5a6478;border-left-color:#5a6478;
+  background:#d6e4f0;color:#1a2a5a;font:700 13px/1.2 var(--font-sport)}
+.modal--ficha5 .pf5__gestin .prom{align-items:center}
+
+/* C.TÉCNICAS — campo con la zona + barras de facetas */
+.modal--ficha5 .pf5__tec{display:grid;grid-template-columns:200px minmax(0,1fr);
+  gap:18px;padding:0 14px}
+.modal--ficha5 .pf5__tecpitch{margin:0;text-align:center}
+.modal--ficha5 .pf5__tecpitch figcaption{margin-top:8px;text-align:left;
+  font:800 12px/1.35 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;
+  color:#0000be}
+.modal--ficha5 .pf5__tecpitch figcaption b{display:block;color:#1a2a5a}
+.modal--ficha5 .pf5__facs{display:flex;flex-direction:column;gap:7px;align-content:start}
+.modal--ficha5 .pf5fac{display:flex;align-items:center;gap:8px}
+.modal--ficha5 .pf5fac__l{flex:none;width:110px;padding:3px 8px;border-radius:2px;
+  font:800 10.5px/1.2 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;
+  color:#111;background:linear-gradient(180deg,#fff,#e8ebf2);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4}
+.modal--ficha5 .pf5fac__bar{flex:1;height:15px;border-radius:2px;
+  border:2px solid #5a6478;background:#dfe4ee;box-shadow:inset 0 1px 2px rgba(0,0,0,.25);overflow:hidden}
+.modal--ficha5 .pf5fac__bar i{display:block;height:100%;
+  background:linear-gradient(180deg,#4a74d8,#0000be 55%,#000096)}
+.modal--ficha5 .pf5fac b{min-width:26px;text-align:right;
+  font:800 13px/1 var(--font-sport);color:#1a2a5a}
+
+/* tablas de tramo: cabecera gris, primera columna celeste, filas blancas */
+.modal--ficha5 .pf5__palm{display:flex;gap:16px;padding:0 14px;align-items:flex-start}
+.modal--ficha5 .pf5__palm .pf5tblw{flex:1;min-width:0}
+.modal--ficha5 .pf5tblw{padding:0 14px;margin-top:4px}
+.modal--ficha5 .pf5__palm .pf5tblw{padding:0;margin-top:0}
+.modal--ficha5 .pf5tbl{width:100%;border-collapse:collapse;background:#fff;
+  font:600 13px/1.2 var(--font-sport);color:#1a2a5a}
+.modal--ficha5 .pf5tbl th{padding:6px 10px;border:1px solid #9aa2b8;
+  background:linear-gradient(180deg,#eef0f6,#d9dde8);
+  font:800 12px/1 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;color:#111}
+.modal--ficha5 .pf5tbl td{padding:7px 10px;border:1px solid #c4cad8;text-align:center}
+.modal--ficha5 .pf5tbl td:first-child{background:#ccd8f0;font-weight:800}
+.modal--ficha5 .pf5empty{margin:0;padding:14px;text-align:center;
+  font:600 13px/1.4 var(--font-sport);color:#3a4a68}
+
+/* NOTAS: el bloc del original */
+.modal--ficha5 .pf5notes{display:block;width:calc(100% - 28px);min-height:150px;
+  margin:0 14px;padding:10px 12px;resize:vertical;
+  border:2px solid #8a94a8;border-top-color:#5a6478;border-left-color:#5a6478;
+  border-radius:2px;background:#fff;color:#1a2a5a;
+  font:600 13.5px/1.5 var(--font-sport)}
+.modal--ficha5 .pf5notes:focus{outline:2px solid #0000be;outline-offset:0}
+
+@media (max-width:1180px){
+  .modal--ficha5 .pf5__pd{grid-template-columns:1fr}
+  .modal--ficha5 .pf5__photo .mkt-face{width:140px;height:162px}
+  .modal--ficha5 .pf5__tec{grid-template-columns:1fr}
+  .modal--ficha5 .pf5__tecpitch .db-pitch{max-width:210px;margin:0 auto}
+  .modal--ficha5 .pf5__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal--ficha5 .pf5__palm{flex-direction:column}
+}

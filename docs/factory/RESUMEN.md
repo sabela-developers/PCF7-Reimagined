@@ -1,6 +1,47 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-11 FICHA DE JUGADOR calcada a la ficha pjug de PCF5 (sesión 62)
+
+**Hecho**: la referencia que VISUAL.md daba por perdida apareció en
+`~/pcf5-work/assets/dbase_ui/pjug_*.png` — la ficha pjug del DBASE de
+PCF5 (perfil/ct/tray/palm/title_*), y `database.js` ya portaba ese
+lenguaje. El modal del manager quedó `cls:'modal--ficha5'`: cabecera =
+banda lima `#64820A→#C8E63C` con «{dorsal}. {NOMBRE}»; solapas
+`.pf5__tab` PERFIL|C.TÉCNICAS|PALMARÉS|TRAYECTORIA sobre panel blanco
+con banda navy; sub-tabs DATOS|SEGUIMIENTO|NOTAS e IMPRIMIR/VOLVER al
+pie (acciones `ficha-tab`/`ficha-sub`/`ficha-print`, estado efímero
+`fichaTab`/`fichaSub` reseteado en `open()`). PERFIL: `.pf5__pd` con la
+foto grande a la izquierda y `.pf5__grid` de `.ficha__chip` — etiqueta
+blanca `.ficha__k` + barra `<b>` coloreada (`pf5f--slate/slate2/green/
+plum`, `--wide` para las largas), con bandera `.flag` del extranjero
+(nat≠liga canonizada), procedencia (pcl/cantera/cedido) y contrato/
+cláusula/ficha/vestuario/liderazgo/estado; debajo «Su historia» (bio
+por hechos) y los metros. C.TÉCNICAS: campo vertical con el punto en
+pf (`positionDefinition`) + «Por dónde juega…» pf/pf2 + barras de
+facetas `ensureParams`. TRAYECTORIA: foto + tabla Temp.|Equipo|Part.|
+Gol. — anterior (pa/pg, club pcl), en curso (statsOf), «Con esta
+camiseta» (ha/hg), «Carrera» (ca/cg). PALMARÉS: tabla de honores/
+récords u honesto «sin datos». Zona GESTIÓN fija al pie con
+`renewalHtml`/`vestuarioHtml`/`saleHtml`/`buyBackHtml` intactos — cero
+migración de harness ([data-renewbox], renew-preview/confirm,
+captain-toggle, transfer-list/unlist, .renew--refused).
+
+**Iteraciones visuales**: 3 (bandera gigante — `.flag` es el span, no
+el svg; metros con decimales largos → `Math.round`; la barra `<b>` del
+chip encogida por el `align-items:baseline` heredado → `stretch`).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK, smoke-ficha
+PASS (12 chips, bio ES/EN/DE), smoke-renovaciones 65/65, smoke-
+vestuario/premios/ventas/pantallas/i18n-zonas verdes sin tocar ningún
+harness; las 4 intocables sin tocar. Capturas
+`docs/factory/capturas/pv11-ficha-{1920,1440}.png` (prep `ficha` nuevo:
+Darío Silva en último año de contrato).
+
+**Estado**: PV-11 **POR APROBAR**. Siguiente: PV-13 — Caja
+(`caja_real.png` + `real640/ingresos.png`; PV-12 filial excluida).
+
+
 ## 2026-12-29 — PV-10 PLANTILLA calcada a «GESTION DE LA PLANTILLA» PCF5 (sesión 61)
 
 **Hecho**: `plantilla()` devuelve `cfg.p5` con la composición medida
