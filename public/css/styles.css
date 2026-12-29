@@ -11422,3 +11422,133 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 /* rama sin comunicado (la junta no cesó): nota en panel PCF5 */
 .p5cese__quiet{width:min(620px,100%);padding:22px 26px}
 .p5cese__quiet .note{margin:0;color:#1a2a5a;font:600 14.5px/1.5 var(--font-ui)}
+
+/* ---------- PV-26: FUTURO DEL MÁNAGER — «SELECCIÓN DE OFERTAS»
+     (calco PCF5 selofertas.png: tabla del mánager navy/acero arriba,
+     mesa de ofertas en filas lavanda con carril de índice oscuro) ---------- */
+.p5fut{flex:1;display:flex;flex-direction:column;gap:14px;width:100%;
+ max-width:none;margin:0;min-height:0}
+
+/* cabeceras de columna: navy itálico sobre blanco, corte por celda */
+.p5fut__hrow{display:grid;border-bottom:2px solid #0a0a0a;background:#fff}
+.p5fut__hrow>span{padding:5px 10px;font:italic 700 12.5px/1 var(--font-sport);
+ letter-spacing:.14em;color:#000080;text-transform:uppercase;
+ border-left:1px solid #9aa4b4;min-width:0;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+.p5fut__hrow>span:first-child{border-left:0}
+.p5fut__hrow--mgr{grid-template-columns:34px 24fr 28fr 22fr 26fr}
+.p5fut__hrow--ofr{grid-template-columns:34px 36fr 24fr 30fr 118px}
+
+/* el carril de índice: celda navy oscura con número oro (slot PCF5) */
+.p5fut__ix{display:flex;align-items:center;justify-content:center;
+ font:800 13px/1 var(--font-sport);color:#cdd4ff;background:#1a1a4e}
+
+/* celdas de datos: tinta navy sobre lavanda claro */
+.p5fut__c{display:flex;align-items:center;gap:8px;min-width:0;
+ padding:7px 10px;font:600 13.5px/1.15 var(--font-sport);letter-spacing:.05em;
+ white-space:nowrap;overflow:hidden;border-left:1px solid #0a0a0a}
+.p5fut__c>*{min-width:0}
+.p5fut__c b,.p5fut__c>span{overflow:hidden;text-overflow:ellipsis}
+
+/* tabla del mánager: el slot de la carrera (navy|acero como saveui) */
+.p5fut__mgr{flex:none;background:#fff;border:2px solid #0a0a0a;
+ border-top-color:#d0d9e6;border-left-color:#d0d9e6;
+ box-shadow:0 8px 22px rgba(0,0,20,.4)}
+.p5fut__mrow{display:grid;grid-template-columns:34px 24fr 28fr 22fr 26fr;
+ margin:5px;border:1px solid #0a0a0a}
+.p5fut__mrow .p5fut__ix{color:#ffdf00}
+.p5fut__mrow .p5fut__c--mgr{background:#0000a0;color:#eef2ff;
+ text-transform:uppercase;font-weight:700}
+.p5fut__mrow .p5fut__c--eq{background:#4b6dac;color:#e6eeff}
+.p5fut__mrow .p5fut__c--eq .mini-crest{width:24px;height:24px;flex:none}
+.p5fut__mrow .p5fut__c--dv{background:#0000a0;color:#eef2ff;
+ text-transform:uppercase}
+.p5fut__mrow .p5fut__c--ob{background:#4b6dac;color:#e6eeff;
+ flex-wrap:wrap;row-gap:3px;white-space:normal}
+.p5fut__st{flex:none;font-style:normal;font:700 10px/1 var(--font-sport);
+ letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border-radius:2px;
+ background:rgba(255,255,255,.14)}
+.p5fut__st.is-ok{color:#7dff9a}
+.p5fut__st.is-bad{color:#ff8a7a}
+.p5fut__st.is-mid{color:#ffdf00}
+
+/* la mesa: banda navy «OFERTAS PARA» y filas lavanda del original */
+.p5fut__box{flex:1;display:flex;flex-direction:column;min-height:0;
+ background:#fff;border:2px solid #0a0a0a;
+ border-top-color:#d0d9e6;border-left-color:#d0d9e6;
+ box-shadow:0 8px 22px rgba(0,0,20,.4)}
+.p5fut__band{display:flex;align-items:center;gap:14px;padding:7px 16px;
+ background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+ border-bottom:2px solid #000060}
+.p5fut__band b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;font:700 15px/1.2 var(--font-sport);letter-spacing:.1em;
+ text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.p5fut__bandn{flex:none;font:600 11px/1 var(--font-tech);letter-spacing:.1em;
+ text-transform:uppercase;color:#aab4e8}
+.p5fut__list{flex:1;min-height:0;overflow-y:auto;padding:5px;
+ display:flex;flex-direction:column}
+.p5fut__ofr{display:grid;grid-template-columns:34px 36fr 24fr 30fr 118px;
+ min-height:44px;flex:none;border:1px solid #0a0a0a;margin-bottom:4px;
+ background:#c8d0f0}
+/* la mesa sigue dibujando huecos vacíos bajo la última fila, como la
+   retícula del original (cromo, no datos) */
+.p5fut__fill{flex:1;min-height:44px;margin-top:4px;display:grid;
+ grid-template-columns:34px 1fr;border:1px solid #0a0a0a}
+.p5fut__fill i{display:block;
+ background:repeating-linear-gradient(180deg,#2a2a6e 0 44px,#0a0a0a 44px 45px)}
+.p5fut__fill b{display:block;
+ background:repeating-linear-gradient(180deg,#c8d0f0 0 44px,#0a0a0a 44px 45px)}
+.p5fut__ofr .p5fut__ix{background:#2a2a6e}
+.p5fut__ofr .p5fut__c{background:#c8d0f0;color:#1a2a5a}
+.p5fut__ofr .p5fut__c--eq{background:#d8e0f8;gap:10px}
+.p5fut__ofr .mini-crest{width:26px;height:26px;flex:none}
+.p5fut__ofrn{display:flex;flex-direction:column;gap:1px;min-width:0}
+.p5fut__ofrn b{font:700 14px/1.15 var(--font-sport);letter-spacing:.04em;
+ text-transform:uppercase;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis;color:#14142e}
+.p5fut__ofrn small{font:600 10.5px/1.2 var(--font-tech);letter-spacing:.08em;
+ text-transform:uppercase;color:#4a5480;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis}
+.p5fut__ofr .p5fut__c--ob{font-style:italic}
+.p5fut__ofr .p5fut__c--go{justify-content:center;padding:4px 6px;
+ background:#0000a0}
+/* la renovación del club señalada en oro (como el slot propio del selector) */
+.p5fut__ofr.is-renew{box-shadow:inset 0 0 0 2px #d4bf00}
+.p5fut__ofr.is-renew .p5fut__c--eq{background:#efe6b8}
+/* firmada en verde, el resto descartadas atenuadas */
+.p5fut__ofr.is-signed{box-shadow:inset 0 0 0 2px #0a8a3a}
+.p5fut__ofr.is-signed .p5fut__c--eq{background:#cfe8c8}
+.p5fut__ofr.is-off{filter:grayscale(.55) opacity(.7)}
+.p5fut__sign{width:100%;padding:7px 4px;border:1px solid #0a0a0a;
+ border-radius:2px;cursor:pointer;
+ background:linear-gradient(180deg,#3c3c3c,#0a0a0a);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+ color:#ffdf00;font:700 12px/1 var(--font-sport);letter-spacing:.1em;
+ text-transform:uppercase}
+.p5fut__sign:hover{filter:brightness(1.3);color:#ffe95c}
+.p5fut__stamp{font:700 11px/1 var(--font-sport);letter-spacing:.12em;
+ text-transform:uppercase;color:#7dff9a}
+.p5fut__stamp.is-off{color:#8a90b8}
+.p5fut__empty{padding:26px 18px;text-align:center;
+ font:italic 600 13.5px/1.4 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#4a5480}
+
+/* botonera: molde negro PCF5, SEGUIR verde (como el original) */
+.p5fut__act{display:flex;gap:14px;flex:none;justify-content:flex-end}
+.p5fut__btn{display:flex;align-items:center;justify-content:center;
+ gap:12px;padding:11px 22px;border-radius:3px;cursor:pointer;
+ background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.5);
+ font:700 15px/1 var(--font-sport);letter-spacing:.08em;
+ text-transform:uppercase;color:#3ce06e;text-shadow:0 1px 2px #000}
+.p5fut__btn:hover{color:#7dffa0;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 12px rgba(0,0,0,.6)}
+.p5fut__btn:active{transform:translateY(1px)}
+.p5fut__btn--go::before{content:'▶';color:#3ce06e;font-size:13px}
+.p5fut__btn--go:hover::before{color:#7dffa0}
+
+/* la barra de estado queda pegada al pie del cuerpo */
+.p5fut .p5status{flex:none;margin-top:0}
+.p5fut__quiet{width:min(620px,100%);margin:auto;padding:22px 26px}
+.p5fut__quiet .note{margin:0;color:#1a2a5a;font:600 14.5px/1.5 var(--font-ui)}

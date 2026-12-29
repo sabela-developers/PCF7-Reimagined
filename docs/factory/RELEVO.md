@@ -1,10 +1,78 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 75 — fase PV: **PV-25 POR APROBAR**).
-Siguiente en cola: **PV-26 — Futuro del mánager** (`futuro`;
-`real640/selofertas.png`).
+Actualizado: 2026-12-29 (sesión 76 — fase PV: **PV-26 POR APROBAR**).
+Siguiente en cola: **PV-27 — Campeón** (`campeon`;
+`real640/supercopa.png`).
 
 ## Estado
+
+**PV-26 POR APROBAR** — FUTURO DEL MÁNAGER (`futuro()` en
+`public/js/app.js` ~l.7014, pantalla p5 — entra por
+`data-open="futuro"` del modal de fin o por SEGUIR con la mesa sin
+decidir). Calco del «SELECCIÓN DE OFERTAS» de PCF5
+(`~/pcf5-work/real640/selofertas.png` + `selofertas2.png`).
+Capturas para tu OK en
+`docs/factory/capturas/pv26-futuro-{1920,1440}.png` (prep `futuro`).
+
+**Hecho** (a la primera):
+- `app.js` `futuro()` reescrito → `p5:true`, título «Selección de
+  ofertas». Cuerpo `.fut.p5fut`:
+  - `.p5fut__mgr` — tabla del mánager como el slot del selector
+    PCF5: cabeceras MÁNAGER|EQUIPO|DIVISIÓN|OBJETIVO navy-itálicas
+    sobre blanco y fila navy `#0000A0`/acero `#4B6DAC` (carril `#`
+    oro, nombre, escudo+club, liga, objetivo de la junta resuelto
+    con chip `.p5fut__st` Cumplido/Fracasado/En riesgo/En el
+    objetivo — wrap limpio a 1440).
+  - `.p5fut__box` — mesa «OFERTAS PARA {name}»: banda navy con
+    temporada+recuento a la derecha, cabecera de columnas y filas
+    lavanda `#c8d0f0/#d8e0f8` `.p5fut__ofr` (índice en carril
+    `#2a2a6e` | escudo+equipo con meta ficha·años / «Renovación del
+    club» | división — liga propia o `o.league` extranjera — |
+    objetivo | acción: `.p5fut__sign` Firmar/Renovar negro-oro o
+    `.p5fut__stamp` Firmado verde/Descartada atenuada). `is-renew`
+    tinta oro, `is-signed` verde, `is-off` grayscale. `.p5fut__fill`
+    dibuja huecos vacíos de la retícula bajo la última fila (cromo,
+    como los slots libres del original).
+  - `.p5fut__act` — SEGUIR negro-verde («Jugar la {season}» /
+    «…en el {club}») tras la firma; «Empezar una nueva carrera»
+    en el punto muerto (lista vacía + `.p5fut__empty`).
+  - `.p5status` — lectura: aviso sin renovación + pista de firma /
+    comunicado de la decisión firmada (+ nota del staff que se
+    queda si hay marcha) / punto muerto.
+- `styles.css`: bloque `.p5fut*` al EOF (~l.11430). La rama sin mesa
+  (temporada en curso) → `.p5panel .p5fut__quiet`.
+- `i18n.js`: +1 clave ×7 — «Selección de ofertas» (todas las demás
+  ya existían: Mánager/Equipo/División/Objetivo, Ofertas para,
+  Firmar/Renovar/Firmado/Descartada, estados de objetivo).
+- Harnesses migrados en la misma tarea: `smoke-directiva` §20
+  (`.fut__card`→`.p5fut__ofr`, `.fin__hero__name`→`.p5fut__mgrname`);
+  `captura-factory` prep `futuro` espera `#screen .p5fut__ofr`.
+- Retirados del DOM viejo: `.fut__grid`/`.fut__card`/`.fut__head`/
+  `.fut__fig`/`.fut__obj`/`.fut__stamp` (el sello renace como
+  `.p5fut__stamp`), el hero `.fin__hero`, `.caja-warn`/`.caja-note`
+  (la lectura vive en `.p5status`). El CSS viejo `.fut*` queda
+  inerte.
+
+**Contratos intactos**: `.fut`/`data-fut`,
+`.fut [data-action="next-season"]` («Jugar la…»),
+`data-action="oferta-sign" data-arg`, `#modal-body
+[data-open="futuro"]` (enlace del modal de fin), `data-action=
+"to-launcher"` en el punto muerto.
+
+**Verificación**: `npm test` 171/171; `npm run build` OK;
+smoke-directiva VERDE (§17-21: api/generación/firma/persistencia/
+UI — grid 8, renov+firmada+7 descartadas, «Jugar la 2001/2002 en el
+CA Osasuna», salto de banquillo e2e OK); smoke-pantallas PASS
+(intocables intactas). Capturas
+`docs/factory/capturas/pv26-futuro-{1920,1440}.png` (prep `futuro`)
+revisadas contra `selofertas.png`: tabla del mánager, mesa lavanda
+con carril de índice, huecos de la retícula, status bar y VOLVER —
+sin scroll general a ambas resoluciones.
+
+**Siguiente: PV-27 — Campeón** (`campeon`;
+`real640/supercopa.png` — la escena del alirón).
+
+## Estado anterior
 
 **PV-25 POR APROBAR** — CESE (`cese()` en `public/js/app.js`
 ~l.6862, pantalla `p5` — entra por `open('cese')` cuando

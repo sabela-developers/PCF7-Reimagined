@@ -732,16 +732,16 @@ await page.click('#modal-body [data-open="futuro"]');
 await page.waitForTimeout(900);
 const uiFut = await page.evaluate(() => ({
   screen: !!document.querySelector('#screen .fut, .fut'),
-  grid: document.querySelectorAll('.fut__card').length,
-  renov: !!document.querySelector('.fut__card.is-renew'),
-  firmada: !!document.querySelector('.fut__card.is-signed .fut__stamp'),
-  descartadas: document.querySelectorAll('.fut__stamp.is-off').length,
+  grid: document.querySelectorAll('.p5fut__ofr').length,
+  renov: !!document.querySelector('.p5fut__ofr.is-renew'),
+  firmada: !!document.querySelector('.p5fut__ofr.is-signed .p5fut__stamp'),
+  descartadas: document.querySelectorAll('.p5fut__stamp.is-off').length,
   comenzar: (document.querySelector('.fut [data-action="next-season"]') || { textContent: '' }).textContent.trim(),
-  hero: (document.querySelector('.fut .fin__hero__name') || { textContent: '' }).textContent.trim(),
+  hero: (document.querySelector('.fut .p5fut__mgrname') || { textContent: '' }).textContent.trim(),
 }));
 console.log('  pantalla del futuro:', JSON.stringify(uiFut));
 check(uiFut.screen && uiFut.grid >= 1, `la pantalla del futuro no se abrió (${JSON.stringify(uiFut)})`);
-check(uiFut.renov, 'sin tarjeta de renovación marcada');
+check(uiFut.renov, 'sin fila de renovación marcada');
 check(uiFut.firmada, 'la oferta firmada no muestra el sello');
 check(uiFut.descartadas === uiFut.grid - 1, 'las ofertas no firmadas no quedaron descartadas');
 check(/Jugar la/.test(uiFut.comenzar), `sin botón de comenzar la temporada nueva (${uiFut.comenzar})`);

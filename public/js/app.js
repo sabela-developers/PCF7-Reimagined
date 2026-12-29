@@ -7002,11 +7002,15 @@
 
     /* La mesa de ofertas del verano (factory F-13, spec directiva regla
        4): renovación del club si el palco la ofrece, llamadas de la
-       liga y del extranjero escaladas por reputación — cada tarjeta con
+       liga y del extranjero escaladas por reputación — cada oferta con
        el objetivo que esa junta fijaría y la ficha implícita. La firma
        decide el banquillo de la próxima temporada y la transición la
        ejecuta; sin renovación ni llamadas, el punto muerto es honesto:
-       la carrera queda en el aire con salida a una nueva. */
+       la carrera queda en el aire con salida a una nueva.
+       PV-26: calco del «SELECCIÓN DE OFERTAS» de PCF5
+       (~/pcf5-work/real640/selofertas.png) — tabla del mánager arriba
+       (slot navy/acero con el objetivo resuelto) y mesa de ofertas en
+       filas claras con su acción al final. */
     futuro() {
       const of = L.boardOffers ? L.boardOffers() : null;
       const mgrName = D.userManager || t('el mánager');
@@ -7015,65 +7019,94 @@
       const tm = L.team(U) || {};
       if (!of) {
         return {
-          tag: t('La Junta'), title: t('Futuro del mánager'),
-          html: `<div class="field"><p class="note">${t('La temporada sigue en curso: el mercado de banquillos se mueve cuando cae el telón.')}</p></div>`
+          tag: t('La Junta'), title: t('Selección de ofertas'), p5: true,
+          html: `<div class="fut p5fut"><div class="p5panel p5fut__quiet"><p class="note">${t('La temporada sigue en curso: el mercado de banquillos se mueve cuando cae el telón.')}</p></div></div>`
         };
       }
       const decided = of.decided;
+      const b = L.boardRead ? L.boardRead() : null;
       const crestOf = o => {
         const tt = o.kind === 'foreign'
           ? { id: o.teamId, name: o.name, colors: o.colors || ['#666', '#ddd'], pattern: o.pattern || 'solid' }
           : L.team(o.teamId);
-        return tt ? G.crest(tt, 'mini-crest mini-crest--lg fut__crest') : '';
+        return tt ? G.crest(tt, 'mini-crest') : '';
       };
-      /* Cada oferta como carta de banquillo (F-34): escudo grande, la
-         ficha como cifra protagonista y el objetivo en una línea — el
-         contrato en años queda en chip, nada de filas k/v. */
-      const cardOferta = o => {
+      /* La fila del mánager es el slot que negocia (en PCF5 la tabla de
+         arriba lista las carreras guardadas: la nuestra es una sola) —
+         nombre, club, división y el objetivo de la junta ya resuelto al
+         cerrar la temporada. */
+      const stObj = { done: ['is-ok', t('Cumplido')], failed: ['is-bad', t('Fracasado')],
+        risk: ['is-mid', t('En riesgo')], ontrack: ['is-mid', t('En el objetivo')] };
+      const objCell = b && b.objective
+        ? `${esc(t(b.objective.label))}${b.status && stObj[b.status]
+            ? ` <i class="p5fut__st ${stObj[b.status][0]}">${stObj[b.status][1]}</i>` : ''}`
+        : '·';
+      const mgrTbl = `<div class="p5fut__mgr">
+        <div class="p5fut__hrow p5fut__hrow--mgr">
+          <span class="p5fut__ix"></span><span>${t('Mánager')}</span><span>${t('Equipo')}</span><span>${t('División')}</span><span>${t('Objetivo')}</span>
+        </div>
+        <div class="p5fut__mrow">
+          <span class="p5fut__ix"><b>1</b></span>
+          <span class="p5fut__c p5fut__c--mgr p5fut__mgrname">${esc(mgrName)}</span>
+          <span class="p5fut__c p5fut__c--eq">${G.crest(tm, 'mini-crest')}<b>${esc(tm.name || '')}</b></span>
+          <span class="p5fut__c p5fut__c--dv">${esc(D.leagueName || '')}</span>
+          <span class="p5fut__c p5fut__c--ob">${objCell}</span>
+        </div>
+      </div>`;
+      /* Cada oferta como fila de la mesa (selofertas): índice en el
+         carril oscuro, escudo+equipo con la ficha y los años en la meta,
+         la división que ficharía y el objetivo que esa junta fija; la
+         acción vive en la celda final — Firmar/Renovar hasta decidir,
+         sello después. */
+      const ofrRow = (o, i) => {
         const own = o.kind === 'renew';
         const firmada = decided && decided.id === o.id;
-        const liga = o.kind === 'foreign' ? o.league
-          : own ? t('Renovación del club') : (D.leagueName || '');
-        return `<article class="fut__card${own ? ' is-renew' : ''}${firmada ? ' is-signed' : ''}">
-          <header class="fut__head">${crestOf(o)}
-            <span class="fut__club"><b>${esc(o.name)}</b><span class="fut__meta">${esc(liga)}</span></span>
-          </header>
-          <div class="fut__fig"><span class="fut__figk">${t('Ficha')}</span>
-            <b class="fut__sal">${mMoney(o.salary)}</b>
-            <span class="fut__figs">${t('{n} años', { n: o.years })}</span></div>
-          <div class="fut__obj"><span class="fut__objk">${t('Objetivo del club')}</span>
-            <b class="fut__objv">${esc(t(o.objective.label))}</b></div>
-          ${decided
-            ? `<span class="fut__stamp${firmada ? '' : ' is-off'}">${t(firmada ? 'Firmado' : 'Descartada')}</span>`
-            : `<button class="btn btn--go" data-action="oferta-sign" data-arg="${esc(o.id)}">${t(own ? 'Renovar' : 'Firmar')}</button>`}
-        </article>`;
+        const liga = o.kind === 'foreign' ? o.league : (D.leagueName || '');
+        const meta = `${own ? `${t('Renovación del club')} · ` : ''}${t('Ficha')} ${mMoney(o.salary)} · ${t('{n} años', { n: o.years })}`;
+        return `<div class="p5fut__ofr${own ? ' is-renew' : ''}${decided ? (firmada ? ' is-signed' : ' is-off') : ''}">
+          <span class="p5fut__ix"><b>${i + 1}</b></span>
+          <span class="p5fut__c p5fut__c--eq">${crestOf(o)}<span class="p5fut__ofrn"><b>${esc(o.name)}</b><small>${esc(meta)}</small></span></span>
+          <span class="p5fut__c p5fut__c--dv">${esc(liga || '—')}</span>
+          <span class="p5fut__c p5fut__c--ob">${esc(t(o.objective.label))}</span>
+          <span class="p5fut__c p5fut__c--go">${decided
+            ? `<span class="p5fut__stamp${firmada ? '' : ' is-off'}">${t(firmada ? 'Firmado' : 'Descartada')}</span>`
+            : `<button class="p5fut__sign" data-action="oferta-sign" data-arg="${esc(o.id)}">${t(own ? 'Renovar' : 'Firmar')}</button>`}</span>
+        </div>`;
       };
-      const hero = `<div class="fin__hero cese__hero">
-        ${G.crest(tm, 'mini-crest mini-crest--lg')}
-        <span class="fin__hero__id">
-          <span class="fin__hero__k">${t('El mercado de banquillos')}</span>
-          <span class="fin__hero__name">${t('Ofertas para {name}', { name: mgrName })}</span>
-          <span class="fin__hero__meta">${esc(D.season)} · ${of.list.length === 1 ? t('1 oferta sobre la mesa') : t('{n} ofertas sobre la mesa', { n: of.list.length })}</span>
-        </span></div>`;
-      const sinRenov = of.list.length && !of.list.some(o => o.kind === 'renew') && !decided
-        ? `<p class="caja-warn">${t('El club no te ofrece la renovación: las sillas que se mueven son las de otros.')}</p>` : '';
-      const vacio = !of.list.length
-        ? `<p class="note">${t('El club deja expirar tu contrato y ningún otro banquillo ha llamado: la carrera se queda en el aire. Puedes repasar la temporada desde el escritorio o empezar una nueva.')}</p>
-           <div class="confirm__actions"><button class="btn btn--go" data-action="to-launcher">${t('Empezar una nueva carrera')}</button></div>`
-        : '';
+      const sinRenov = of.list.length && !of.list.some(o => o.kind === 'renew') && !decided;
+      const vacio = !of.list.length;
       const accion = decided
-        ? `<div class="confirm__actions"><button class="btn btn--go" data-action="next-season">${decided.kind === 'renew'
+        ? `<div class="p5fut__act"><button class="p5fut__btn p5fut__btn--go" data-action="next-season">${decided.kind === 'renew'
             ? t('Jugar la {season}', { season: nextSeason })
             : t('Jugar la {season} en el {club}', { season: nextSeason, club: decided.name })}</button></div>`
-        : of.list.length ? `<p class="caja-note">${t('Firma una de las ofertas para fijar tu banquillo la próxima temporada.')}</p>` : '';
-      const notaStaff = decided && decided.kind !== 'renew'
-        ? `<p class="caja-note">${t('El equipo de trabajo se queda en el {club}: en el banquillo nuevo tocará contratar de nuevo.', { club: tm.name || '' })}</p>` : '';
+        : vacio
+          ? `<div class="p5fut__act"><button class="p5fut__btn p5fut__btn--go" data-action="to-launcher">${t('Empezar una nueva carrera')}</button></div>`
+          : '';
+      const estado = vacio
+        ? t('El club deja expirar tu contrato y ningún otro banquillo ha llamado: la carrera se queda en el aire. Puedes repasar la temporada desde el escritorio o empezar una nueva.')
+        : decided
+          ? (decided.kind === 'renew'
+              ? t('El mánager renueva su contrato con el club para la próxima temporada.')
+              : `${t('El mánager firma su marcha: la próxima temporada dirigirá al {club}.', { club: decided.name })} ${t('El equipo de trabajo se queda en el {club}: en el banquillo nuevo tocará contratar de nuevo.', { club: tm.name || '' })}`)
+          : `${sinRenov ? `${t('El club no te ofrece la renovación: las sillas que se mueven son las de otros.')} ` : ''}${t('Firma una de las ofertas para fijar tu banquillo la próxima temporada.')}`;
       return {
-        tag: t('La Junta'), title: t('Futuro del mánager'),
-        html: `<div class="fut" data-fut>${hero}
-          ${sinRenov}
-          ${of.list.length ? `<div class="fut__grid">${of.list.map(cardOferta).join('')}</div>` : ''}
-          ${vacio}${accion}${notaStaff}
+        tag: t('La Junta'), title: t('Selección de ofertas'), p5: true,
+        html: `<div class="fut p5fut" data-fut>
+          ${mgrTbl}
+          <div class="p5fut__box">
+            <div class="p5fut__band"><b>${t('Ofertas para {name}', { name: mgrName })}</b>
+              <span class="p5fut__bandn">${esc(D.season)} · ${of.list.length === 1 ? t('1 oferta sobre la mesa') : t('{n} ofertas sobre la mesa', { n: of.list.length })}</span></div>
+            <div class="p5fut__hrow p5fut__hrow--ofr">
+              <span class="p5fut__ix"></span><span>${t('Equipo')}</span><span>${t('División')}</span><span>${t('Objetivo')}</span><span class="p5fut__go"></span>
+            </div>
+            <div class="p5fut__list">
+              ${of.list.length ? of.list.map(ofrRow).join('')
+                : `<div class="p5fut__empty">${t('{n} ofertas sobre la mesa', { n: 0 })}</div>`}
+              <div class="p5fut__fill" aria-hidden="true"><i></i><b></b></div>
+            </div>
+          </div>
+          ${accion}
+          <div class="p5status">${estado}</div>
         </div>`
       };
     },

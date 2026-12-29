@@ -1,6 +1,38 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-26 FUTURO DEL MÁNAGER calcado a «SELECCIÓN DE OFERTAS» de PCF5 (sesión 76)
+
+**Hecho**: `futuro()` devuelve `p5:true` y título «Selección de
+ofertas» — calco de `selofertas.png`. Arriba, la tabla del mánager
+como el slot del selector PCF5: cabeceras MÁNAGER|EQUIPO|DIVISIÓN|
+OBJETIVO navy-itálicas sobre blanco y una fila navy/acero con el
+nombre, el club con escudo, la liga y el objetivo de la junta ya
+resuelto (chip Cumplido/Fracasado/En riesgo/En el objetivo). Abajo,
+la mesa «OFERTAS PARA {name}»: banda navy con temporada+recuento,
+filas lavanda con carril de índice oscuro — escudo+equipo con la
+ficha y los años en la meta, división (la liga propia o la
+extranjera), objetivo y la celda de acción (botón negro-oro
+Firmar/Renovar; tras la firma, sello Firmado verde y el resto
+Descartada atenuada). La renovación del club se marca en oro, la
+firmada en verde. `.p5fut__fill` dibuja los huecos vacíos de la
+retícula bajo la última fila, como los slots libres del original.
+Botonera: SEGUIR negro-verde («Jugar la {season}» / «…en el
+{club}») tras decidir, «Empezar una nueva carrera» en el punto
+muerto; la lectura (aviso sin renovación, pista de firma,
+comunicado de la decisión, punto muerto) vive en `.p5status`.
+Harnesses migrados: smoke-directiva §20 (`.fut__card`→`.p5fut__ofr`,
+`.fin__hero__name`→`.p5fut__mgrname`) y prep `futuro` de
+captura-factory. i18n: +«Selección de ofertas» ×7.
+
+**Verificación**: `npm test` 171/171, `npm run build` OK,
+smoke-directiva VERDE (§17-21 completas: mesa determinista,
+firma+persistencia, UI con 8 filas — renov+firmada+7 descartadas,
+«Jugar la 2001/2002 en el CA Osasuna», salto de banquillo e2e),
+smoke-pantallas PASS (intocables intactas). Capturas:
+`capturas/pv26-futuro-{1920,1440}.png`.
+
+
 ## 2026-12-29 — PV-25 CESE calcado al navydlg de PCF5 (sesión 75)
 
 **Hecho**: `cese()` devuelve `p5:true` y cuerpo `.p5cese` — el diálogo

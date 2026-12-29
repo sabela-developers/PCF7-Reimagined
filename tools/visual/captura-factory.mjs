@@ -444,7 +444,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('#btn-play');
     await page.waitForSelector('#modal-body [data-open="futuro"]', { timeout: 10000 });
     await page.click('#modal-body [data-open="futuro"]');
-    await page.waitForSelector('#screen .fut__card', { timeout: 10000 });
+    await page.waitForSelector('#screen .p5fut__ofr', { timeout: 10000 });
     await page.waitForTimeout(600);
   }
 
