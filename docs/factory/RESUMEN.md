@@ -1,6 +1,38 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-09 NEGOCIACIÓN VENTA calcada al diálogo PCF5 (sesión 60)
+
+**Hecho**: el modal `negociarVenta()` (mesa vendedora, entrada `sale:`
+desde la lista de ofertas de Salidas) viste el mismo cromo `modal--neg5`
+de la mesa compradora de PV-08 — la pieza visual es compartida (banda
+granate rayada con título plata, paneles blancos con banda navy, cifra
+roja, campos celeste, botones negros). Solo el crédito (`caja`) sigue en
+`modal--neg` hasta PV-13. Diferencias propias de la mesa vendedora:
+`.neg__stars` en la cabecera siempre exactas (el jugador es nuestro —
+`o.med` sin niebla, sin ghost) junto al escudo del comprador; trío de
+acciones ordenado al patrón del diálogo — Vender `btn--go` oro →
+Contraofertar blanco → Rechazar `btn--ghost` rojo; la banda navy
+«El club comprador» también corona el panel del estado cerrado
+(vendido/rechazada/retirada/caducada/cláusula). Contratos intactos:
+`.neg__head`, `.neg__pane`, `.neg__deadline`, `input[data-counter]`,
+`data-salebuyback`, `sale-counter`, `sale-accept`, `sale-reject`,
+`.neg__log-list li`, `.neg__pane .note` en el estado final, `.note` con
+el aviso del % de reventa. El comentario del bloque CSS quedó
+actualizado (PV-08+PV-09).
+
+**Harnesses**: sin cambios — todos los contratos se conservan.
+Verificación: `npm test` 171/171, `npm run build` OK, smoke-negociacion
+0 fallos (modal venta UI: head/pane/deadline/counterIn/counterBtn/
+acceptBtn/rejectBtn/avisoSellOn/logUI + uiNote tras vender),
+smoke-ventas 0 fallos, smoke-pantallas PASS (las 4 intocables intactas),
+smoke-ojeadores-expedicion OK, smoke-i18n-zonas VERDE.
+
+**Estado**: PV-09 **POR APROBAR**. Capturas para tu OK en
+`docs/factory/capturas/pv09-negventa-{1920,1440}.png` (comparar con el
+cromo de diálogo de PCF5 y con `pv08-negociar-*.png` — misma pieza).
+Siguiente: PV-10 — Plantilla según `VISUAL.md` (`real640/plantilla.png`).
+
 ## 2026-12-29 — PV-08 NEGOCIACIÓN COMPRA calcada al diálogo PCF5 (sesión 59)
 
 **Hecho**: el modal `negociar()` (mesa compradora del mercado) viste el

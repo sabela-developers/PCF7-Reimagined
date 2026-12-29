@@ -4830,9 +4830,13 @@
       const week = (s.results || []).length;
       const restan = Math.max(0, o.expires - week);
       const tmBuyer = o.clubId ? L.team(o.clubId) : null;
+      /* PV-09: mismas estrellas de la cabecera de la mesa compradora —
+         aquí la media siempre es exacta (el jugador es nuestro). */
+      const starN = clamp(Math.round(o.med / 20), 1, 5);
       const cab = `<div class="neg__head">
         ${mktFaceHtml(o.pid, o.pos, true)}
         <div class="neg__who"><b>${esc(o.name)}</b>
+          <span class="neg__stars">${'★'.repeat(starN)}<i>${'★'.repeat(5 - starN)}</i></span>
           <span>${esc(L.team(U).name)}${o.age != null ? ` · ${o.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: o.med })}</span></div>
         ${tmBuyer ? `<span class="neg__club">${G.crest(tmBuyer, 'mini-crest mini-crest--lg')}<small>${esc(tmBuyer.short || tmBuyer.name)}</small></span>` : ''}
       </div>`;
@@ -4861,8 +4865,8 @@
           </div>
           <p class="note">${t('Con recompra pactada podrás recuperarlo al precio fijado durante dos temporadas.')}</p>
           <div class="neg__actions">
-            <button class="btn" data-action="sale-counter" data-arg="${o.id}">${t('Contraofertar')}</button>
             <button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
+            <button class="btn" data-action="sale-counter" data-arg="${o.id}">${t('Contraofertar')}</button>
             <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button>
           </div>
         </div>`;
@@ -4874,7 +4878,7 @@
           : o.status === 'withdrawn' ? t('El {club} se retiró de la negociación.', { club: o.clubName })
           : o.status === 'closed' ? t('La oferta se cerró al vender al jugador.')
           : t('La oferta caducó sin respuesta.');
-        paneHtml = `<div class="neg__pane"><p class="note">${esc(finTxt)}</p></div>`;
+        paneHtml = `<div class="neg__pane"><div class="neg__pane-title">${t('El club comprador')}</div><p class="note">${esc(finTxt)}</p></div>`;
       }
       /* La conversación de la oferta — los hechos se narran donde nacen
          (league.js empuja cada entrada al o.log). */
@@ -4895,7 +4899,7 @@
             <ul class="neg__log-list">${o.log.map(e => `<li>${esc((SALE_LOG_TXT[e.k] || (() => e.k))(e.params || {}))}</li>`).join('')}</ul></div>`
         : '';
       return {
-        tag: t('Salidas'), title: t('Negociación · {name}', { name: o.name }), cls: 'modal--neg',
+        tag: t('Salidas'), title: t('Negociación · {name}', { name: o.name }), cls: 'modal--neg5',
         html: `${cab}
           ${o.status === 'open' ? `<p class="neg__deadline">${t(restan <= 1 ? 'El comprador se retira esta semana' : 'La oferta caduca en {n} semanas', { n: restan })}</p>` : ''}
           ${paneHtml}${logHtml}`

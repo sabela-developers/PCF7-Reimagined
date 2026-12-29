@@ -9176,13 +9176,13 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 }
 
 /* ============================================================
-   PV-08 · NEGOCIACIÓN COMPRA — calco del diálogo PCF5
+   PV-08+PV-09 · NEGOCIACIÓN — calco del diálogo PCF5
    (~/pcf5-work/analysis/sel2_popup_1x.png + asset_prom_ofertas_dlg*):
    banda granate con el título en plata, cuerpo claro, paneles
    blancos con título en banda navy, cifras rojas, campos celeste
    y botones negros (acción oro / salida roja como CANCELAR-OK).
-   Solo la mesa compradora: la vendedora (PV-09) y el crédito
-   (PV-13) siguen en .modal--neg hasta su turno.
+   Mesa compradora (PV-08) y vendedora (PV-09): solo el crédito
+   (PV-13) sigue en .modal--neg hasta su turno.
    ============================================================ */
 .modal--neg5 .modal__panel{width:min(700px,100%);border-radius:4px;
  background:linear-gradient(180deg,#f4f5f9,#e8eaf2);

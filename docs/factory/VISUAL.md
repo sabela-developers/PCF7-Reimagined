@@ -33,7 +33,7 @@ Ref = captura real PCF5 en `~/pcf5-work/` o el repo preserve.
 | PV-06 | Fichar (mercado compra) | `fichar` | `fichar_real.png`, `real640/venta.png`, `real640/sectec.png` | **POR APROBAR** (sesión 57): tabla por demarcaciones ME/MO/RESCISIÓN/FICHA/EDAD, rail SECRETARIO+pestañas, capturas `pv06-fichar-{1920,1440}.png` |
 | PV-07 | Salidas / ofertas | `salidas` | `real640/ofertas.png` | **POR APROBAR** (sesión 58): navegador de clubes (pestañas verticales, planisferio amarillo con banderas-pin, banda negra, rejilla de escudos) + panel «ME ROL» con ofertas/transferibles/recompras + rail de bolsas; capturas `pv07-salidas-{1920,1440}.png` |
 | PV-08 | Negociación compra | `negociar` (modal) | cromo tabla PCF5 (`sel2_popup_1x.png`, `asset_prom_ofertas_dlg*.png`) | **POR APROBAR** (sesión 59): cromo `modal--neg5` — banda granate rayada con título plata, paneles blancos con título navy, cifra roja, campos celeste, botones negros (Ofertar oro / cláusula blanco / Abandonar rojo); capturas `pv08-negociar-{1920,1440}.png` |
-| PV-09 | Negociación venta | `negociarVenta` (modal) | cromo tabla PCF5 | pendiente |
+| PV-09 | Negociación venta | `negociarVenta` (modal) | cromo tabla PCF5 | **POR APROBAR** (sesión 60): reusa `modal--neg5` de PV-08, estrellas exactas + escudo comprador, Vender oro/Contraofertar blanco/Rechazar rojo; capturas `pv09-negventa-{1920,1440}.png` |
 | PV-10 | Plantilla | `plantilla` (+cedidos) | `real640/plantilla.png` | pendiente |
 | PV-11 | Ficha de jugador | `ficha` (modal) | ficha PCF5 (sin captura; deducir de plantilla+sectec) | pendiente |
 | PV-12 | Jóvenes promesas / filial | `filial` (oculto) | `real640/jovenes.png` | excluida (filial dormido por decisión) |

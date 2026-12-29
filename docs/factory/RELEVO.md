@@ -1,8 +1,29 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 59 — fase PV: PV-08 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 60 — fase PV: PV-09 POR APROBAR).
 
 ## Estado
+
+**PV-09 POR APROBAR** — NEGOCIACIÓN VENTA (modal `negociarVenta`,
+entrada `sale:`) calcada al cromo de diálogo PCF5 con el mismo
+`modal--neg5` de la mesa compradora (PV-08): pieza visual compartida —
+banda granate rayada con título plata, paneles blancos con banda navy,
+cifra roja `#a80000`, campos celeste `#d6e4f0`, botones negros.
+Diferencias propias: `.neg__stars` siempre exactas (jugador propio,
+sin ghost) + escudo del comprador; acciones Vender oro / Contraofertar
+blanco / Rechazar rojo; banda navy «El club comprador» también en el
+estado cerrado. Intento 1/3, a la primera. Capturas para tu OK en
+`docs/factory/capturas/pv09-negventa-{1920,1440}.png` (prep `contra`:
+oferta abierta + contra respondida + aviso del % de reventa).
+PV-01…PV-08 siguen POR APROBAR (`capturas/pv0N-*-{1920,1440}.png`).
+Solo el crédito (`caja`) queda en `modal--neg` hasta PV-13.
+Verificación: `npm test` 171/171, build OK, smokes negociacion/ventas/
+pantallas/ojeadores-expedicion/i18n-zonas verdes; las 4 intocables sin
+tocar.
+Siguiente: **PV-10** — PLANTILLA (`real640/plantilla.png` +
+`analysis/plant_real640.*` del repo preserve; `plantilla()` + cedidos).
+
+## Estado anterior
 
 **PV-08 POR APROBAR** — NEGOCIACIÓN COMPRA (modal `negociar`) calcada
 al cromo de diálogo PCF5 (`~/pcf5-work/analysis/sel2_popup_1x.png`,
