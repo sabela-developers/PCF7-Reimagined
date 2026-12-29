@@ -1,9 +1,57 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 70 — fase PV: **PV-20 POR APROBAR**).
-Siguiente en cola: **PV-21 — Partido (visor 2D)**.
+Actualizado: 2026-12-29 (sesión 71 — fase PV: **PV-21 POR APROBAR**).
+Siguiente en cola: **PV-22 — Configuración del partido**.
 
 ## Estado
+
+**PV-21 POR APROBAR** — PARTIDO EN DIRECTO (visor 2D `matchviz`; cromo
+calcado al `docs/pcf5-partido.bmp` del preserve — el 3D no es calcoable
+1:1, se calca el cromo —, spec INFOFUT `IF5PAMIT.HTM` para la flecha del
+jugador activo y los modos).
+
+**Hecho** (intento 2/3 — el 1º dejó dos ReferenceError por `st`/`s`
+fuera de ámbito, cazados por los smokes antes del commit):
+- `matchviz.js`: `opts.onCarrier` — viz = punto del lado en posesión más
+  cerca del balón, interactivo = `arc.ctl` —; `.mviz__ctlmark` = anillo +
+  flecha `.mviz__ctlarr` bajo los pies orientada a la portería rival por
+  `mir` (IF5PAMIT); `state().poss` (reparto de fases corridas en viz,
+  stats reales `arc.state().stats.poss` en arcade); `subDot` repinta la
+  placa si el plafeado salió.
+- `app.js` (`runMatch`, rama `vizMode`): `num` en `xiOf`; valla
+  `.mviz__hoard` sobre el campo — estadio real a la izquierda
+  (`fx.venue`/`team.stadium`), comp+jornada al centro
+  (`L.COMPS[open.e.comp]` + `fxLabel`, o Presentación/Amistoso), marca
+  «PC FÚTBOL» a la derecha —; placa `.mviz__tag` abajo-dcha (mini-kit
+  SVG procedural con `colors` del club + dorsal real del usuario +
+  nombre — el rival sin numeración enseña solo nombre); chip
+  `.mviz__poss` «POSESIÓN u·r» en la botonera repintado por minuto;
+  `.p5pan.is-live` compacta el careo (banda+escudo, sin ficha de
+  míster ni tira meta — la valla ya las nombra); `#match-actions` y
+  `#match-log` ocultos en vivo (botón Crónica despliega; al 90'
+  `finish()` los revela — vista de resultado); `quick`/`cronica`
+  intactos.
+- `styles.css`: bloque PV-21 al EOF — `.mviz` crece a 920px (780px si
+  vh<950 para que el directo quepa sin scroll), valla navy, placa
+  negro-oro, `.mviz__kit`, flecha, chip posesión, botonera acero panel5
+  (negro-oro + seg navy, `is-on` oro), keys/keycap claros, tl claro,
+  panel de cambios en chapa clara, careo live.
+- i18n +1 clave (`PC Fútbol`, marca invariable ×7).
+
+**Contratos verificados**: barra con exactamente 7 `data-action` (el
+chip no es botón), `.mviz__*` intactos, `#match-log` sigue recibiendo
+`li.ev` con `hidden` (los smokes leen `querySelectorAll`), Continuar +
+Moviola al Final, paridad de eventos/goles, liveCommit al cerrar.
+
+**Verificación**: `npm test` 171/171; `npm run build` OK; smokes
+partido-visual (0), partido-interactivo (0), tactica-real (0),
+pretemporada (OK), pantallas (PASS), copa (0), i18n-zonas (VERDE).
+Capturas `docs/factory/capturas/pv21-partido-{1920,1440}.png` (prep
+`viz`: campo en vivo pausado a media parte — scorebug careo, valla
+«LA ROSALEDA | LA LIGA · JORNADA 1 | PC FÚTBOL», placa del portador,
+botonera + POSESIÓN 10·90).
+
+## Estado anterior
 
 **PV-20 POR APROBAR** — PREVIA DEL PARTIDO (`partido()` en
 `public/js/app.js` ~l.8351-8478, sigue MODAL — los harnesses cierran por

@@ -10797,3 +10797,104 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  .modal--panel5 .match__actions{grid-template-columns:1fr}
  .p5pan__kpad{display:none}
 }
+
+/* ---------- PV-21: cromo del directo estilo PC Fútbol 5 ---------- */
+/* El visor crece dentro del panel: en directo el campo lo es todo. */
+.modal--panel5 .mviz{max-width:920px;margin-top:8px}
+
+/* valla publicitaria sobre el campo: estadio | competición · jornada | marca */
+.mviz__hoard{position:absolute;top:0;left:0;right:0;z-index:3;
+ display:flex;align-items:stretch;
+ font:700 11px/1 var(--font-sport);letter-spacing:.1em;text-transform:uppercase;
+ color:#f4f6ff;background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+ border-bottom:1px solid #000060;text-shadow:0 1px 2px rgba(0,0,0,.6);
+ pointer-events:none}
+.mviz__hoard-b{flex:none;display:flex;align-items:center;padding:3px 10px;
+ max-width:30%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mviz__hoard-b--r{border-left:1px solid rgba(255,215,80,.45);color:#ffdf00}
+.mviz__hoard-c{flex:1;display:flex;align-items:center;justify-content:center;
+ color:#ffdf00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* placa del portador abajo a la derecha: mini-kit + dorsal + nombre
+   (la «9 Ouedec» del 3D de PCF5) */
+.mviz__tag{position:absolute;right:10px;bottom:8px;z-index:3;
+ display:flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;
+ background:linear-gradient(180deg,#26262a,#08080a 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ border-radius:2px;color:#f4f6ff;pointer-events:none;
+ font:700 13px/1 var(--font-sport);letter-spacing:.06em;text-transform:uppercase}
+.mviz__tag b{color:#ffdf00;font-size:14px}
+.mviz__tag .mviz__kit{width:15px;height:17px;flex:none}
+
+/* flecha del jugador controlado, bajo los pies y hacia la portería rival
+   (IF5PAMIT: el jugador activo se distingue con una flecha) */
+.mviz__ctlarr{fill:#ffdf00;stroke:rgba(0,0,0,.65);stroke-width:.18;pointer-events:none}
+
+/* chip de posesión del tramo en la botonera */
+.mviz__poss{margin-left:auto;display:flex;align-items:center;gap:7px;
+ padding:5px 12px;
+ font:700 11.5px/1 var(--font-sport);letter-spacing:.08em;text-transform:uppercase;
+ color:#ffdf00;background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ border-radius:2px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.mviz__poss b{font:800 13px/1 var(--font-sport);letter-spacing:.03em}
+
+/* botonera en vivo con acero panel5: negro + oro sobre bandeja azulada */
+.modal--panel5 .mviz__bar{margin-top:6px;padding:5px 7px;gap:6px;
+ background:linear-gradient(180deg,#a8bacd,#8fa4bb);
+ border:2px solid #4a5a6e;border-top-color:#c8d4e2;border-left-color:#c8d4e2;
+ border-radius:2px}
+.modal--panel5 .mviz__bar .btn{padding:6px 10px;border-radius:2px;
+ font:700 11.5px/1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+ color:#ffdf00;background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ text-shadow:0 1px 2px rgba(0,0,0,.7);box-shadow:none}
+.modal--panel5 .mviz__bar .btn:hover:not(:disabled){background:linear-gradient(180deg,#4a4a4a,#1a1a1a 55%,#0a0a0a);color:#ffe95c}
+.modal--panel5 .mviz__seg{display:inline-flex;border:2px solid #000060;border-radius:2px;overflow:hidden}
+.modal--panel5 .mviz__seg button{padding:4px 10px;font:700 12px/1 var(--font-sport);
+ color:#ffb030;background:linear-gradient(180deg,#1a1a6e,#0000be 55%,#000096);
+ border:0;border-right:1px solid #000060;cursor:pointer;
+ text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.modal--panel5 .mviz__seg button:last-child{border-right:0}
+.modal--panel5 .mviz__seg button.is-on{color:#1a2a5a;background:linear-gradient(180deg,#ffe95c,#ffd750);text-shadow:none}
+.modal--panel5 .mviz__keys{color:#2a3a58}
+.modal--panel5 .mviz__keys .keycap{color:#14244a;background:linear-gradient(180deg,#fff,#e2e6ec);
+ border:1px solid #6a7a8c;border-top-color:#d8e0ea;border-left-color:#d8e0ea;box-shadow:0 1px 0 #fff inset}
+
+/* timeline sobre la bandeja clara */
+.modal--panel5 .mviz__tl{background:rgba(255,255,255,.75);border-color:#6a7a8c}
+.modal--panel5 .mviz__tl-fill{background:linear-gradient(90deg,#0000be,#1a1a6e)}
+
+/* panel de cambios con la chapa clara del modal */
+.modal--panel5 .mviz__panel{border:2px solid #4a5a6e;border-top-color:#c8d4e2;border-left-color:#c8d4e2;
+ border-radius:2px;background:linear-gradient(180deg,#e8edf4,#d9e1ec)}
+.modal--panel5 .mviz__panel-head b{font:700 12.5px/1 var(--font-sport);
+ letter-spacing:.08em;text-transform:uppercase;color:#14244a}
+.modal--panel5 .mviz__adv{color:#1a2a5a}
+.modal--panel5 .mviz__plans .mviz__lab{color:#2a3a58}
+.modal--panel5 .mviz__col>b{color:#2a3a58}
+.modal--panel5 .mviz__pick{color:#14244a}
+.modal--panel5 .mviz__pick i{color:#0000be}
+.modal--panel5 .mviz__pick em{color:#5a6a8a}
+.modal--panel5 .mviz__pick:hover:not([disabled]){background:rgba(26,58,106,.12);border-color:#8a94a8}
+.modal--panel5 .mviz__pick.is-sel{border-color:#0000be;background:rgba(0,0,190,.10)}
+.modal--panel5 .mviz__pick[disabled]{opacity:.4}
+.modal--panel5 .mviz__plans .seg button{color:#ffb030;
+ background:linear-gradient(180deg,#1a1a6e,#0000be 55%,#000096);
+ border:1px solid #000060;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.modal--panel5 .mviz__plans .seg button.is-on{color:#1a2a5a;
+ background:linear-gradient(180deg,#ffe95c,#ffd750);text-shadow:none}
+
+/* careo compactado en directo: banda navy + escudo; la ficha del míster
+   y la tira meta ceden el espacio al campo (la valla ya nombra estadio
+   y competición). Al 90' vuelve la vista de resultado. */
+.p5pan.is-live .p5pan__mgr{display:none}
+.p5pan.is-live .p5pan__body{padding:2px 0 0}
+.p5pan.is-live .p5pan__crest{width:34px;height:39px}
+.p5pan.is-live .match__venue{display:none}
+.p5pan.is-live .match__log{margin-top:8px}
+/* en alturas justas el campo cede para que el directo quepa entero
+   (scorebug + valla + botonera) sin scroll del modal */
+@media (max-height:950px){
+ .modal--panel5 .mviz{max-width:780px}
+}

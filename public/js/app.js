@@ -9023,7 +9023,7 @@
      fija el dibujo del partido. */
   function vizTeams(h, a) {
     const xiOf = tid => {
-      if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({ id: p.id, pos: p.pos, name: p.short }));
+      if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({ id: p.id, pos: p.pos, name: p.short, num: p.num }));
       return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s }));
     };
     const H = L.team(h), A = L.team(a);
@@ -9166,6 +9166,11 @@
       const compBtn = res.comp === 'amistoso'
         ? `<button class="btn" data-open="pretemporada">${t('Pretemporada')}</button>`
         : res.comp === 'liga' ? `<button class="btn" data-open="resultados">${t('Resultados de la jornada')}</button>` : `<button class="btn" data-open="competicion" data-arg="${res.comp}">${compName(L.COMPS[res.comp])}</button>`;
+      /* PV-21: al 90' el cromo en vivo cede a la vista de resultado —
+         la botonera de acciones vuelve y la crónica se despliega para
+         que el repaso quede a la vista. */
+      $('#match-actions').hidden = false;
+      if (log) log.hidden = false;
       $('#match-actions').innerHTML = `<button class="btn btn--go" data-action="close">${t('Continuar')}</button>
         <button class="btn btn--ghost" data-open="moviola">${t('Moviola')}</button>
         ${compBtn}
@@ -9179,7 +9184,13 @@
 
     /* Partido visual (F-21/F-22): el visor reproduce sobre el campo 2D lo
        que el partido abierto narra por tramos — la crónica sigue al lado
-       y el panel de Cambios (pausa) deja tocar once y plan en vivo. */
+       y el panel de Cambios (pausa) deja tocar once y plan en vivo.
+       PV-21 — el cromo del directo calcado al 3D de PCF5
+       (docs/pcf5-partido.bmp): valla publicitaria sobre el campo con la
+       competición y el estadio reales, la placa del portador abajo a la
+       derecha (mini-kit + dorsal + nombre, como «9 Ouedec»), la posesión
+       del tramo en la botonera, el careo compactado a banda+escudo y la
+       crónica plegada — el visor es todo campo (botón Crónica la abre). */
     if (vizMode) {
       const stage = document.createElement('div');
       stage.className = 'mviz';
@@ -9198,16 +9209,39 @@
           <button class="btn btn--ghost" data-action="viz-next">${t('Siguiente evento')}</button>
           <button class="btn btn--ghost" data-action="viz-changes">${t('Cambios')}</button>
           <button class="btn btn--ghost" data-action="viz-log">${t('Crónica')}</button>
+          <span class="mviz__poss" data-mviz-poss>${t('Posesión')} <b>–</b></span>
         </div>`;
       log.insertAdjacentElement('beforebegin', stage);
-      vizCtl = PCF.matchviz.mount(stage.firstElementChild, vizModelLive(open), {
-        onMinute: m => { clockEl.textContent = `${m}'`; },
+      const stageEl = stage.firstElementChild;
+      const model = vizModelLive(open);
+      const possEl = stage.querySelector('[data-mviz-poss]');
+      const paintPoss = () => {
+        if (!possEl || !vizCtl) return;
+        const p = vizCtl.state().poss;
+        possEl.querySelector('b').textContent = p == null ? '–'
+          : `${model.userHome ? p : 100 - p} · ${model.userHome ? 100 - p : p}`;
+      };
+      /* La placa del portador: mini-kit procedural del club + dorsal real
+         (el rival no tiene numeración en los datos — solo nombre). */
+      const kitChip = cols => `<svg class="mviz__kit" viewBox="0 0 16 18" aria-hidden="true"><path d="M5.2 1.4 2.2 3.6l1.7 2.6 1.3-.9v10.3h5.6V5.3l1.3.9 1.7-2.6-3-2.2h-2Q8.8 3.1 8 3.1T7.2 1.4Z" fill="${cols[0] || '#ffffff'}" stroke="${cols[1] || '#1e293b'}" stroke-width=".8" stroke-linejoin="round"/></svg>`;
+      const tagEl = document.createElement('div');
+      tagEl.className = 'mviz__tag';
+      tagEl.hidden = true;
+      const paintTag = info => {
+        if (!info || !info.name) return;
+        const cols = (info.side === 'h' ? model.home : model.away).colors || [];
+        tagEl.innerHTML = `${kitChip(cols)}${info.num != null ? `<b>${info.num}</b>` : ''}<span>${esc(info.name)}</span>`;
+        tagEl.hidden = false;
+      };
+      vizCtl = PCF.matchviz.mount(stageEl, model, {
+        onMinute: m => { clockEl.textContent = `${m}'`; paintPoss(); },
         onEvent: emit,
         onFinish: finish,
         feed: upto => L.liveFeed(upto),
         peek: upto => L.livePeek(upto),
         peekAll: upto => L.livePeekAll(upto),
         playLabel: e => { const k = VIZ_PLAY_LABEL(e); return k ? t(k) : null; },
+        onCarrier: paintTag,
         /* PI-2: el interactivo corre un reloj mucho más lento (el partido
            se JUEGA, no se repasa a los 75ms/minuto del visor) y la capa
            arcade con las teclas redefinibles de S.mcfg — los goles que
@@ -9221,6 +9255,19 @@
           fit: L.enduranceFormMul(),
         } : null,
       });
+      /* La valla: banda sobre el campo con la competición real al centro
+         y el estadio a la izquierda — como la tira de publicidad del 3D. */
+      const compTxt = open.e ? `${compName(L.COMPS[open.e.comp])} · ${fxLabel(open.fx)}` : t(open.f && open.f.pres ? 'Presentación' : 'Amistoso');
+      const venueTxt = (open.fx && open.fx.venue) || L.team(open.h).stadium || '';
+      stageEl.insertAdjacentHTML('afterbegin', `<div class="mviz__hoard">
+        <span class="mviz__hoard-b">${esc(venueTxt)}</span>
+        <span class="mviz__hoard-c">${esc(compTxt)}</span>
+        <span class="mviz__hoard-b mviz__hoard-b--r">${t('PC Fútbol')}</span></div>`);
+      stageEl.appendChild(tagEl);
+      const p5panEl = log.closest('.p5pan');
+      if (p5panEl) p5panEl.classList.add('is-live');
+      $('#match-actions').hidden = true;
+      log.hidden = true;
       /* La velocidad por defecto de la configuración (F-39) arranca el
          visor; la tecla de pausa redefinible ya manda aquí. */
       vizCtl.setSpeed(L.matchCfg().speed);

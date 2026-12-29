@@ -1,6 +1,40 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-21 PARTIDO EN DIRECTO calcado al cromo de PCF5 (sesión 71)
+
+**Hecho**: el visor 2D en vivo (`matchviz`) recibe el cromo del 3D de
+PCF5 (`docs/pcf5-partido.bmp` del preserve — el motor 3D no es
+calcoable, se calca el marco): valla `.mviz__hoard` navy sobre el campo
+(estadio real | comp·jornada | PC FÚTBOL), placa `.mviz__tag` abajo a la
+derecha estilo «9 Ouedec» (mini-kit procedural del club + dorsal real +
+nombre) que sigue al portador en visionado y al controlado en
+interactivo vía el hook `opts.onCarrier`, flecha `.mviz__ctlarr` bajo
+los pies del controlado orientada a la portería rival (spec
+`IF5PAMIT.HTM`), chip `POSESIÓN u·r` en la botonera alimentado por
+`state().poss` (reparto de fases en viz, stats reales de la capa
+arcade), careo compactado `.p5pan.is-live` (banda navy + escudo; la
+ficha de míster y la tira meta ceden el espacio), crónica y acciones
+ocultas en vivo — el botón Crónica las despliega y `finish()` revela la
+vista de resultado al 90' —, botonera en acero panel5 negro-oro y panel
+de cambios en chapa clara. `.mviz` crece a 920px (780px si vh<950 para
+que el directo quepa entero sin scroll). `num` añadido a `xiOf` para el
+dorsal. i18n +1 clave.
+
+**Iteraciones**: 2 — el primer intento dejó `s`/`st` fuera de ámbito
+(ReferenceError que mataba el rAF del interactivo; lo cazaron
+smoke-partido-visual e interactivo antes del commit) y el campo a
+920px desbordaba el modal a 1440×900 (media query de altura).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+partido-visual, partido-interactivo, tactica-real, pretemporada,
+pantallas, copa e i18n-zonas VERDES. Capturas
+`docs/factory/capturas/pv21-partido-{1920,1440}.png` (prep `viz`).
+
+**Estado**: PV-21 **POR APROBAR**. Siguiente: PV-22 — Configuración
+del partido (`partidocfg`).
+
+
 ## 2026-12-29 — PV-20 PREVIA DEL PARTIDO calcada a PCF5 (sesión 70)
 
 **Hecho**: `partido()` reescrito como calco del «PANEL DE CONTROL

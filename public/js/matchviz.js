@@ -239,6 +239,27 @@ PCF.matchviz = (() => {
     const sideShift = { h: 0, a: 0 };      // empuje del equipo con posesión
     const fxList = [];                     // destellos vivos {el,born,dur}
     let emitted = 0;
+    let lastTag = null;                    // PV-21: último punto plafeado
+
+    /* PV-21: posesión real del tramo jugado — en el visor es el reparto
+       de las fases ya corridas (el modelo honesto de quién lleva el
+       balón); en el interactivo son los segundos reales de posesión de
+       la capa arcade. Devuelve el % del usuario o null al inicio. */
+    const possState = () => {
+      if (arc) {
+        const p = arc.state().stats.poss;      // fracción tU/(tU+tR) o null
+        return p == null || min < 1 ? null : Math.round(p * 100);
+      }
+      if (min < 1) return null;
+      let th = 0, t0 = 0;
+      for (const p of phases) {
+        if (p.side === 'h') th += Math.max(0, Math.min(min, p.until) - t0);
+        t0 = p.until;
+        if (t0 >= min) break;
+      }
+      const hp = th / min * 100;
+      return Math.round(userSide === 'h' ? hp : 100 - hp);
+    };
 
     const tlHost = host.querySelector('.mviz__tl');
     const addMarker = e => {
@@ -518,9 +539,19 @@ PCF.matchviz = (() => {
         const k = Math.min(1, step / dd);
         d.x += dx * k; d.y += dy * k;
       };
+      /* PV-21: marca del jugador activo calcada a PCF5 (IF5PAMIT) — el
+         anillo lleva además una flecha bajo los pies orientada siempre
+         hacia la portería rival. */
+      const ctlMark = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      ctlMark.setAttribute('class', 'mviz__ctlmark');
       const ringEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       ringEl.setAttribute('r', '2.7');
       ringEl.setAttribute('class', 'mviz__ctlring');
+      const arrEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      arrEl.setAttribute('d', `M ${mir * 2.1} 4.3 L ${-mir * 1.4} 2.9 L ${-mir * 1.4} 5.7 Z`);
+      arrEl.setAttribute('class', 'mviz__ctlarr');
+      ctlMark.appendChild(ringEl);
+      ctlMark.appendChild(arrEl);
       const powEl = document.createElement('div');
       powEl.className = 'mviz__power';
       powEl.innerHTML = '<i></i>';
@@ -538,7 +569,7 @@ PCF.matchviz = (() => {
       const setCtl = d => {
         if (st.ctl && st.ctl.el) st.ctl.el.classList.remove('is-ctl');
         st.ctl = d || null;
-        if (d) { d.el.classList.add('is-ctl'); d.el.insertBefore(ringEl, d.el.firstChild); }
+        if (d) { d.el.classList.add('is-ctl'); d.el.insertBefore(ctlMark, d.el.firstChild); }
       };
       /* Respiro tras robar: 1s de gracia para el usuario, medio paso para
          el rival — el robo instantáneo sobre el recién llegado amargaba. */
@@ -1014,6 +1045,20 @@ PCF.matchviz = (() => {
         carrier.y = lerp(carrier.y, ball.y, 0.5);
         carrier.el.setAttribute('transform', `translate(${carrier.x.toFixed(2)} ${carrier.y.toFixed(2)})`);
       }
+      /* PV-21: la placa del portador (estilo «9 Ouedec» del 3D de PCF5)
+         sigue al jugador activo — en el interactivo es el controlado,
+         en el visionado el hombre del lado en posesión más cerca del
+         balón. */
+      const tagDot = arc ? arc.ctl : carrier;
+      if (tagDot && tagDot !== lastTag) {
+        lastTag = tagDot;
+        if (opts.onCarrier) opts.onCarrier({
+          name: tagDot.p ? tagDot.p.name : null,
+          num: tagDot.p && tagDot.p.num != null ? tagDot.p.num : null,
+          side: tagDot.side,
+          user: tagDot.side === userSide,
+        });
+      }
       /* Destellos. */
       for (let i = fxList.length - 1; i >= 0; i--) {
         const f = fxList[i], k = (min - f.born) / f.dur;
@@ -1064,6 +1109,7 @@ PCF.matchviz = (() => {
         if (play && play.moves.has(d)) endPlay(false);
         pidMap.delete(String(outId));
         d.p = inP || { id: null, name: null };
+        if (d === lastTag) lastTag = null;   // la placa se repinta con el entrante
         if (inP && inP.id != null) pidMap.set(String(inP.id), d);
         let tt = d.el.querySelector('title');
         if (inP && inP.name) {
@@ -1094,6 +1140,8 @@ PCF.matchviz = (() => {
           plays: playsDone.slice(),
           /* PI-2: observabilidad de la capa arcade para el harness. */
           arcade: arc ? arc.state() : null,
+          /* PV-21: posesión real del tramo (% del usuario, null al inicio) */
+          poss: possState(),
         };
       },
       el: host,
