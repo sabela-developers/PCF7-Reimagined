@@ -1,6 +1,39 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-03 CALENDARIO calcado a PCF5 (sesión 54)
+
+**Hecho**: `calendario()` reproduce la composición de
+`real640/cal.png` sobre el cromo `.scr--p5`. Dos paneles `.p5mon`
+(rejilla 7×6, cabecera LMXJVSD vía Intl narrow, domingos teñidos,
+días con evento `--cc` por competición — mapa `compColor`:
+liga `#9dbce8`, copa `#ffd43b`, ucl `#5ab45a`, uefa `#b06ac8` —,
+día vivo `is-hoy` navy con número oro, insignia `.st` V/E/D en los
+jugados, clic → `view-week`), flechas `.p5calnav` que paginan ±2
+meses con el estado `calView` (limitado al rango con eventos), banda
+HOY `.p5calhoy` (escudos + «local - visitante» navy + comp·ronda con
+trofeos), lista PRÓXIMOS `.p5calnxt` (4 eventos: trofeo|escudo|
+partido|tira comp coloreada|caja fecha), rótulos verticales
+`.p5calvt`, la nota larga como `.p5status`, leyenda `.p5leg` en el
+rail directa sobre el fondo (sin panel, como PCF5) + botones
+Resultados/Clasificación. i18n «El calendario/Hoy/Próximos» ×7.
+`smoke-i18n-zonas` migrado al DOM nuevo; casilla al margen: su
+selector de estadio era deuda de F-37/F-38 (`item .btn` → `.stcard`),
+ya migrado. Prep `calendario` en captura-factory.
+
+**Verificado**: comparación directa con `cal.png` — composición
+calcada. `npm test` 171/171, `npm run build` OK, `smoke-pantallas`
+PASS 0 fallos (intocables intactas, `view-week` vivo),
+`smoke-i18n-zonas` VERDE (it/fr/de en pantalla + inventario ×7).
+En la pasada: meses que estiran para llenar el escenario y la leyenda
+sin panel blanco (PCF5 la pinta sobre el estadio).
+
+**Capturas**: `capturas/pv03-calendario-{1920,1440}.png`.
+
+**Estado**: PV-03 **POR APROBAR**. Siguiente: PV-04 según `VISUAL.md`
+(ver rival, `real640/verrival.png`).
+
+
 ## 2026-12-29 — PV-02 CLASIFICACIÓN calcada a PCF5 (sesión 53)
 
 **Hecho**: `clasificacion()` reproduce la composición de

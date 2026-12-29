@@ -999,6 +999,16 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(500);
   }
 
+  if (prep === 'calendario') {
+    /* PV-03: el calendario tras varias jornadas reales — meses con
+       días teñidos por competición, insignias V/E/D en los jugados,
+       banda HOY y la lista de próximos viva. */
+    await avanzarJornadas(page, 6, { seed: 7 });
+    await page.locator('.row[data-open="calendario"]').first().click();
+    await page.waitForSelector('#scr-body .p5cal .p5mon__d.has-ev', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(500);
+  }
+
   if (prep === 'interactivo') {
     /* F-40: el partido JUGABLE por la vía real — SEGUIR → previa →
        «Partido interactivo». La captura coge la jugada en marcha:

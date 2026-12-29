@@ -45,8 +45,8 @@ await mkdir(outDir, { recursive: true });
    (todas existían antes de este harness — no hay bloque insertado propio).
    Si alguien borra filas de T de esta zona, la resolución directa lo delata. */
 const LOTE = [
-  // calendario
-  'Calendario', 'Comp.', 'Fecha', 'Ronda', 'Rival', 'Estadio', 'Resultado', 'Casa', 'Fuera', 'Neutral', 'Por sortear',
+  // calendario (calco PCF5 de PV-03: meses, banda HOY, próximos, leyenda)
+  'Calendario', 'El calendario', 'Hoy', 'Próximos', 'Resultados', 'Clasificación', 'Por sortear',
   'Liga los domingos, Copa del Rey los miércoles y Copa de la UEFA los jueves. Pulsa un partido para verlo en la cabecera.',
   'V', 'E', 'D',
   // decisiones
@@ -217,7 +217,7 @@ for (const lang of ['it', 'fr', 'de', 'pl', 'ru', 'ja', 'zh']) {
    filas de T al construir el harness (si la fila cambia a peor, salta). */
 const EXPECT = {
   it: {
-    fechaCol: 'Data', resultadoCol: 'Risultato', porSortear: 'Da sorteggiare',
+    hoy: 'Oggi', proximos: 'Prossimi', jornada: 'Giornata',
     directiva: 'Decisioni della dirigenza', sinPrima: 'Nessun premio',
     aforoActual: 'Capienza attuale', construir: 'Costruisci',
     informe: "Rapporto sull'avversario", ojeador: 'Osservatore',
@@ -226,7 +226,7 @@ const EXPECT = {
     continuar: 'Continua', moviola: 'Moviola', finPartido: 'Fischio finale', finReloj: 'Fine',
   },
   fr: {
-    fechaCol: 'Date', resultadoCol: 'Score', porSortear: 'À tirer au sort',
+    hoy: "Aujourd'hui", proximos: 'À venir', jornada: 'Journée',
     directiva: 'Décisions de la direction', sinPrima: 'Sans prime',
     aforoActual: 'Capacité actuelle', construir: 'Construire',
     informe: "Rapport sur l'adversaire", ojeador: 'Recruteur',
@@ -235,7 +235,7 @@ const EXPECT = {
     continuar: 'Continuer', moviola: 'Ralenti', finPartido: 'Fin du match', finReloj: 'Fin',
   },
   de: {
-    fechaCol: 'Datum', resultadoCol: 'Ergebnis', porSortear: 'Noch nicht ausgelost',
+    hoy: 'Heute', proximos: 'Demnächst', jornada: 'Spieltag',
     directiva: 'Entscheidungen des Vorstands', sinPrima: 'Keine Prämie',
     aforoActual: 'Aktuelle Kapazität', construir: 'Bauen',
     informe: 'Gegnerbericht', ojeador: 'Scout',
@@ -262,20 +262,24 @@ for (const lang of ['it', 'fr', 'de']) {
   let ox = await medirXModal();
   console.log(`  calendario: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/calendario: fallback español: ${miss.slice(0, 4).join(' | ')}`);
-  check(visibleIncludes(txt, exp.fechaCol), `${lang}/calendario: no se ve la columna «${exp.fechaCol}»`);
-  check(visibleIncludes(txt, exp.resultadoCol), `${lang}/calendario: no se ve la columna «${exp.resultadoCol}»`);
-  check(visibleIncludes(txt, exp.porSortear), `${lang}/calendario: no se ve «${exp.porSortear}» (la copa aún sin sortear)`);
+  check(visibleIncludes(txt, exp.hoy), `${lang}/calendario: no se ve la etiqueta HOY «${exp.hoy}»`);
+  check(visibleIncludes(txt, exp.proximos), `${lang}/calendario: no se ve la etiqueta PRÓXIMOS «${exp.proximos}»`);
+  /* la tira de competición de cada fila próxima lleva la ronda en el
+     idioma («Jornada 4»); el «Por sortear» honesto solo aparece cuando
+     una eliminatoria entra en ventana sin sorteo (smoke-copa la sigue) */
+  check(visibleIncludes(txt, exp.jornada), `${lang}/calendario: no se ve la ronda «${exp.jornada} n» en próximos`);
   /* la nota larga del pie, interpolación-free: cadena completa contra t() */
   const notaCal = await page.evaluate(() => PCF.i18n.t('Liga los domingos, Copa del Rey los miércoles y Copa de la UEFA los jueves. Pulsa un partido para verlo en la cabecera.'));
   check(visibleIncludes(txt, notaCal), `${lang}/calendario: no se ve la nota larga traducida`);
   check(sinHuecos(txt), `${lang}/calendario: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/calendario: rebosado lateral de ${ox}px`);
-  /* resultados reales V/E/D pintados con la letra del idioma (t('V')…) */
+  /* resultados reales V/E/D pintados con la letra del idioma (t('V')…)
+     — en el calco PV-03 viven como insignia del día jugado */
   const letraV = await page.evaluate(() => PCF.i18n.t('V'));
-  const hayResultado = await page.evaluate(() => !!document.querySelector('#screen .tbl .st'));
+  const hayResultado = await page.evaluate(() => !!document.querySelector('#screen .p5mon__d .st'));
   check(hayResultado, `${lang}/calendario: no hay ningún resultado pintado tras 3 jornadas`);
-  /* interacción real: pulsar un partido de la tabla cambia la cabecera */
-  const filaEv = page.locator('#screen tr.is-click').first();
+  /* interacción real: pulsar un partido del calendario cambia la cabecera */
+  const filaEv = page.locator('#screen [data-action="view-week"]').first();
   if (await filaEv.count()) {
     await clearMissing();
     await filaEv.click().catch(() => {});
@@ -337,7 +341,9 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, exp.aforoActual), `${lang}/estadio: no se ve «${exp.aforoActual}»`);
   /* botón de obrar: según el estado de cada mejora sale Construir o Hecho,
      ambos traducidos — se exige que al menos uno de los dos aparezca */
-  const btnsObras = await page.evaluate(() => [...document.querySelectorAll('#screen .item .btn')].map((b) => b.textContent.trim()));
+  /* las obras viven en tarjetas .stcard desde F-37/F-38: el botón Construir
+     y el sello Hecho (no es .btn) se recogen de las tarjetas */
+  const btnsObras = await page.evaluate(() => [...document.querySelectorAll('#screen .stcard .btn, #screen .stcard .stcard__done')].map((b) => b.textContent.trim()));
   const tConst = await page.evaluate(() => [PCF.i18n.t('Construir'), PCF.i18n.t('Hecho')]);
   check(btnsObras.length > 0, `${lang}/estadio: no hay botones de obras`);
   check(btnsObras.some((b) => tConst.includes(b)), `${lang}/estadio: ningún botón de obra traducido (${btnsObras.slice(0, 3).join('/')})`);

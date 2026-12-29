@@ -634,7 +634,7 @@
      al cerrarla queda el escritorio congelado para el repaso — el save
      muere como carrera pero se conserva (spec directiva regla 3). */
   let ceseShown = false;
-  let resultsView = null, clasView = null, selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
+  let resultsView = null, clasView = null, calView = null, selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
   /* F-19 (spec mapa-componente): filtro por origen de la agenda de
      fichajes con el worldmap compartido. Estado de vista efímero como
      ficharTab — no viaja al save: fmapOpen (panel plegable),
@@ -4061,38 +4061,128 @@
       </section>`;
     },
 
+    /* PV-03 — calco PCF5 de EL CALENDARIO (~/pcf5-work/real640/cal.png):
+       dos meses en rejilla «L M X J V S D» con flechas de página, los
+       días con partido teñidos del color de su competición (leyenda del
+       rail) y el día vivo marcado; banda HOY con el partido de la
+       jornada (escudos + competición/ronda con trofeos) y lista
+       PRÓXIMOS de filas trofeo|escudo|partido|tira comp|fecha; el
+       resultado jugado queda como insignia V/E/D sobre el día. La nota
+       de días por competición vive en la status-bar del pie (cromo
+       documentado en ESTILO-PCF5 §3). */
     calendario() {
       const s = S();
-      const rows = L.EVENTS.filter(e => L.visible(e.i)).map(e => {
-        const i = e.i;
-        const fx = L.fixtureAt(i);
-        const comp = L.COMPS[e.comp];
+      const E = L.EVENTS;
+      const cur = Math.min(s.ev, E.length - 1);
+      const hoy = E.length ? E[cur].date : new Date(D.seasonStart.y, D.seasonStart.m, D.seasonStart.d);
+      /* Paleta de la leyenda PCF5: Liga clara, Copa amarilla, Copa de
+         Europa/Champions verde, UEFA violeta; cualquier otra cae al
+         salmón del banco. */
+      const compColor = id => ({ liga: '#9dbce8', copa: '#ffd43b', ucl: '#5ab45a', uefa: '#b06ac8' })[id] || '#d99080';
+      /* día → evento visible: el calendario solo mancha lo que le toca
+         al usuario (la copa muerta o ajena no tiñe el mes). */
+      const evOfDay = {};
+      E.forEach(e => { if (L.visible(e.i)) evOfDay[e.date.getFullYear() * 10000 + e.date.getMonth() * 100 + e.date.getDate()] = e.i; });
+      /* Ventana de dos meses que arranca en el mes vivo y pagina de dos
+         en dos como el original, topada por el calendario real. */
+      const ymOf = d => d.getFullYear() * 12 + d.getMonth();
+      const m0 = ymOf(E[0].date), m1 = ymOf(E[E.length - 1].date);
+      calView = clamp(calView ?? ymOf(hoy), m0, Math.max(m0, m1 - 1));
+      const cap = s2 => s2 ? s2.charAt(0).toUpperCase() + s2.slice(1) : '';
+      const dows = Array.from({ length: 7 }, (_, i) =>
+        new Intl.DateTimeFormat(I.localeOf ? I.localeOf() : 'es-ES', { weekday: 'narrow' }).format(new Date(2024, 0, 1 + i)));
+      const badgeRes = i => {
         const res = userResult(i);
-        let rivalCell = `<span class="muted">${t('Por sortear')}</span>`, homeTag = '', venue = '—';
-        if (fx) {
-          const home = fx.h === U;
-          const rival = L.team(home ? fx.a : fx.h);
-          rivalCell = `<span class="team-cell">${G.crest(rival, 'mini-crest')}${esc(rival.name)}</span>`;
-          homeTag = fx.neutral ? `<span class="tag">${t('Neutral')}</span>` : `<span class="tag ${home ? 'tag--home' : 'tag--away'}">${t(home ? 'Casa' : 'Fuera')}</span>`;
-          venue = esc(fx.venue);
+        if (!res) return '';
+        const home = res.h === U;
+        const ug = home ? res.hg : res.ag, rg = home ? res.ag : res.hg;
+        const o = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
+        return `<i class="st st--${o}">${outcomeLetter(o)}</i>`;
+      };
+      const monthPanel = mAbs => {
+        const y = Math.floor(mAbs / 12), m = mAbs % 12;
+        const first = new Date(y, m, 1);
+        const lead = (first.getDay() + 6) % 7;
+        const dim = new Date(y, m + 1, 0).getDate();
+        const title = new Intl.DateTimeFormat(I.localeOf ? I.localeOf() : 'es-ES', { month: 'long', year: 'numeric' }).format(first);
+        const cells = [];
+        for (let k = 0; k < 42; k++) {
+          const d = k - lead + 1;
+          if (d < 1 || d > dim) { cells.push('<i class="p5mon__d is-off"></i>'); continue; }
+          const i = evOfDay[y * 10000 + m * 100 + d];
+          cells.push(i != null
+            ? `<button class="p5mon__d has-ev${i === cur ? ' is-hoy' : ''}" style="--cc:${compColor(E[i].comp)}" data-action="view-week" data-arg="${i}">${d}${badgeRes(i)}</button>`
+            : `<span class="p5mon__d">${d}</span>`);
         }
-        let resHtml = '<span class="muted">—</span>';
-        if (res) {
-          const home = res.h === U;
-          const ug = home ? res.hg : res.ag, rg = home ? res.ag : res.hg;
-          const o = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
-          resHtml = `<i class="st st--${o}">${outcomeLetter(o)}</i> ${scoreTxt(res)}`;
-        }
-        const label = fx ? fxLabel(fx) : roundLabelOf(i);
-        return `<tr class="is-click${i === s.ev ? ' is-user' : ''}" data-action="view-week" data-arg="${i}">
-          <td><span class="comp-tag comp-tag--${e.comp}">${compShort(comp)}</span></td>
-          <td>${I.dateShort(e.date)}</td>
-          <td>${esc(label)}</td><td>${homeTag}</td><td>${rivalCell}</td><td>${venue}</td><td>${resHtml}</td></tr>`;
-      }).join('');
+        return `<div class="p5mon p5panel">
+          <div class="p5mon__t">${cap(title)}</div>
+          <div class="p5mon__dow">${dows.map(d2 => `<span>${d2}</span>`).join('')}</div>
+          <div class="p5mon__grid">${cells.join('')}</div>
+        </div>`;
+      };
+      /* Caja de fecha de PCF5: día de la semana sobre «28 AGO». */
+      const dateBox = d => {
+        const p = new Intl.DateTimeFormat(I.localeOf ? I.localeOf() : 'es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).formatToParts(d);
+        const get = k => (p.find(x => x.type === k) || {}).value || '';
+        return `<span>${cap(get('weekday'))}</span><b>${get('day')} ${get('month').toUpperCase().replace(/\.$/, '')}</b>`;
+      };
+      /* HOY: el evento vivo con escudos grandes y la competición entre
+         trofeos, dos líneas como la banda central del original. */
+      const eCur = E[cur];
+      const compCur = L.COMPS[eCur.comp];
+      const fx = L.fixtureAt(cur);
+      const H = fx ? L.team(fx.h) : L.team(U), A = fx ? L.team(fx.a) : PENDING;
+      const hoyBand = `<button class="p5calhoy" data-action="view-week" data-arg="${cur}">
+        <span class="p5calhoy__crest">${G.crest(H)}</span>
+        <span class="p5calhoy__mid">
+          <span class="p5calhoy__teams">${esc(H.name)} - ${esc(fx ? A.name : t('Por sortear'))}</span>
+          <span class="p5calhoy__comp"><img src="${compCur.trophy}" alt="" loading="lazy"><b>${esc(compName(compCur))} · ${esc(fx ? fxLabel(fx) : roundLabelOf(cur))}</b><img src="${compCur.trophy}" alt="" loading="lazy"></span>
+        </span>
+        <span class="p5calhoy__crest">${G.crest(A)}</span>
+      </button>`;
+      /* PRÓXIMOS: los cuatro eventos visibles que vienen detrás. */
+      const nxt = [];
+      for (let i = cur + 1; i < E.length && nxt.length < 4; i++) if (L.visible(i)) nxt.push(i);
+      const rowNxt = i => {
+        const e = E[i], comp = L.COMPS[e.comp];
+        const f = L.fixtureAt(i);
+        const h = f ? L.team(f.h) : L.team(U), a = f ? L.team(f.a) : PENDING;
+        return `<button class="p5calnxt__row" data-action="view-week" data-arg="${i}">
+          <span class="p5calnxt__cup"><img src="${comp.trophy}" alt="" loading="lazy"></span>
+          <span class="p5calnxt__crest">${G.crest(h, 'mini-crest')}</span>
+          <span class="p5calnxt__mid">
+            <span class="p5calnxt__match">${esc(h.name)} - ${esc(f ? a.name : t('Por sortear'))}</span>
+            <span class="p5calnxt__comp" style="--cc:${compColor(e.comp)}">${esc(compName(comp))} · ${esc(f ? fxLabel(f) : roundLabelOf(i))}</span>
+          </span>
+          <span class="p5calnxt__crest">${G.crest(a, 'mini-crest')}</span>
+          <span class="p5calnxt__date">${dateBox(e.date)}</span>
+        </button>`;
+      };
+      /* Rail: leyenda de competiciones con el chip de su color (todas
+         las del mundo, como el original) + navegación de sección. */
+      const compsList = Object.keys(L.COMPS).sort((a, b) => (a === 'liga' ? -1 : b === 'liga' ? 1 : 0)).map(k => L.COMPS[k]);
+      const navBtn = (dir, off) => `<button class="p5calnav" data-action="cal-month" data-arg="${off}" ${dir < 0 && calView <= m0 ? 'disabled' : ''}${dir > 0 && calView + 1 >= m1 ? 'disabled' : ''} aria-label="${dir < 0 ? t('Anterior') : t('Siguiente')}">${dir < 0 ? '◀' : '▶'}</button>`;
       return {
-        tag: t('Calendario'), title: `${t('Calendario')} · ${L.team(U).name} ${D.season}`,
-        html: `<p class="note">${t('Liga los domingos, Copa del Rey los miércoles y Copa de la UEFA los jueves. Pulsa un partido para verlo en la cabecera.')}</p>
-          <table class="tbl"><thead><tr><th>${t('Comp.')}</th><th>${t('Fecha')}</th><th>${t('Ronda')}</th><th></th><th>${t('Rival')}</th><th>${t('Estadio')}</th><th>${t('Resultado')}</th></tr></thead><tbody>${rows}</tbody></table>`
+        tag: t('Calendario'), title: t('El calendario'), p5: true,
+        html: `<div class="p5cal">
+          <div class="p5cal__main">
+            <div class="p5cal__months">${navBtn(-1, -2)}${monthPanel(calView)}${monthPanel(calView + 1)}${navBtn(1, 2)}</div>
+            <div class="p5cal__block">
+              <span class="p5calvt">${t('Hoy')}</span>
+              ${hoyBand}
+            </div>
+            ${nxt.length ? `<div class="p5cal__block">
+              <span class="p5calvt">${t('Próximos')}</span>
+              <div class="p5calnext">${nxt.map(rowNxt).join('')}</div>
+            </div>` : ''}
+            <div class="p5status">${t('Liga los domingos, Copa del Rey los miércoles y Copa de la UEFA los jueves. Pulsa un partido para verlo en la cabecera.')}</div>
+          </div>
+          <aside class="p5rail">
+            <div class="p5leg">${compsList.map(c => `<span class="p5leg__row"><i class="p5leg__chip" style="--cc:${compColor(c.id)}"></i>${esc(compName(c))}</span>`).join('')}</div>
+            <button class="p5railbtn p5railbtn--nav" data-open="resultados"><span class="p5railbtn__t">${t('Resultados')}</span></button>
+            <button class="p5railbtn p5railbtn--nav" data-open="clasificacion"><span class="p5railbtn__t">${t('Clasificación')}</span></button>
+          </aside>
+        </div>`
       };
     },
 
@@ -7228,11 +7318,13 @@
       }
       if (name === 'resultados' && screenName !== 'resultados') resultsView = null;
       if (name === 'clasificacion' && screenName !== 'clasificacion') clasView = null;
+      if (name === 'calendario' && screenName !== 'calendario') calView = null;
       showScreen(name, arg);
       return;
     }
     if (name === 'resultados') resultsView = null;
     if (name === 'clasificacion') clasView = null;
+    if (name === 'calendario') calView = null;
     selSlot = null;
     const wasOpen = !$('#modal').hidden;
     current = name;
@@ -8138,6 +8230,7 @@
     },
     'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
     'cls-week'(d) { clasView += Number(d); Sound.click(); refresh(); },
+    'cal-month'(d) { calView += Number(d); Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); closeScreen(); announceView(); },
     sign(id) {
       const res = L.sign(id);

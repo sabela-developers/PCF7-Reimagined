@@ -1,8 +1,65 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 53 — fase PV: PV-02 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 54 — fase PV: PV-03 POR APROBAR).
 
 ## Estado
+
+**PV-03 POR APROBAR** — CALENDARIO calcado a PCF5
+(`~/pcf5-work/real640/cal.png`), intento 1/3, a la primera. Capturas
+para tu OK en `docs/factory/capturas/pv03-calendario-{1920,1440}.png`.
+PV-01 y PV-02 siguen POR APROBAR (`capturas/pv01-resultados-*.png`,
+`capturas/pv02-clasificacion-*.png`).
+
+**Qué cambió**:
+
+- `app.js`: `calendario()` reescrito con `cfg.p5` — dos paneles
+  `.p5mon` (rejilla 7×6, cabecera LMXJVSD vía Intl narrow, domingos
+  teñidos, días con evento visible con `--cc` por competición
+  vía `compColor` — liga `#9dbce8`, copa `#ffd43b`, ucl `#5ab45a`,
+  uefa `#b06ac8` —, día vivo `is-hoy` navy con número oro, insignia
+  `.st` V/E/D en jugados, clic → `view-week`), flechas `.p5calnav`
+  ±2 meses con estado `calView` (limitado al rango de meses con
+  eventos), banda HOY `.p5calhoy` (escudos + «{local} - {visitante}»
+  navy + comp·ronda con trofeos), bloque PRÓXIMOS `.p5calnxt`
+  (4 eventos: trofeo|escudo|partido|tira comp `--cc`|caja fecha),
+  etiquetas verticales `.p5calvt` HOY/PRÓXIMOS, status-bar
+  `.p5status` con la nota larga traducida, rail `.p5rail` con leyenda
+  `.p5leg` (sin panel — directa sobre el estadio como en PCF5) +
+  Resultados/Clasificación. Estado `calView` nuevo (reset con
+  `clasView` en openVia/modal) y acción `cal-month`.
+- `styles.css`: bloque `.p5cal*` al final — meses que estiran para
+  llenar el escenario (`flex:1`, `grid-auto-rows:minmax(30px,1fr)`),
+  `.is-hoy` navy relleno + oro, leyenda sobre fondo con texto blanco
+  + sombra.
+- i18n ×7: «El calendario», «Hoy», «Próximos».
+- Harness `smoke-i18n-zonas` migrado al DOM nuevo: LOTE calendario
+  reestructurado, EXPECT `fechaCol`/`resultadoCol` →
+  `hoy`/`proximos` (it «Oggi»/«Prossimi», fr «Aujourd'hui»/«À venir»,
+  de «Heute»/«Demnächst»), `.p5mon__d .st`, `.p5status`, `.is-hoy`,
+  `Por sortear`, clic `[data-action="view-week"]`. Casilla al margen:
+  el selector `estadio` del mismo harness (`#screen .item .btn`) era
+  deuda de F-37/F-38 — migrado a `#screen .stcard .btn,
+  #screen .stcard .stcard__done` (cubre Construir y Hecho).
+- Prep `calendario` en captura-factory: `avanzarJornadas(6,{seed:7})`
+  + `[data-open="calendario"]` + espera `.p5mon__d.has-ev`.
+
+**Contratos preservados**: `data-action="view-week"` en días y filas,
+`Por sortear` para eliminatorias sin sorteo, letras V/E/D, la nota
+larga traducida visible (status-bar), título contiene «Calendario».
+
+**Verificado** (intento 1/3): comparación directa con
+`~/pcf5-work/real640/cal.png` — composición calcada (doble mes
+LMXJVSD, flechas ◀▶, día vivo navy/oro, banda HOY con escudos y
+comp·jornada con trofeos, PRÓXIMOS con tira de comp coloreada y caja
+de fecha, leyenda sobre el fondo, RESULTADOS/CLASIFICACIÓN, VOLVER).
+`npm test` 171/171, `npm run build` OK, `smoke-pantallas` PASS 0
+fallos (las 4 intocables intactas, `view-week` vivo),
+`smoke-i18n-zonas` VERDE (it/fr/de en pantalla + inventario ×7).
+
+**Siguiente tarea**: PV-04 según `VISUAL.md` — VER RIVAL
+(`~/pcf5-work/real640/verrival.png`).
+
+## Estado anterior
 
 **PV-02 POR APROBAR** — CLASIFICACIÓN calcada a PCF5
 (`~/pcf5-work/clasif_shot.png` + `real640/clasif*`), intento 1/3.
