@@ -1,6 +1,44 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-15 BANDEJA con cromo PCF5 (sin equivalente directo) (sesión 65)
+
+**Hecho**: `bandeja()` devuelve `cfg.p5` con título «Bandeja del
+míster» y cuerpo `.p5dil` (grid main+rail) — la bandeja no existe
+en PCF5, así que el cromo es libre con el lenguaje `.scr--p5`
+heredado de PV-06/PV-07/PV-14. Panel blanco con banda navy «SOBRE
+LA MESA» + contador oro + icono i3-tray y lista scroll de tarjetas
+con canto `--dilc`, opciones navy con ▶ oro en `is-adv` y chips
+`.dil__exp` planos; segundo panel «ÚLTIMAS DECISIONES» con el
+historial. Rail: tarjeta del asistente (retrato+nivel+nota o
+vacante+«Contratar ›» → empleados), caja navy KPI (pendientes +
+próxima caducidad) y nav Junta/Empleados; `.p5status` al pie.
+`dilFace` propio cumple la regla transversal NADA DE MUÑECOTES:
+foto real `media/jugadores/{qid}.webp` (`mktQid`+`aliPhotoIdx`) o
+`img/no_player.jpg` dentro del marco `.mkt-face`, sustituyendo al
+`mktFaceHtml` cuyo fallback era el busto SVG — en `castOf` para
+jugador y duelo `.dil__duel`. Prep `bandeja` de captura-factory
+ampliado: asistente contratado + dilema `status:'decided'` para
+poblar el panel de historial. +4 claves i18n ×7.
+
+**Iteraciones**: coste de «PLAN DE AUSTERIDAD» cortado — el `.btn`
+base fuerza `white-space:nowrap` → `normal` en `.p5dil .dil__opt`;
+y los muñecotes `mktFaceSvg` en las caras → `dilFace` (foto real o
+`no_player.jpg`). Contratos de harness intactos (`.item--dil`,
+`.dil__opt` b+small, `.is-adv`, `data-dil`, `dil-pick`, `.is-closed`,
+`.dil__who`, «recomienda:»+«caduca» en `.item__sub`, sin fila de
+bandeja en el desk).
+
+**Verificación**: `npm test` 171/171, `npm run build` OK; smokes
+bandeja (11 secciones, 0 fallos), vestuario, prensa,
+carrera-empleados, pantallas e i18n-zonas (168 claves, 0 fallback
+×7) verdes tras el fix de caras.
+
+**Capturas**: `capturas/pv15-bandeja-{1920,1440}.png`.
+
+**Espera respuesta del usuario**: OK a las capturas (PV-15 queda
+POR APROBAR en `VISUAL.md`).
+
 ## 2026-12-29 — PV-14 DECISIONES + JUNTA calcada a «JUNTA DIRECTIVA» (sesión 64)
 
 **Hecho**: `decisiones()` devuelve `cfg.p5` con la composición del

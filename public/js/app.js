@@ -7242,6 +7242,16 @@
          siendo texto del sub). */
       const plById = id => (s.squad || []).find(p => p.id === id);
       const tmByName = name => (D.teams || []).find(x => x && (x.name === name || x.short === name));
+      /* Regla transversal PV: nada de muñecotes — la cara del jugador
+         es su foto real o no_player.jpg dentro del marco .mkt-face. */
+      const dilFace = (id, pos) => {
+        const qid = mktQid(id);
+        const foto = (qid && aliPhotoIdx && aliPhotoIdx.has(qid))
+          ? `<img class="mkt-face__img" src="media/jugadores/${qid}.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='img/no_player.jpg'">`
+          : `<img class="mkt-face__img" src="img/no_player.jpg" alt="" loading="lazy">`;
+        const chip = pos ? `<span class="tag tag--sm pos-${pos} mkt-face__pos">${t(POS_SHORT[pos] || pos)}</span>` : '';
+        return `<span class="mkt-face">${foto}${chip}</span>`;
+      };
       const empFace = (roleId, cls) => {
         const e = roleId && s.staff2 && s.staff2[roleId];
         return e ? `<span class="${cls}">${G.portrait({ look: e.look, photo: staffPhotoFor(e, roleId) })}</span>` : '';
@@ -7251,11 +7261,11 @@
         if (d.kind === 'conflicto' && Array.isArray(d.pids)) {
           const ps = d.pids.map(plById).filter(Boolean);
           faces = ps.length > 1
-            ? `<span class="dil__duel">${ps.slice(0, 2).map(p => mktFaceHtml(p.id, p.pos)).join('<i class="dil__vs">⚡</i>')}</span>`
-            : ps.length ? mktFaceHtml(ps[0].id, ps[0].pos) : '';
+            ? `<span class="dil__duel">${ps.slice(0, 2).map(p => dilFace(p.id, p.pos)).join('<i class="dil__vs">⚡</i>')}</span>`
+            : ps.length ? dilFace(ps[0].id, ps[0].pos) : '';
         } else if (d.pid) {
           const p = plById(d.pid);
-          if (p) faces = mktFaceHtml(p.id, p.pos);
+          if (p) faces = dilFace(p.id, p.pos);
         }
         let repRole = d.role !== 'club' ? d.role : null;
         if (!faces && d.empRole) { faces = empFace(d.empRole, 'dil__emp'); if (d.empRole === repRole) repRole = null; }
@@ -7344,18 +7354,55 @@
           <div class="item__sub">${esc(status)}${out ? ' — ' + esc(out) : ''}</div>
           </div><span class="status ${done ? 'status--ok' : 'status--warn'}">${done ? t('Decidido') : t('Caducó')}</span></div>`;
       };
+      /* PV-15 — cromo PCF5 libre (no hay pantalla equivalente en el
+         original): el panel blanco con banda navy «SOBRE LA MESA» lleva
+         las tarjetas de siempre; el rail lo ocupa el asistente que
+         ordena la pila (o su vacante con Contratar), la caja navy de
+         cifras y la navegación de sección. */
+      const asis = s.staff2 && s.staff2.asistente;
+      const asisHtml = asis
+        ? `<div class="p5dil__asis">
+            <span class="p5dil__aface">${G.portrait({ look: asis.look, photo: staffPhotoFor(asis, 'asistente') })}</span>
+            <span class="p5dil__awho"><b>${esc(asis.name)}</b><span>${esc(t('Asistente'))}</span>
+            <span class="p5dil__ameter"><i style="width:${clamp((asis.level || 1) * 10, 0, 100)}%"></i></span>
+            <em>${esc(t('Ordena la mesa por impacto real.'))}</em></span>
+          </div>`
+        : `<div class="p5dil__asis">
+            <span class="p5dil__aface p5dil__aface--vac">${empRoleIcon('asistente')}</span>
+            <span class="p5dil__awho"><b>${esc(t('Función sin cubrir'))}</b><span>${esc(t('Asistente'))}</span>
+            <em>${esc(t('Sin asistente la pila es de llegada.'))}</em>
+            <button class="p5railbtn p5railbtn--nav p5dil__hire" data-open="empleados"><span class="p5railbtn__t">${t('Contratar')}</span></button></span>
+          </div>`;
+      const hot = list.open.length ? Math.min(...list.open.map(d => Math.max(0, d.expires - week))) : null;
+      const kpiHtml = `<div class="p5dil__kpi">
+          <span class="p5dil__kpit">${t('Pendientes')}</span><b class="p5dil__kpin">${list.open.length}</b>
+          <span class="p5dil__kpit">${t('Próxima caducidad')}</span>
+          <span class="p5dil__kpv">${hot === null ? '—' : hot <= 0 ? esc(t('caduca esta jornada')) : hot === 1 ? esc(t('caduca en 1 jornada')) : esc(t('caduca en {n} jornadas', { n: hot }))}</span>
+        </div>`;
       return {
-        tag: t('Bandeja'), title: t('Bandeja del míster'),
-        html: `<div class="dilbar">
-            ${G.icon('i3-tray', 'dilbar__ic', PCF.icons3d.viewBox('i3-tray'))}
-            <b class="dilbar__n">${list.open.length}</b>
-            <span class="dilbar__lbl">${esc(t('sobre la mesa'))}</span>
-            <span class="dilbar__hint" data-tip="${esc(t('Tus empleados traen decisiones que no se toman solas. Cada dilema caduca: dejarlo pasar también es decidir, y el mundo lo cuenta. La recomendación vale lo que vale su oficio y el orden de la mesa lo pone el asistente.'))}">${t('caducan solas · el asistente ordena')}</span>
+        tag: t('Bandeja'), title: t('Bandeja del míster'), p5: true,
+        html: `<div class="p5dil">
+          <div class="p5dil__row">
+            <div class="p5dil__main">
+              <div class="p5panel p5dil__board">
+                <div class="p5dil__band">${G.icon('i3-tray', 'p5dil__ic', PCF.icons3d.viewBox('i3-tray'))}
+                  <span>${esc(t('sobre la mesa'))}</span><b class="p5dil__n">${list.open.length}</b></div>
+                <div class="p5dil__scroll">${list.open.length ? list.open.map(cardOf).join('')
+                  : `<p class="p5dil__empty">${t('Sin dilemas pendientes: el cuerpo técnico no trae decisiones a tu mesa esta jornada.')}</p>`}</div>
+              </div>
+              ${list.closed.length ? `<div class="p5panel p5dil__done">
+                <div class="p5dil__band p5dil__band--done">${t('Últimas decisiones')}</div>
+                <div class="p5dil__cscroll">${list.closed.map(closedOf).join('')}</div>
+              </div>` : ''}
+            </div>
+            <aside class="p5rail">
+              ${asisHtml}${kpiHtml}
+              <button class="p5railbtn p5railbtn--nav" data-open="decisiones"><span class="p5railbtn__t">${t('Junta directiva')}</span></button>
+              <button class="p5railbtn p5railbtn--nav" data-open="empleados"><span class="p5railbtn__t">${t('Empleados')}</span></button>
+            </aside>
           </div>
-          <div class="list">${list.open.length ? list.open.map(cardOf).join('')
-            : `<p class="note">${t('Sin dilemas pendientes: el cuerpo técnico no trae decisiones a tu mesa esta jornada.')}</p>`}</div>
-          ${list.closed.length ? `<div class="field"><span class="field__label">${t('Últimas decisiones')}</span>
-            <div class="list">${list.closed.map(closedOf).join('')}</div></div>` : ''}`
+          <div class="p5status" data-tip="${esc(t('Tus empleados traen decisiones que no se toman solas. Cada dilema caduca: dejarlo pasar también es decidir, y el mundo lo cuenta. La recomendación vale lo que vale su oficio y el orden de la mesa lo pone el asistente.'))}">${t('caducan solas · el asistente ordena')}</div>
+        </div>`
       };
     },
 

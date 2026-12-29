@@ -1,8 +1,64 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 64 — fase PV: PV-14 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 65 — fase PV: PV-15 POR APROBAR).
 
 ## Estado
+
+**PV-15 POR APROBAR** — BANDEJA (`bandeja()` en `public/js/app.js`).
+Sin equivalente directo en PCF5: cromo libre con el lenguaje `.scr--p5`
+heredado de PV-06/PV-07/PV-14. Capturas para tu OK en
+`docs/factory/capturas/pv15-bandeja-{1920,1440}.png` (prep `bandeja`
+ampliado: asistente contratado + un dilema decidido para poblar el
+panel de historial).
+
+**Qué cambió**:
+- `app.js`: `bandeja()` → `p5: true`, título «Bandeja del míster».
+  Cuerpo `.p5dil` grid main+rail: panel blanco con banda navy
+  «SOBRE LA MESA» + contador oro + icono i3-tray, lista scroll de
+  tarjetas, segundo panel «ÚLTIMAS DECISIONES» (`closedOf`); rail
+  con tarjeta del asistente (retrato+nivel+nota o vacante+
+  «Contratar ›» → empleados), caja navy KPI (pendientes + próxima
+  caducidad), nav Junta directiva + Empleados; `.p5status` al pie.
+  `dilFace` propio (regla transversal NADA DE MUÑECOTES): foto real
+  `media/jugadores/{qid}.webp` vía `mktQid`+`aliPhotoIdx` o
+  `img/no_player.jpg` dentro del marco `.mkt-face` — sustituye a
+  `mktFaceHtml` en `castOf` (jugador y duelo `.dil__duel`); los
+  retratos de empleados (`G.portrait`/staffface) quedan igual.
+- `styles.css`: bloque `.p5dil*` al final (~l.9997) — tarjetas
+  blancas con canto `--dilc`, opciones navy con ▶ oro en `is-adv`,
+  chips `.dil__exp` planos, `.status` retintado, `.mkt-face` claro.
+  Fix: `white-space:normal` en `.p5dil .dil__opt` (el `.btn` base
+  fuerza `nowrap` y el coste de «PLAN DE AUSTERIDAD» salía cortado).
+- `i18n.js`: +4 claves ×7 («Pendientes», «Próxima caducidad»,
+  «Ordena la mesa por impacto real.», «Sin asistente la pila es de
+  llegada.»).
+- `captura-factory.mjs`: prep `bandeja` añade `s.staff2.asistente`
+  (quality 0.85) y un dilema `status:'decided'` (cae en
+  `dilemmaList().closed`) para capturas pobladas.
+- Contratos de harness intactos: `.item--dil` en `#scr-body`,
+  `.dil__opt` ×N con `b`+`small`, `.is-adv`, `data-dil`, `dil-pick`,
+  `.is-closed`, `.dil__who`, «recomienda:» y «caduca» en `.item__sub`,
+  y cero `.row[data-open="bandeja"]` en el desk (F-32).
+
+**Iteraciones visuales**: 2 (recorte del coste de opción por
+`white-space:nowrap` heredado de `.btn`; muñecotes SVG `mktFaceSvg`
+en caras de jugador → `dilFace` con foto real o `no_player.jpg`).
+
+**Verificado**: `npm test` 171/171, `npm run build` OK; smokes
+bandeja (11 secciones, 0 fallos), vestuario, prensa,
+carrera-empleados, pantallas (PASS) e i18n-zonas (VERDE: 168 claves,
+0 fallback ×7) verdes tras el fix de caras.
+
+## Siguiente
+
+**PV-16 ESTADIO** — `estadio()` en `public/js/app.js`, referencia
+`~/pcf5-work/real640/obras.png` («OBRAS»/ampliación del estadio de
+PCF5). Leer `docs/factory/specs/` si hay spec F-* de estadio y el
+estado del prep `estadio` en `captura-factory.mjs` (F-24 monta la
+foto real del estadio vía `mountStadiumPhoto` — contrato de
+`smoke-mediaflag.mjs` que debe sobrevivir).
+
+## Estado anterior
 
 **PV-14 POR APROBAR** — DECISIONES + JUNTA calcada a «JUNTA DIRECTIVA»
 (ref `~/pcf5-work/real640/junta.png`). Capturas para tu OK en

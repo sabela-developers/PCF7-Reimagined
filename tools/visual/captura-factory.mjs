@@ -797,6 +797,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       s.staff2.medico = s.staff2.medico || STAFF.genEmployee('medico', 0.85);
       s.staff2.secretario = s.staff2.secretario || STAFF.genEmployee('secretario', 0.85);
       s.staff2.financiero = s.staff2.financiero || STAFF.genEmployee('financiero', 0.85);
+      s.staff2.asistente = s.staff2.asistente || STAFF.genEmployee('asistente', 0.85);
       /* médico: lesionado a una semana del alta, único candidato */
       const p = s.squad.find(x => !x.injured && !x.dilRisk);
       p.injured = 1; p.injury = { type: 'sobrecarga', total: 1 };
@@ -817,6 +818,13 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       const F = s.finance || (s.finance = { loans: [], inv: [], seq: 0, red: 1 });
       F.red = 1; s.money = 50;
       L.dilemmaSpawn('nominas');
+      /* PV-15: un asunto ya cerrado para que el panel «Últimas
+         decisiones» llegue a la captura con su fila y su sello. */
+      (s.dilemmas || []).push({
+        id: 'dil-cap-old', kind: 'medico', role: 'medico', week: 0,
+        expires: 2, status: 'decided', choice: 'prudencia', outcome: 'alta',
+        impact: 55, pid: p.id, params: { p: p.name }
+      });
     });
     await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });

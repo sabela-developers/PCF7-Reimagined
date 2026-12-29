@@ -9960,3 +9960,112 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
   .p5junta__top,.p5junta__mid{grid-template-columns:1fr}
   .p5junta__taqrow{flex-wrap:wrap}
 }
+
+/* ── PV-15 — BANDEJA DEL MÍSTER (cromo PCF5 libre: no hay pantalla
+   equivalente en el original — panel blanco con banda navy «SOBRE LA
+   MESA», tarjetas por asunto con su reparto de caras, las opciones
+   como botones navy con el coste a la vista y ▶ oro en la recomendada;
+   rail con la figura del asistente que ordena la pila, la caja navy
+   de cifras y la navegación de sección). */
+.p5dil{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.p5dil__row{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:12px;
+  flex:1;min-height:0}
+.p5dil__main{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.p5dil__board{flex:1;display:flex;flex-direction:column;padding:0;min-height:0;
+  overflow:hidden}
+.p5dil__done{flex:none;display:flex;flex-direction:column;padding:0;
+  max-height:34%;overflow:hidden}
+.p5dil__band{flex:none;display:flex;align-items:center;gap:10px;padding:6px 12px;
+  font:800 15px/1.1 var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);
+  background:linear-gradient(180deg,#2424a8,#000080 60%,#000050)}
+.p5dil__band--done{background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+  font-size:13px;color:#ffdf00}
+.p5dil__ic{width:24px;height:22px;object-fit:contain;flex:none;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.p5dil__n{margin-left:auto;font:800 20px/1 var(--font-sport);color:#ffdf00}
+.p5dil__scroll,.p5dil__cscroll{flex:1;min-height:0;overflow-y:auto;
+  padding:8px;display:flex;flex-direction:column;gap:7px;
+  scrollbar-width:thin;scrollbar-color:#000080 #e8ecf4}
+.p5dil__scroll::-webkit-scrollbar,.p5dil__cscroll::-webkit-scrollbar{width:10px}
+.p5dil__scroll::-webkit-scrollbar-thumb,.p5dil__cscroll::-webkit-scrollbar-thumb{background:#000080}
+.p5dil__scroll::-webkit-scrollbar-track,.p5dil__cscroll::-webkit-scrollbar-track{background:#e8ecf4}
+.p5dil__empty{margin:auto;padding:30px;text-align:center;
+  font:700 16px/1.45 var(--font-sport);color:#8a94a8}
+
+/* la tarjeta de dilema retintada a la tabla blanca del original */
+.p5dil .item--dil{align-items:stretch;padding:7px 10px 7px 6px;gap:12px;
+  background:#fdfdfd;border:1px solid #b9c2d8;
+  border-left:4px solid var(--dilc,#8a94a8);border-radius:2px;box-shadow:none}
+.p5dil .item--dil:hover{background:#eef2fb}
+.p5dil .item--dil.is-closed{opacity:.72;background:#f4f6f9}
+.p5dil .item--dil .item__title{font:700 14px/1.3 var(--font-sport);color:#14204a}
+.p5dil .item--dil .item__sub{font:600 12px/1.35 var(--font-sport);color:#5a6478}
+.p5dil .dil__who{color:#0000be}
+.p5dil .dil__cast{width:96px}
+.p5dil .dil__cast .mkt-face{border-radius:3px;border-color:#8a94a8;
+  background:linear-gradient(180deg,#eef1f7,#d8dce4)}
+.p5dil .dil__emp{width:52px;height:56px;border-radius:3px;border:2px solid #8a94a8;
+  background:linear-gradient(180deg,#eef1f7,#d0d5e0)}
+.p5dil .dil__crest{width:48px;height:56px}
+.p5dil .dil__club{width:20px;height:24px}
+.p5dil .dil__rep{width:30px;height:30px;border-radius:3px;
+  border:2px solid var(--dilc,#d4bf00);background:#fff;
+  box-shadow:0 1px 3px rgba(20,30,50,.4)}
+.p5dil .dil__vs{color:#d4a000;text-shadow:0 1px 0 #fff}
+.p5dil .dil__exp{padding:2px 7px;border-radius:3px;
+  font:700 10.5px/1.2 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+  color:#6a4a00;background:#faf3d9;border:1px solid #b9a84f}
+.p5dil .dil__exp--hot{color:#a80000;background:#f9e8e8;border-color:#cf8f8f}
+.p5dil .dil__opts{min-width:265px;max-width:340px;gap:6px}
+.p5dil .dil__opt{padding:5px 12px 6px;border-radius:2px;text-align:left;gap:1px;
+  white-space:normal;
+  background:linear-gradient(180deg,#1a1a6e,#0000be 45%,#000096);
+  border:2px solid #000060;border-top-color:#4a4ae0;border-left-color:#4a4ae0;
+  box-shadow:1px 2px 4px rgba(20,30,50,.3);cursor:pointer}
+.p5dil .dil__opt:hover{background:linear-gradient(180deg,#2626a0,#0000dc 45%,#0000b4)}
+.p5dil .dil__opt b{font:700 13px/1.2 var(--font-sport);letter-spacing:.03em;
+  text-transform:uppercase;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+.p5dil .dil__opt small{font:600 11px/1.25 var(--font-sport);color:#cfd4f0}
+.p5dil .dil__opt.is-adv{border-color:#a88400;border-top-color:#ffdf00;
+  border-left-color:#ffdf00;box-shadow:1px 2px 6px rgba(20,30,50,.4)}
+.p5dil .dil__opt.is-adv b::before{content:'▶ ';color:#ffdf00}
+.p5dil .item--dil .status{flex:none;align-self:center;padding:3px 10px;border-radius:3px;
+  font:700 11px/1.3 var(--font-sport);letter-spacing:.05em;text-transform:uppercase}
+.p5dil .item--dil .status--ok{color:#0a5c24;background:#e4f3e6;border:1px solid #7cb98c}
+.p5dil .item--dil .status--warn{color:#6a4a00;background:#faf3d9;border:1px solid #b9a84f}
+
+/* rail: la figura del asistente que ordena la mesa + caja navy de cifras */
+.p5dil__asis{display:flex;align-items:center;gap:10px;padding:8px 10px;
+  background:linear-gradient(180deg,#fff,#eef0f4);
+  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+  border-radius:2px}
+.p5dil__aface{flex:none;width:56px;height:64px;overflow:hidden;border-radius:2px;
+  background:#d8dce4;display:flex;align-items:center;justify-content:center}
+.p5dil__aface .portrait{width:100%;height:100%}
+.p5dil__aface--vac{background:repeating-linear-gradient(45deg,#d8dce6,#d8dce6 4px,#e6e9f0 4px,#e6e9f0 8px)}
+.p5dil__aface--vac svg{width:26px;height:26px;color:#5a6478}
+.p5dil__awho{display:flex;flex-direction:column;gap:3px;min-width:0;
+  font:700 14px/1.15 var(--font-sport);color:#0e1030}
+.p5dil__awho>span{font:600 11px/1.1 var(--font-sport);letter-spacing:.04em;
+  text-transform:uppercase;color:#5a6478}
+.p5dil__awho em{font:600 10.5px/1.25 var(--font-sport);font-style:normal;color:#5a6478}
+.p5dil__ameter{height:11px;margin-top:2px;border:2px solid #0a0a0a;
+  border-radius:2px;overflow:hidden;background:linear-gradient(180deg,#e8ebf2,#cfd4dd)}
+.p5dil__ameter i{display:block;height:100%;
+  background:linear-gradient(180deg,#5a64e8,#0000be 60%,#000080)}
+.p5dil__hire{align-self:flex-start;padding:4px 14px;margin-top:4px}
+.p5dil__kpi{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:2px;
+  background:linear-gradient(180deg,#2424a8,#000080 60%,#000050);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 3px rgba(0,0,0,.5)}
+.p5dil__kpit{font:700 11px/1 var(--font-sport);letter-spacing:.05em;
+  text-transform:uppercase;color:#cfd4f0}
+.p5dil__kpin{font:800 26px/1 var(--font-sport);color:#ffdf00;
+  text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.p5dil__kpv{font:700 13px/1.2 var(--font-sport);color:#fff;margin-bottom:2px}
+.p5dil .p5status{flex:none;margin-top:0}
+
+@media (max-width:1180px){
+  .p5dil__row{grid-template-columns:1fr}
+  .p5dil__row .p5rail{flex-direction:row;flex-wrap:wrap}
+}
