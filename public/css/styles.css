@@ -8733,3 +8733,133 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  background:linear-gradient(180deg,#fff,#eef0f4);
  border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
  border-radius:2px}
+
+/* ============================================================
+   VER RIVAL — PV-04 (calco PCF5 ~/pcf5-work/real640/verrival.png)
+   Panel blanco con el informe; cuando la niebla de la plantilla
+   rival está abierta el panel dice «necesitas un analista» como
+   el original. Bajo el panel: 6 facetas navy + el responsable
+   del informe y el campo apaisado con el once probable. El rail
+   lleva la caja navy del rival (media equipo) y los botones de
+   vista PARÁMETROS/CALIFICACIÓN más TÁCTICAS. */
+.p5riv{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;
+ flex:1;min-height:0}
+.p5riv__main{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.p5riv__board{flex:1;display:flex;flex-direction:column;padding:0;min-height:0;
+ overflow:hidden}
+.p5riv__boardhead{display:flex;align-items:center;justify-content:space-between;
+ gap:10px;padding:6px 12px;flex:none;
+ font:800 15px/1.1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+ color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);
+ background:linear-gradient(180deg,#2424a8,#000080 60%,#000050)}
+.p5riv__boardhead span{font-weight:600;font-size:12px;opacity:.85;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5riv__verdict{margin:0;padding:8px 12px;flex:none;
+ font:600 15px/1.3 var(--font-sport);color:#1a2a5a;
+ border-bottom:1px solid #c8ccd4}
+.p5riv__need{margin:auto;padding:24px;text-align:center;
+ font:700 17px/1.35 var(--font-sport);color:#8a94a8;letter-spacing:.03em}
+.p5riv__tblwrap{flex:1;overflow-y:auto;min-height:0}
+.p5riv__tbl .c-pos{width:64px}
+.p5riv__tbl .c-num{width:70px}
+.p5riv__tbl .c-mark{width:30px}
+.p5riv__tbl thead th{padding:4px 6px;background:none;text-align:left;
+ font:700 12px/1 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
+ color:#5a6478;border-bottom:1px solid #c8ccd4}
+.p5riv__tbl tbody td{padding:3px 6px;background:#fff;color:#0e1030;
+ font:600 15px/1.15 var(--font-sport)}
+.p5riv__tbl td.p5riv__pname{text-align:left;padding-left:6px}
+.p5riv__posrow td{background:#0000be !important;color:#fff !important;
+ font:800 13px/1.6 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;
+ padding:2px 8px}
+.p5riv__tbl tr.is-xi td{background:#fff4bf}
+.p5riv__tbl td.p5mark{color:#c9a800;font-weight:800;text-align:center}
+/* vista de parámetros: barras por faceta */
+.p5riv__params{flex:1;display:flex;flex-direction:column;justify-content:center;
+ gap:10px;padding:16px 24px}
+.p5riv__frow{display:flex;align-items:center;gap:12px}
+.p5riv__flbl{flex:none;width:120px;text-align:right;
+ font:800 15px/1.1 var(--font-sport);letter-spacing:.04em;text-transform:uppercase;
+ color:#000080}
+.p5riv__fbar{flex:1;height:20px;border:2px solid #0a0a0a;border-radius:2px;
+ background:linear-gradient(180deg,#e8ebf2,#cfd4dd);overflow:hidden}
+.p5riv__fbar i{display:block;height:100%;
+ background:linear-gradient(180deg,#5a64e8,#0000be 60%,#000080)}
+.p5riv__frow b{flex:none;width:44px;
+ font:800 20px/1 var(--font-sport);color:#000080}
+/* vista de calificación: hechos siempre visibles */
+.p5riv__fichacal{display:flex;gap:18px;padding:8px 14px;flex:none;
+ font:600 14px/1.2 var(--font-sport);color:#1a2a5a;border-bottom:1px solid #c8ccd4}
+.p5riv__calif{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0}
+.p5riv__col{display:flex;flex-direction:column;gap:4px;padding:10px 14px;
+ min-height:0;overflow-y:auto}
+.p5riv__col+.p5riv__col{border-left:1px solid #c8ccd4}
+.p5riv__colt{flex:none;font:800 14px/1.2 var(--font-sport);letter-spacing:.05em;
+ text-transform:uppercase;color:#000080;border-bottom:2px solid #0000be;
+ padding-bottom:3px;margin-bottom:4px}
+.p5riv__res{display:flex;align-items:center;gap:8px;
+ font:600 15px/1.25 var(--font-sport);color:#0e1030}
+.p5riv__res .st{flex:none}
+.p5riv__resn{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5riv__ress{flex:none;font-weight:800;color:#000080}
+/* zona baja: 6 facetas navy + responsable + campo con el once */
+.p5riv__low{display:flex;gap:10px;flex:none;height:296px}
+.p5riv__side{flex:none;width:330px;display:flex;flex-direction:column;gap:8px}
+.p5riv__facets{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.p5riv__fac{display:flex;align-items:center;justify-content:space-between;
+ padding:4px 10px;border-radius:2px;
+ font:800 14px/1.4 var(--font-sport);letter-spacing:.04em;text-transform:uppercase;
+ color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);
+ background:linear-gradient(180deg,#2424a8,#000080 60%,#000050);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.45)}
+.p5riv__fac b{font-size:17px;color:#ffdf00}
+.p5riv__fac b.is-off{color:#9aa4d8}
+.p5riv__staff{flex:1;display:flex;align-items:center;gap:10px;padding:8px 10px;
+ background:linear-gradient(180deg,#fff,#eef0f4);
+ border:2px solid #8a94a8;border-top-color:#d8dce4;border-left-color:#d8dce4;
+ border-radius:2px;min-height:0}
+.p5riv__face{flex:none;width:64px;height:72px;overflow:hidden;border-radius:2px;
+ background:#d8dce4;display:flex;align-items:center;justify-content:center}
+.p5riv__face .portrait{width:100%;height:100%}
+.p5riv__who{display:flex;flex-direction:column;gap:3px;min-width:0;
+ font:700 14px/1.15 var(--font-sport);color:#0e1030}
+.p5riv__who span{font:600 12px/1.1 var(--font-sport);letter-spacing:.04em;
+ text-transform:uppercase;color:#5a6478}
+.p5riv__meter{height:12px;margin-top:4px;border:2px solid #0a0a0a;
+ border-radius:2px;overflow:hidden;background:linear-gradient(180deg,#e8ebf2,#cfd4dd)}
+.p5riv__meter i{display:block;height:100%;
+ background:linear-gradient(180deg,#5a64e8,#0000be 60%,#000080)}
+.p5riv__hire{align-self:flex-start;padding:4px 14px}
+.p5riv__pitchbox{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.p5riv__pitcht{flex:none;font:800 13px/1 var(--font-sport);letter-spacing:.06em;
+ text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.p5riv__pitch{flex:1;min-height:0;border:2px solid #3a5064;border-radius:2px;
+ overflow:hidden;background:#4c8f38;
+ box-shadow:inset 0 0 24px rgba(0,0,0,.35)}
+.p5riv__pitch svg{display:block;width:100%;height:100%}
+.p5riv__pnum{font:700 4.4px/1 var(--font-sport);fill:#fff;text-anchor:middle;
+ text-transform:uppercase;letter-spacing:.02em;
+ paint-order:stroke;stroke:#0a3010;stroke-width:1.6}
+/* caja navy del rival (rail) */
+.p5rivteam{flex:none;display:flex;flex-direction:column;border-radius:2px;
+ overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 3px rgba(0,0,0,.5);
+ background:linear-gradient(180deg,#2424a8,#000080 60%,#000050)}
+.p5rivteam__n{padding:7px 10px;font:800 15px/1.15 var(--font-sport);
+ letter-spacing:.05em;text-transform:uppercase;color:#fff;
+ background:rgba(0,0,0,.28);text-align:center;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p5rivteam__row{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.p5rivteam__crest{flex:none;width:56px;height:56px}
+.p5rivteam__crest svg{display:block;width:100%;height:100%}
+.p5rivteam__med{display:flex;flex-direction:column;gap:3px;min-width:0}
+.p5rivteam__lbl{font:700 11px/1 var(--font-sport);letter-spacing:.05em;
+ text-transform:uppercase;color:#cfd4f0}
+.p5rivteam__med .stars{font-size:15px}
+.p5rivteam__est{font:800 24px/1 var(--font-sport);color:#ffdf00;
+ text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.p5rivteam__pos{padding:6px 10px;font:700 13px/1.2 var(--font-sport);
+ letter-spacing:.04em;text-transform:uppercase;color:#fff;
+ background:rgba(0,0,0,.28);text-align:center}
+.p5railbtn.is-on{background:linear-gradient(180deg,#b0b8c8,#8a94a8);
+ border-color:#0a0a0a;box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}
+.p5railbtn.is-on .p5railbtn__t{color:#ffdf00}

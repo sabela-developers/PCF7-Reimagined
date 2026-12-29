@@ -634,7 +634,7 @@
      al cerrarla queda el escritorio congelado para el repaso — el save
      muere como carrera pero se conserva (spec directiva regla 3). */
   let ceseShown = false;
-  let resultsView = null, clasView = null, calView = null, selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
+  let resultsView = null, clasView = null, calView = null, rivView = 'info', selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
   /* F-19 (spec mapa-componente): filtro por origen de la agenda de
      fichajes con el worldmap compartido. Estado de vista efímero como
      ficharTab — no viaja al save: fmapOpen (panel plegable),
@@ -5573,39 +5573,183 @@
       };
     },
 
+    /* PV-04 — calco PCF5 de VER RIVAL (~/pcf5-work/real640/verrival.png):
+       el panel blanco lleva el informe — los jugadores del rival solo se
+       ven cuando el informe cierra la niebla (rivalScout exacto); con la
+       niebla abierta sale el mensaje «necesitas analista» del original —,
+       las seis facetas navy del once probable, el campo con el once
+       dibujado, la figura del responsable del informe con su metro, la
+       caja navy del rival (media equipo + posición/procedencia) y el rail
+       con PARÁMETROS/CALIFICACIÓN (vistas del panel) y TÁCTICAS. */
     rival() {
       const s = S();
       const j = L.fixtureAt(s.view) ? s.view : s.ev;
       const fx = L.fixtureAt(j);
-      if (!fx) return { tag: t('Ver rival'), title: t('Informe del rival'), html: `<p class="note">${t('El rival de esta eliminatoria aún no se ha sorteado.')}</p>` };
+      const railBase = inner => `<aside class="p5rail">${inner}
+          <button class="p5railbtn p5railbtn--nav" data-open="tacticas"><span class="p5railbtn__t">${t('Tácticas')}</span></button>
+        </aside>`;
+      if (!fx) return {
+        tag: t('Ver rival'), title: t('Ver rival'), p5: true,
+        html: `<div class="p5riv"><div class="p5riv__main">
+          <div class="p5panel p5riv__board"><p class="p5riv__need">${t('El rival de esta eliminatoria aún no se ha sorteado.')}</p></div>
+          </div>${railBase('')}</div>`
+      };
       const r = L.team(fx.h === U ? fx.a : fx.h);
       const row = s.table[r.id];
       /* La valoración de la fuerza del rival es la estimación del cuerpo
          técnico (empleados F3.1): la cierran el analista de rivales y el
          segundo analista; sin ellos puede mentir. La tabla y los resultados
-         son hechos y van exactos siempre. */
+         son hechos y van exactos siempre. El detalle de jugadores solo se
+         descubre con el informe cerrado (rs.exact): la regla 4 de la
+         investigación de club — sin cobertura el panel dice lo mismo que
+         la pantalla original, «necesitas un analista». */
       const rs = L.rivalScout(r);
       const stars = clamp(Math.round((rs.est - 64) / 5), 1, 5);
       const diff = L.userStrength() - rs.est;
       const verdict = t(diff > 4 ? 'Somos favoritos: hay que imponer nuestro ritmo desde el principio.'
         : diff < -4 ? 'Rival superior. Conviene juntar líneas y salir a la contra.'
         : 'Partido muy igualado: los detalles decidirán.');
-      const where = fx.neutral ? t('Final en {venue}', { venue: fx.venue }) : t(fx.h === U ? 'Juega en el Calderón' : 'Juega en casa');
+      const where = fx.neutral
+        ? t('Final en {venue}', { venue: fx.venue })
+        : fx.h === U ? t('Juega en {stadium}', { stadium: L.team(U).stadium }) : t('Juega en casa');
+      const squad = (D.leaguePlayers && D.leaguePlayers[r.id]) || [];
+      const xi = rs.exact ? L.rivalXI(r) : [];
+      const asp = rs.exact ? L.rivalAspects(r) : null;
+      const FACETS = [['PO', 'Portero'], ['PA', 'Pase'], ['AG', 'Regate'], ['FE', 'Remate'], ['EN', 'Entradas'], ['TI', 'Tiro']];
+      const boardHead = `<div class="p5riv__boardhead"><b>${esc(t('Informe del rival'))}</b><span>${esc(compShort(compOf(j)))} · ${esc(fxLabel(fx))} · ${esc(where)}</span></div>`;
+      const needMsg = squad.length
+        ? t('Necesitas un analista de rivales o más conocimiento del club para descubrir a sus jugadores.')
+        : t('No hay registro de su plantilla en esta competición.');
+      const boardInfo = () => {
+        const ver = `<p class="p5riv__verdict"><strong>${t('Ojeador')}:</strong> ${esc(verdict)}</p>`;
+        if (!asp) return boardHead + ver + `<p class="p5riv__need">${esc(needMsg)}</p>`;
+        /* La lista de jugadores del informe: secciones por demarcación,
+           media real y el once probable marcado con el triángulo oro. */
+        const inXi = new Set(xi.map(p => p.s));
+        const secciones = ['POR', 'DEF', 'MED', 'DEL'].map(pos => {
+          const lista = squad.filter(p => p.pos === pos).sort((a, b) => b.med - a.med);
+          if (!lista.length) return '';
+          return `<tr class="p5riv__posrow"><td colspan="4">${esc(t(POS[pos] || pos))}</td></tr>`
+            + lista.map(p => `<tr class="${inXi.has(p.s) ? 'is-xi' : ''}">
+              <td class="p5pos"><span class="tag pos-${pos}">${esc(t(POS_SHORT[pos] || pos))}</span></td>
+              <td class="p5riv__pname">${esc(p.s)}</td>
+              <td class="p5num"><span class="p5cell p5cell--pts">${p.med}</span></td>
+              <td class="p5mark">${inXi.has(p.s) ? '◀' : ''}</td></tr>`).join('');
+        }).join('');
+        return boardHead + ver + `<div class="p5riv__tblwrap"><table class="p5tbl p5riv__tbl"><colgroup><col class="c-pos"><col><col class="c-num"><col class="c-mark"></colgroup>
+            <thead><tr><th></th><th>${t('Jugador')}</th><th class="num">${t('Media')}</th><th></th></tr></thead>
+            <tbody>${secciones}</tbody></table></div>`;
+      };
+      const boardParams = () => {
+        if (!asp) return boardHead + `<p class="p5riv__need">${esc(needMsg)}</p>`;
+        const rows = FACETS.map(([k, lbl]) => `<div class="p5riv__frow">
+            <span class="p5riv__flbl">${t(lbl)}</span>
+            <span class="p5riv__fbar"><i style="width:${clamp(asp[k], 0, 99)}%"></i></span>
+            <b>${asp[k]}</b></div>`).join('');
+        const orden = FACETS.slice().sort((a, b) => asp[b[0]] - asp[a[0]]);
+        return boardHead + `<div class="p5riv__params">${rows}</div>
+          <p class="p5riv__verdict">${t('Su mejor faceta')}: <strong>${t(orden[0][1])} ${asp[orden[0][0]]}</strong> · ${t('Su flanco')}: <strong>${t(orden[5][1])} ${asp[orden[5][0]]}</strong></p>`;
+      };
+      const boardCalif = () => {
+        /* Hechos de la temporada: últimos resultados de liga y sus
+           goleadores — siempre visibles, no los cubre la niebla. */
+        const ultimos = [];
+        (s.results || []).forEach(jor => (jor || []).forEach(m => {
+          if (m.h !== r.id && m.a !== r.id) return;
+          const home = m.h === r.id;
+          const gf = home ? m.hg : m.ag, gc = home ? m.ag : m.hg;
+          ultimos.push({ opp: L.team(home ? m.a : m.h), gf, gc, o: gf > gc ? 'V' : gf < gc ? 'D' : 'E' });
+        }));
+        const last5 = ultimos.slice(-5);
+        const goles = Object.values(s.pstats || {}).filter(x => x.team === r.id && x.g > 0)
+          .sort((a, b) => b.g - a.g || a.name.localeCompare(b.name)).slice(0, 5);
+        const colRes = `<div class="p5riv__col"><div class="p5riv__colt">${t('Últimos resultados')}</div>
+          ${last5.length ? last5.map(x => `<div class="p5riv__res"><i class="st st--${x.o}">${outcomeLetter(x.o)}</i><span class="p5riv__resn">${esc(x.opp.name)}</span><b class="p5riv__ress">${x.gf}-${x.gc}</b></div>`).join('')
+            : `<p class="note">${t('Aún sin resultados en liga.')}</p>`}</div>`;
+        const colGol = `<div class="p5riv__col"><div class="p5riv__colt">${t('Goleadores')}</div>
+          ${goles.length ? goles.map(g => `<div class="p5riv__res"><span class="p5riv__resn">${esc(g.name)}</span><b class="p5riv__ress">${g.g}</b></div>`).join('')
+            : `<p class="note">${t('Sin goles anotados.')}</p>`}</div>`;
+        const ficha = `<div class="p5riv__fichacal">
+            ${row ? `<span>${t('Posición')}: <strong>${L.positionOf(r.id)}º</strong> (${t('{n} puntos', { n: row.pts })})</span>` : `<span>${esc(r.country ? t(r.country) : r.league || '')}</span>`}
+            ${row ? `<span>${t('Goles')}: <strong>${row.gf} / ${row.gc}</strong></span>` : ''}
+            ${row ? `<span>${t('Racha')}: ${streak(row.last)}</span>` : ''}
+          </div>`;
+        return boardHead + ficha + `<div class="p5riv__calif">${colRes}${colGol}</div>`;
+      };
+      /* Seis facetas navy del once probable — cifra con informe cerrado,
+         signo de incógnita con la niebla abierta (como el original). */
+      const facets = FACETS.map(([k, lbl]) => `<div class="p5riv__fac"><span>${t(lbl)}</span><b${asp ? '' : ' class="is-off"'}>${asp ? asp[k] : '?'}</b></div>`).join('');
+      /* El responsable del informe: quien más aporta a la niebla
+         (debilidades_rival del analista / info_rival del segundo). */
+      const fxm = window.STAFF && s.staff2 ? STAFF.fxOf(s.staff2) : {};
+      const rolInf = (fxm.debilidades_rival || 0) > (fxm.info_rival || 0) && s.staff2 && s.staff2.analista ? 'analista' : 'segundo';
+      const empInf = s.staff2 && s.staff2[rolInf];
+      const person = rolInf === 'segundo' ? staffPerson('segundo')
+        : empInf ? { name: empInf.name, look: empInf.look, photo: staffPhotoFor(empInf, 'analista'), emp: empInf } : staffPerson('segundo');
+      const rolLabel = rolInf === 'analista' ? t('Analista táctico') : t('Segundo entrenador');
+      const staffHtml = person && person.emp
+        ? `<span class="p5riv__face">${G.portrait(person, true)}</span>
+           <span class="p5riv__who"><b>${esc(person.name)}</b><span>${esc(rolLabel)}</span>
+           <span class="p5riv__meter"><i style="width:${clamp((person.emp.level || 1) * 10, 0, 100)}%"></i></span></span>`
+        : `<span class="p5riv__face"></span><span class="p5riv__who"><b>${t('Función sin cubrir')}</b>
+           <button class="p5railbtn p5railbtn--nav p5riv__hire" data-open="empleados"><span class="p5railbtn__t">${t('Contratar')}</span></button></span>`;
+      /* Campo con el once probable — dibujado solo con el informe
+         cerrado; sin cobertura queda el césped vacío, como el original. */
+      const pitchSvg = () => {
+        const W = 118, H = 44;
+        const stripes = Array.from({ length: 12 }, (_, i) => `<rect x="${i * 10}" y="0" width="10" height="${H}" fill="${i % 2 ? '#4c8f38' : '#57a13f'}"/>`).join('');
+        const linesSvg = `<g fill="none" stroke="#e8f4e0" stroke-width=".7">
+            <rect x="1" y="1" width="116" height="42"/><line x1="59" y1="1" x2="59" y2="43"/>
+            <circle cx="59" cy="22" r="6"/><circle cx="59" cy="22" r=".8" fill="#e8f4e0"/>
+            <rect x="1" y="13" width="10" height="18"/><rect x="107" y="13" width="10" height="18"/>
+            <rect x="1" y="18" width="4" height="8"/><rect x="113" y="18" width="4" height="8"/>
+          </g>`;
+        const lineas = [xi.filter(p => p.pos === 'POR'), xi.filter(p => p.pos === 'DEF'),
+          xi.filter(p => p.pos === 'MED'), xi.filter(p => p.pos === 'DEL')].filter(l => l.length);
+        const nOut = Math.max(1, lineas.length - 1);
+        const dots = lineas.map((line, li) => {
+          const x = li === 0 ? 8 : 26 + (li - 1) * (70 / Math.max(1, nOut - 1));
+          return line.map((p, i) => {
+            const y = line.length === 1 ? H / 2 : 7 + (H - 14) * (i / (line.length - 1));
+            const nm = String(p.s || '').split(' ').pop().slice(0, 11);
+            return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.7" fill="${(r.colors && r.colors[0]) || '#333'}" stroke="#fff" stroke-width=".6"/>
+              <text x="${x.toFixed(1)}" y="${(y + 5.2).toFixed(1)}" class="p5riv__pnum">${esc(nm)}</text>`;
+          }).join('');
+        }).join('');
+        return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${stripes}${linesSvg}${dots}</svg>`;
+      };
+      const teamBox = `<div class="p5rivteam">
+          <div class="p5rivteam__n">${esc(r.name)}</div>
+          <div class="p5rivteam__row"><span class="p5rivteam__crest">${G.crest(r)}</span>
+            <span class="p5rivteam__med"><span class="p5rivteam__lbl">${t('Media equipo')}</span>
+              <span class="stars" aria-label="${esc(t('Nivel {n} de {m}', { n: stars, m: 5 }))}">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span></span>
+              <b class="p5rivteam__est">${rs.exact ? rs.est : `${rs.lo}-${rs.hi}`}</b></span></div>
+          <div class="p5rivteam__pos">${row ? t('{n}º en Liga', { n: L.positionOf(r.id) }) : esc(r.country ? t(r.country) : r.league || '')}</div>
+        </div>`;
+      const board = rivView === 'params' ? boardParams() : rivView === 'calif' ? boardCalif() : boardInfo();
       return {
-        tag: t('Ver rival'), title: `${t('Informe del rival')} · ${compShort(compOf(j))} · ${fxLabel(fx)}`,
-        html: `<div class="rival">
-          <div class="rival__crest">${G.crest(r)}</div>
-          <div class="rival__info">
-            <h3>${esc(r.name)}</h3>
-            <p class="muted">${roleOf(r)}: <strong>${esc(coachOf(r))}</strong> · ${t('Estadio')}: <strong>${esc(r.stadium)}</strong> · ${where}</p>
-            <div class="stars" aria-label="${esc(t('Nivel {n} de {m}', { n: stars, m: 5 }))}">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span> <span class="rival__est">${rs.exact ? rs.est : `${rs.lo}-${rs.hi}`}</span></div>
-            <div class="cards cards--3">
-              ${row ? card(t('Posición'), s.results.length ? `${L.positionOf(r.id)}º` : '—', t('{n} puntos', { n: row.pts })) : card(t('Competición'), compShort(compOf(j)), esc(fxLabel(fx)))}
-              ${row ? card(t('Goles'), `${row.gf} / ${row.gc}`, t('a favor / en contra')) : card(t('Nivel'), `${rs.exact ? rs.est : `${rs.lo}-${rs.hi}`}`, t('valoración del ojeador'))}
-              ${row ? card(t('Racha'), streak(row.last), t('últimos 5 partidos')) : card(t('Procedencia'), esc(r.country ? t(r.country) : r.league || ''), esc(r.stadium))}
+        tag: t('Ver rival'), title: t('Ver rival'), p5: true,
+        html: `<div class="p5riv">
+          <div class="p5riv__main">
+            <div class="p5panel p5riv__board">${board}</div>
+            <div class="p5riv__low">
+              <div class="p5riv__side">
+                <div class="p5riv__facets">${facets}</div>
+                <div class="p5riv__staff">${staffHtml}</div>
+              </div>
+              <div class="p5riv__pitchbox">
+                ${xi.length ? `<div class="p5riv__pitcht">${t('Once probable')}</div>` : ''}
+                <div class="p5riv__pitch">${pitchSvg()}</div>
+              </div>
             </div>
-            <p class="scout"><strong>${t('Ojeador')}:</strong> ${verdict}</p>
-          </div></div>`
+          </div>
+          <aside class="p5rail">
+            <button class="p5railbtn p5railbtn--nav${rivView === 'params' ? ' is-on' : ''}" data-action="riv-view" data-arg="params"><span class="p5railbtn__t">${t('Parámetros')}</span></button>
+            <button class="p5railbtn p5railbtn--nav${rivView === 'calif' ? ' is-on' : ''}" data-action="riv-view" data-arg="calif"><span class="p5railbtn__t">${t('Calificación')}</span></button>
+            ${teamBox}
+            <button class="p5railbtn p5railbtn--nav" data-open="tacticas"><span class="p5railbtn__t">${t('Tácticas')}</span></button>
+          </aside>
+        </div>`
       };
     },
 
@@ -7319,12 +7463,14 @@
       if (name === 'resultados' && screenName !== 'resultados') resultsView = null;
       if (name === 'clasificacion' && screenName !== 'clasificacion') clasView = null;
       if (name === 'calendario' && screenName !== 'calendario') calView = null;
+      if (name === 'rival' && screenName !== 'rival') rivView = 'info';
       showScreen(name, arg);
       return;
     }
     if (name === 'resultados') resultsView = null;
     if (name === 'clasificacion') clasView = null;
     if (name === 'calendario') calView = null;
+    if (name === 'rival') rivView = 'info';
     selSlot = null;
     const wasOpen = !$('#modal').hidden;
     current = name;
@@ -8231,6 +8377,7 @@
     'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
     'cls-week'(d) { clasView += Number(d); Sound.click(); refresh(); },
     'cal-month'(d) { calView += Number(d); Sound.click(); refresh(); },
+    'riv-view'(d) { rivView = rivView === d ? 'info' : d; Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); closeScreen(); announceView(); },
     sign(id) {
       const res = L.sign(id);

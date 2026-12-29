@@ -1,8 +1,79 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 54 — fase PV: PV-03 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 55 — fase PV: PV-04 POR APROBAR).
 
 ## Estado
+
+**PV-04 POR APROBAR** — VER RIVAL calcado a PCF5
+(`~/pcf5-work/real640/verrival.png`), intento 1/3, a la primera.
+Capturas para tu OK en `docs/factory/capturas/pv04-rival-{1920,1440}.png`.
+PV-01, PV-02 y PV-03 siguen POR APROBAR (`pv01-resultados-*.png`,
+`pv02-clasificacion-*.png`, `pv03-calendario-*.png`).
+
+**Qué cambió**:
+
+- `league.js`: `rivalXI(team)` — once probable del rival desde
+  `D.leaguePlayers` (mejor POR + top-10 por media con cuotas
+  DEF≥3/DEL≥1 por reequilibrio honesto) — y `rivalAspects(team)` —
+  las seis facetas PO/PA/AG/FE/EN/TI = medias del once con
+  `ensureParams` (los índices del pack no traen params; se derivan
+  de med/pos como documenta el motor). Ambas exportadas.
+- `app.js`: `rival()` reescrito con `cfg.p5` — layout `.p5riv`
+  (main+rail). Board `.p5panel.p5riv__board` con banda navy
+  «Informe del rival · comp · ronda · dónde» y 3 vistas por
+  `rivView` ('info'/'params'/'calif', reset al entrar como
+  `calView`): informe (veredicto del ojeador siempre + tabla de
+  jugadores por demarcación con la media real y el once marcado en
+  oro SOLO si `rs.exact` — con la niebla abierta sale el mensaje
+  «necesitas un analista…» como el original, y «sin registro» si el
+  rival no tiene plantilla en `leaguePlayers`); parámetros (barras
+  por faceta + «Su mejor faceta/Su flanco»); calificación (posición
+  pts/goles/racha + últimos resultados con `.st` + goleadores —
+  hechos, siempre visibles). Franja baja: 6 `.p5riv__fac` navy
+  («?» con niebla), `.p5riv__staff` con la figura del responsable
+  (quien más aporta a `fxOf` entre `debilidades_rival`/analista e
+  `info_rival`/segundo; vacante → «Función sin cubrir»+Contratar) y
+  el campo SVG apaisado 118×44 `.p5riv__pitch` con el once dibujado
+  por líneas (vacío sin informe). Rail: `.p5railbtn` PARÁMETROS y
+  CALIFICACIÓN (`is-on`, conmutan a 'info'), `.p5rivteam` navy
+  (nombre, escudo, MEDIA EQUIPO ★ + estimación/`lo-hi`, posición en
+  Liga o procedencia) y TÁCTICAS (`data-open`).
+- `styles.css`: bloque `.p5riv*` al final (posrow navy con
+  `!important` sobre `.p5tbl tbody td` — la `.p5tbl` base es de la
+  clasificación navy, aquí la tabla vive sobre panel blanco).
+- i18n ×7: «Juega en {stadium}» sustituye al «Juega en el Calderón»
+  cocido (el estadio real sale de `L.team(U).stadium`); +«{n}º en
+  Liga», mensaje de niebla, «sin registro», «Parámetros», «Once
+  probable», «Su mejor faceta», «Su flanco», «Aún sin resultados en
+  liga.», «Sin goles anotados.».
+- Harness: `smoke-pantallas` FILAS rival → «Ver rival»;
+  `smoke-i18n-zonas` LOTE +29 claves del rival (los checks vivos de
+  informe/ojeador/veredictos se conservan — siguen visibles);
+  `captura-factory` prep `rival` (6 jornadas + `know['club:id']=8` +
+  `seg.rival.{fundamentos,patrones}` en el segundo → informe exacto).
+- Estado nuevo: `rivView` en el let de vistas + acción `'riv-view'`
+  (conmuta; volver al mismo → 'info').
+
+**Contratos preservados**: los 3 veredictos i18n, «Ojeador:»,
+«Informe del rival», niebla por `rivalScout`/`rivalSpread` intacta
+(`know['club:id']` + fx de staff), `.p5panel`/`.p5rail`/`.p5railbtn`
+compartidos con PV-01…03, las 4 intocables sin tocar.
+
+**Verificado** (intento 1/3): comparación directa con
+`verrival.png` — composición calcada (panel blanco con informe,
+secciones navy por demarcación, once marcado, 6 facetas navy,
+responsable con medidor, campo apaisado con el once, caja navy del
+rival, PARÁMETROS/CALIFICACIÓN/TÁCTICAS, VOLVER). `npm test`
+171/171, `npm run build` OK, `smoke-pantallas` PASS 0 fallos,
+`smoke-i18n-zonas` VERDE (it/fr/de en pantalla + inventario ×7 con
+las claves nuevas). Sonda e2e: niebla abierta → mensaje «necesitas
+analista» + facetas «?» + campo vacío; calif → hechos reales;
+params con informe cerrado → barras + fuerte/flanco; 0 errores JS.
+
+**Siguiente tarea**: PV-05 según `VISUAL.md` — NOTICIAS
+(`rk_notextra.png`, News extra).
+
+## Estado anterior
 
 **PV-03 POR APROBAR** — CALENDARIO calcado a PCF5
 (`~/pcf5-work/real640/cal.png`), intento 1/3, a la primera. Capturas

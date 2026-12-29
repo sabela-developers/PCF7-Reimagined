@@ -108,6 +108,9 @@
          mediática viva (crisis declarada con su titular en el diario):
          la bandeja abierta enseña la convocatoria de la previa con las
          cuatro salidas y la lectura del gabinete (la captura de F2-5).
+         'rival' = 6 jornadas + know[club:id] alta + segundo con la
+         rama seg.rival: el informe PV-04 llega con la niebla cerrada
+         (once probable, facetas, tabla de jugadores).
          'promanager' = la SELECCIÓN DE OFERTAS del modo Pro: launcher →
          tarjeta Promanager → setup → ofertas de España 2000/01 con sus
          objetivos firmados y el Sevilla elegido (la captura de F-26;
@@ -1006,6 +1009,35 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await avanzarJornadas(page, 6, { seed: 7 });
     await page.locator('.row[data-open="calendario"]').first().click();
     await page.waitForSelector('#scr-body .p5cal .p5mon__d.has-ev', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(500);
+  }
+
+  if (prep === 'rival') {
+    /* PV-04: el informe con la niebla cerrada — seis jornadas reales
+       para que la calificación tenga historia (últimos resultados,
+       posición, racha), el conocimiento del club rival ya alto por la
+       vía honesta (know[club:id] — la regla 4 de la investigación) y el
+       segundo con la rama seg.rival viva para que la figura del
+       responsable enseñe su medidor. */
+    await avanzarJornadas(page, 6, { seed: 7 });
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      const j = L.fixtureAt(s.view) ? s.view : s.ev;
+      const fx = L.fixtureAt(j);
+      if (fx) {
+        const rid = fx.h === L.U ? fx.a : fx.h;
+        s.know = s.know || {};
+        s.know['club:' + rid] = 8;
+      }
+      if (s.staff2 && s.staff2.segundo) {
+        const e = s.staff2.segundo;
+        e.knowledge = (e.knowledge || []).filter(k => String(k).indexOf('seg.rival') !== 0);
+        e.knowledge.push('seg.rival.fundamentos', 'seg.rival.patrones');
+        e.level = Math.max(e.level || 1, 8);
+      }
+    });
+    await page.click('[data-open="rival"]');
+    await page.waitForSelector('#scr-body .p5riv', { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(500);
   }
 

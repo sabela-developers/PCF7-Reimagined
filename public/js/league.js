@@ -1668,6 +1668,52 @@ PCF.league = (() => {
     if (hi < team.strength) hi = team.strength;
     return { est, exact: false, lo, hi };
   }
+  /* Once probable del rival para el informe (PV-04): la plantilla ligera
+     del pack (D.leaguePlayers) no trae alineación — la aproximación
+     honesta es el once más fuerte por media con las cuotas de un equipo
+     real (portero + al menos 3 defensas y 1 delantero; el resto medios).
+     Es la misma fuente que el visor usa para dibujar al rival. */
+  function rivalXI(team) {
+    const list = (team && D.leaguePlayers && D.leaguePlayers[team.id]) || [];
+    if (!list.length) return [];
+    const rank = arr => arr.slice().sort((a, b) => b.med - a.med);
+    const gk = rank(list.filter(p => p.pos === 'POR'))[0];
+    const outs = rank(list.filter(p => p.pos !== 'POR'));
+    const xi = outs.slice(0, 10);
+    /* Reequilibrio por cuotas: si el top-10 por media incumple el mínimo
+       de una línea, entra el mejor de esa línea por el peor de la
+       sobrante. */
+    const fix = (pos, min) => {
+      for (let guard = 0; xi.filter(p => p.pos === pos).length < min && guard++ < 24;) {
+        const cand = outs.find(p => p.pos === pos && !xi.includes(p));
+        if (!cand) break;
+        const dropPos = ['DEL', 'MED', 'DEF']
+          .find(q => q !== pos && xi.filter(p => p.pos === q).length > (q === 'DEL' ? 1 : q === 'DEF' ? 3 : 2));
+        if (!dropPos) break;
+        const drop = rank(xi.filter(p => p.pos === dropPos)).pop();
+        xi.splice(xi.indexOf(drop), 1, cand);
+      }
+    };
+    fix('DEF', 3); fix('DEL', 1);
+    return (gk ? [gk] : []).concat(xi);
+  }
+  /* Las seis facetas que el informe PCF5 enseñaba del rival (portería,
+     pase, regate, remate, entradas y tiro): medias del once probable con
+     los params derivados por ensureParams — la inversa documentada de
+     cómo los packs derivan params de la media. La niebla no se aplica
+     aquí: el llamador decide si las enseña (veredicto de rivalScout). */
+  function rivalAspects(team) {
+    const xi = rivalXI(team);
+    if (!xi.length) return null;
+    const outs = xi.filter(p => p.pos !== 'POR');
+    const gk = xi.find(p => p.pos === 'POR');
+    const avg = k => outs.length
+      ? Math.round(outs.reduce((a, p) => a + ensureParams(p)[k], 0) / outs.length) : 0;
+    return {
+      PO: gk ? ensureParams(gk).PO : 0,
+      PA: avg('PA'), AG: avg('AG'), FE: avg('FE'), EN: avg('EN'), TI: avg('TI')
+    };
+  }
   /* El nivel efectivo de cada puesto lo da la PERSONA que lo ocupa: su
      nivel profesional (1-10) pasado a la escala histórica 1-5. Puesto
      vacante = 0 — peor que el peor empleado, la vacante duele (principio 4). */
@@ -11937,6 +11983,7 @@ PCF.league = (() => {
     feed, deskFeed, feedUnread, feedRead, feedLevel, signHistory,
     visibleTransfers, scoutMed, scoutSpread, scoutRange, scoutRate, scoutCover, knowStage,
     scoutFocusToggle, scoutFocusCap, transferPrice, rivalScout, rivalSpread,
+    rivalXI, rivalAspects,
     expeditionStart, expeditionCancel, expeditionFor, expeditionList,
     expeditionCap, expeditionDur, expeditionNeed, expeditionWeek, reportOf,
     dilemmas, dilemmaFor, dilemmaList, dilemmaOrdered, dilemmaPending,

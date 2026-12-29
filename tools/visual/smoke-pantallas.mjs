@@ -68,7 +68,7 @@ console.log('\n=== 1-2. PANTALLAS DEL DESK ===');
 const FILAS = [
   ['calendario', 'Calendario'],
   ['plantilla', 'Plantilla'],
-  ['rival', 'Informe'],
+  ['rival', 'Ver rival'],
   ['caja', 'Balance'],
   ['decisiones', 'Decisiones'],
   ['estadio', 'Estadio'],

@@ -1,6 +1,44 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-04 VER RIVAL calcado a PCF5 (sesión 55)
+
+**Hecho**: `rival()` reproduce la composición de
+`real640/verrival.png` sobre el cromo `.scr--p5`. Nuevas en
+league.js `rivalXI` (once probable: mejor portero + top-10 por
+media con cuotas DEF≥3/DEL≥1 desde `D.leaguePlayers`) y
+`rivalAspects` (las 6 facetas PO/PA/AG/FE/EN/TI = medias del once
+vía `ensureParams`). Board blanco con banda navy «Informe del rival
+· comp · ronda · dónde» y 3 vistas (`rivView` + `riv-view`):
+informe (veredicto del ojeador siempre + tabla de jugadores por
+demarcación con media real y el once marcado en oro SOLO con la
+niebla cerrada — `rs.exact` —; abierta, el mensaje «necesitas un
+analista…» del original, y «sin registro» si el rival no está en
+`leaguePlayers`), parámetros (barras por faceta + «Su mejor
+faceta/Su flanco») y calificación (posición/goles/racha + últimos
+resultados + goleadores — hechos siempre visibles). Franja baja:
+6 facetas navy («?» con niebla), figura del responsable
+(segundo/analista según `fxOf`, medidor de nivel, vacante→Contratar)
+y campo SVG apaisado 118×44 con el once (vacío sin informe). Rail:
+PARÁMETROS/CALIFICACIÓN con `is-on`, `.p5rivteam` navy (escudo,
+MEDIA EQUIPO ★ + estimación, posición/procedencia) y TÁCTICAS.
+i18n ×7 (+«Juega en {stadium}», sustituye al «Calderón» cocido;
++9 claves más). Harness: `smoke-pantallas` («Ver rival»),
+`smoke-i18n-zonas` (LOTE +29), prep `rival` en captura-factory.
+
+**Verificado**: comparación directa con `verrival.png` — composición
+calcada. `npm test` 171/171, `npm run build` OK, `smoke-pantallas`
+PASS 0 fallos (intocables intactas), `smoke-i18n-zonas` VERDE
+(it/fr/de en pantalla + inventario ×7 con las claves nuevas).
+Sonda e2e: niebla abierta → mensaje + «?» + campo vacío; calif →
+hechos reales; params cerrado → barras; 0 errores JS.
+
+**Capturas**: `capturas/pv04-rival-{1920,1440}.png`.
+
+**Estado**: PV-04 **POR APROBAR**. Siguiente: PV-05 según `VISUAL.md`
+(noticias, `rk_notextra.png`).
+
+
 ## 2026-12-29 — PV-03 CALENDARIO calcado a PCF5 (sesión 54)
 
 **Hecho**: `calendario()` reproduce la composición de

@@ -55,9 +55,15 @@ const LOTE = [
   'por partido en casa', '{n}% del aforo',
   // estadio
   'Aforo actual', 'Obras realizadas: {n} de {m}', 'Construir', 'Hecho',
-  // rival
+  // rival (calco PCF5 de PV-04: informe, niebla, facetas, rail)
   'Ver rival', 'Informe del rival', 'Ojeador', 'Posición', 'Goles', 'Racha', 'últimos 5 partidos', 'a favor / en contra',
-  'Juega en casa', 'Nivel {n} de {m}',
+  'Juega en casa', 'Nivel {n} de {m}', 'Media equipo', 'Últimos resultados', 'Goleadores',
+  'Juega en {stadium}', '{n}º en Liga', 'Parámetros', 'Calificación', 'Once probable', 'Media', 'Jugador',
+  'Su mejor faceta', 'Su flanco', 'Aún sin resultados en liga.', 'Sin goles anotados.',
+  'Necesitas un analista de rivales o más conocimiento del club para descubrir a sus jugadores.',
+  'No hay registro de su plantilla en esta competición.',
+  'Segundo entrenador', 'Analista táctico', 'Función sin cubrir', 'Contratar',
+  'Portero', 'Defensa', 'Centrocampista', 'Delantero', 'Pase', 'Regate', 'Remate', 'Entradas', 'Tiro',
   'Somos favoritos: hay que imponer nuestro ritmo desde el principio.',
   'Rival superior. Conviene juntar líneas y salir a la contra.',
   'Partido muy igualado: los detalles decidirán.',
