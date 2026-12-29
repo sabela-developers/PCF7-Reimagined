@@ -263,6 +263,8 @@ PCF.i18n = (() => {
     "Diferencia de goles": ["Differenza reti", "Différence de buts", "Tordifferenz", "Różnica goli", "Разница мячей", "得失点差", "净胜球"],
     "GC:PJ": ["GS:G", "BC:J", "T−:Sp", "BS:M", "ПМ:И", "失:試", "失:赛"],
     "Jornada": ["Giornata", "Journée", "Spieltag", "Kolejka", "Тур", "節", "轮次"],
+    "Partidos de la jornada": ["Partite della giornata", "Matches de la journée", "Spiele des Spieltags", "Mecze kolejki", "Матчи тура", "今節の試合", "本轮比赛"],
+    "Goleadores": ["Marcatori", "Buteurs", "Torschützen", "Strzelcy", "Бомбардиры", "得点者", "射手榜"],
     "Jornada {n} de {m}": ["Giornata {n} di {m}", "Journée {n} sur {m}", "Spieltag {n} von {m}", "Kolejka {n} z {m}", "Тур {n} из {m}", "第{n}節 / 全{m}節", "第{n}/{m}轮"],
     "PE": ["N", "N", "U", "R", "Н", "分", "平"],
     "PG": ["V", "G", "S", "Z", "В", "勝", "胜"],
@@ -3777,7 +3779,7 @@ PCF.i18n = (() => {
   }
 
   return {
-    LANGS, t, tData, number, dateLong, dateShort, flag, missing, region,
+    LANGS, t, tData, number, dateLong, dateShort, flag, missing, region, localeOf,
     get lang() { return lang; },
     setLang(code) { lang = LANGS.some(l => l.code === code) ? code : 'es'; }
   };

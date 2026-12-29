@@ -981,6 +981,15 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(900);
   }
 
+  if (prep === 'resultados') {
+    /* PV-01: la pantalla de resultados con varias jornadas reales
+       jugadas — la tabla llena y la del usuario resaltada. */
+    await avanzarJornadas(page, 6, { seed: 7 });
+    await page.click('[data-open="resultados"]');
+    await page.waitForSelector('#scr-body .p5res__list .p5res__row', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(500);
+  }
+
   if (prep === 'interactivo') {
     /* F-40: el partido JUGABLE por la vía real — SEGUIR → previa →
        «Partido interactivo». La captura coge la jugada en marcha:

@@ -5,6 +5,21 @@ Cada tarea nombra su spec, sus dependencias y criterios comprobables.
 Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 (pendiente de captura aceptada por el usuario).
 
+## Fase PV — calco visual PCF5 (PRIORIDAD ABSOLUTA, 2026-12-29)
+
+`PRIORIDAD-VISUAL.md` manda sobre todo lo demás: la visual actual es muy
+mala; cada pantalla de mánager se rehace como **calco casi idéntico de PC
+Fútbol 5** (guía `ESTILO-PCF5.md`, lista y estados en `VISUAL.md`).
+Intocables: menú principal de mánager, Alineación, Tácticas, Empleados.
+Una pantalla por sesión con commit + captura `capturas/pvNN-*-{1920,1440}.png`;
+solo el usuario marca `hecho`.
+
+| # | Tarea | Spec | Dep | Criterios |
+|---|---|---|---|---|
+| PV-00 | Guía de calco + inventario: extraer `ESTILO-PCF5.md` y `VISUAL.md` | PRIORIDAD-VISUAL | — | **HECHO** (2026-12-29, sesión 52) |
+| PV-01 | Calco PCF5 de RESULTADOS: cromo `.scr--p5` compartido (placa/título/ticket/comp/VOLVER) + cuerpo estilo `res_nav0.png` (strip liga, barra «PARTIDOS DE LA JORNADA» con selector ◀n▶, filas de partido, rail de copas, fila inferior) | ESTILO-PCF5 + `~/pcf5-work/res_nav0.png` | PV-00 | **POR APROBAR** (2026-12-29, sesión 52): `cfg.p5`→`.scr--p5` en `showScreen` (placa mánager/club, ticket cromo de 4 líneas con domingo rojo vía `p5Ticket`, caja comp/semana, VOLVER negro/oro, fondo estadio velado acero); `resultados()` con strip «LIGA · {nombre}», barra «PARTIDOS DE LA JORNADA» ◀n▶, filas escudo|local|marcador navy|visitante|escudo con fila usuario navy/oro, rail de copas con trofeos webp + Goleadores + Clasificación, fila de división; `localeOf` exportado, i18n ×7, prep `resultados` en captura-factory; `npm test` 171/171, build OK, `smoke-pantallas` verde (intocables intactas); capturas `capturas/pv01-resultados-{1920,1440}.png` |
+| PV-02…PV-30 | Resto de pantallas en el orden de `VISUAL.md` | ESTILO-PCF5 | PV-01 | pendiente |
+
 ## Infra de control (antes de features)
 
 | # | Tarea | Spec | Dep | Criterios |

@@ -88,6 +88,15 @@
      AYUDANTES DE PRESENTACIÓN
   --------------------------------------------------------------------- */
   const dateHtml = i => I.dateLong(L.eventAt(i).date);
+  /* Ticket de fecha del cromo PCF5: mes arriba, número grande (rojo los
+     domingos como en el original), día de la semana y año — cuatro líneas
+     de cartulina. */
+  const p5Ticket = d => {
+    const p = new Intl.DateTimeFormat(I.localeOf ? I.localeOf() : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(d);
+    const get = k => (p.find(x => x.type === k) || {}).value || '';
+    const cap = s2 => s2 ? s2.charAt(0).toUpperCase() + s2.slice(1) : '';
+    return `<span class="p5tk-m">${cap(get('month'))}</span><b class="p5tk-d${d.getDay() === 0 ? ' is-dom' : ''}">${get('day')}</b><span class="p5tk-w">${cap(get('weekday'))}</span><span class="p5tk-y">${get('year')}</span>`;
+  };
   const coachOf = tm => (tm.id === U ? D.userManager : tm.coach || (tm.country ? t(tm.country) : '') || tm.league || '');
   const roleOf = tm => t(tm.id === U ? 'Mánager' : tm.coach ? 'Entrenador' : tm.country ? 'País' : 'Categoría');
   const compOf = i => L.COMPS[L.eventAt(i).comp];
@@ -3880,32 +3889,63 @@
   };
 
   const SECTIONS = {
+    /* PV-01 — calco PCF5 de RESULTADOS (referencia ~/pcf5-work/res_nav0.png):
+       tira «LIGA · {división}» con trofeo, barra navy «PARTIDOS DE LA
+       JORNADA» con selector ◀n▶, filas [escudo|local|marcador|visitante|
+       escudo] con la del usuario en navy+oro, rail derecho de copas con su
+       trofeo y fila inferior con la división activa. */
     resultados() {
       const s = S();
-      if (!s.results.length) {
-        return {
-          tag: t('Resultados'), title: t('Jornada 1 · Próximos partidos'),
-          html: `<div class="toolbar toolbar--comptabs">
-              <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>
-              <button class="btn" disabled>${t('Resultados / Partidos')}</button>
-            </div>
-            <div class="cls-layout"><div class="cls-main">
-            <p class="note">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</p>${matchList(L.round(0))}</div>${copasSide()}</div>`
-        };
-      }
-      const j = clamp(resultsView ?? s.results.length - 1, 0, s.results.length - 1);
+      const hayJornadas = s.results.length > 0;
+      const j = hayJornadas ? clamp(resultsView ?? s.results.length - 1, 0, s.results.length - 1) : 0;
       resultsView = j;
-      const tabsRes = `<div class="toolbar toolbar--comptabs">
-          <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>
-          <button class="btn" disabled>${t('Resultados / Partidos')}</button>
+      const lista = hayJornadas ? s.results[j] : L.round(0);
+      const filaP5 = m => {
+        const H = L.team(m.h), A = L.team(m.a);
+        const user = m.h === U || m.a === U;
+        const marcador = m.hg != null ? `<b>${m.hg}</b><i>-</i><b>${m.ag}</b>` : '<i>vs</i>';
+        return `<div class="p5res__row${user ? ' is-user' : ''}">
+          <span class="p5res__c">${G.crest(H, 'mini-crest')}</span>
+          <span class="p5res__team p5res__team--h">${esc(H.name)}</span>
+          <span class="p5res__score">${marcador}</span>
+          <span class="p5res__team p5res__team--a">${esc(A.name)}</span>
+          <span class="p5res__c">${G.crest(A, 'mini-crest')}</span>
         </div>`;
+      };
+      /* Rail derecho: las copas del club con su trofeo (botón navy → ficha
+         de la competición) + navegación de sección como en PCF5. */
+      const railCopa = compId => {
+        const comp = L.COMPS[compId];
+        const cup = s.cups[compId];
+        if (!comp || !cup) return '';
+        return `<button class="p5railbtn" data-open="competicion" data-arg="${compId}">
+          <span class="p5railbtn__t">${esc(compShort(comp))}</span>
+          <img class="p5railbtn__ic" src="${comp.trophy}" alt="" loading="lazy"></button>`;
+      };
+      const copas = Object.keys(s.cups).filter(k => {
+        const c = s.cups[k];
+        return c && (c.alive || c.champion || Object.keys(c.ties || {}).length);
+      }).map(railCopa).join('');
+      const rail = `<aside class="p5rail">
+          ${copas}
+          <button class="p5railbtn p5railbtn--nav" data-open="goles"><span class="p5railbtn__t">${t('Goleadores')}</span></button>
+          <button class="p5railbtn p5railbtn--nav" data-open="clasificacion"><span class="p5railbtn__t">${t('Clasificación')}</span></button>
+        </aside>`;
+      const flecha = (dir, off) => `<button class="p5selnav" data-action="res-week" data-arg="${off}" ${dir < 0 && j <= 0 ? 'disabled' : ''}${dir > 0 && j >= s.results.length - 1 ? 'disabled' : ''} aria-label="${dir < 0 ? t('Anterior') : t('Siguiente')}">${dir < 0 ? '◀' : '▶'}</button>`;
       return {
-        tag: t('Resultados'), title: `${t('Resultados')} · ${t('Jornada {n}', { n: j + 1 })}`,
-        html: `${tabsRes}<div class="cls-layout"><div class="cls-main"><div class="toolbar">
-            <button class="btn btn--ghost" data-action="res-week" data-arg="-1" ${j <= 0 ? 'disabled' : ''}>‹ ${t('Anterior')}</button>
-            <span class="toolbar__label">${dateHtml(L.EVENTS.find(e => e.comp === 'liga' && e.round === j).i)}</span>
-            <button class="btn btn--ghost" data-action="res-week" data-arg="1" ${j >= s.results.length - 1 ? 'disabled' : ''}>${t('Siguiente')} ›</button>
-          </div>${matchList(s.results[j])}</div>${copasSide()}</div>`
+        tag: t('Resultados'), title: t('Resultados'), p5: true,
+        html: `<div class="p5res">
+          <div class="p5res__main">
+            <div class="p5strip"><img class="p5strip__ic" src="${(L.COMPS.liga && L.COMPS.liga.trophy) || 'img/trofeo-liga.webp'}" alt="" loading="lazy"><b>${t('Liga')} · ${esc(D.leagueName || t('Primera división'))}</b></div>
+            <div class="p5bar"><span class="p5bar__t">${t('Partidos de la jornada')}</span>
+              <span class="p5sel">${flecha(-1, -1)}<b class="p5sel__n">${j + 1}</b>${flecha(1, 1)}</span>
+            </div>
+            <div class="p5panel p5res__list">${lista.map(filaP5).join('')}</div>
+            ${hayJornadas ? '' : `<div class="p5res__meta">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</div>`}
+            <div class="p5divrow"><button class="p5divbtn is-on" disabled>${esc(D.leagueName || t('Primera división'))}</button></div>
+          </div>
+          ${rail}
+        </div>`
       };
     },
 
@@ -7009,6 +7049,16 @@
     'lesionados', 'seguros', 'estadisticas'
   ]);
   function paintScreenHeader(name, cfg) {
+    /* Fase PV (PRIORIDAD-VISUAL): las secciones clonadas al PCF5 devuelven
+       cfg.p5 y la capa .scr cambia de cromo (placa mánager/club, barra de
+       título metal, ticket de fecha, caja de competición, VOLVER negro).
+       Las 4 intocables nunca devuelven p5 — su cromo queda intacto. */
+    const sc = $('#screen');
+    if (sc) sc.classList.toggle('scr--p5', !!(cfg && cfg.p5));
+    const mgr = $('#scr-manager');
+    if (mgr) mgr.textContent = D.userManager || '';
+    const pclub = $('#scr-placaclub');
+    if (pclub) pclub.textContent = cfg && cfg.p5 ? L.team(U).name : '';
     const inSquadFamily = SQUAD_HEADER_SCREENS.has(name);
     const tag = $('#scr-tag');
     if (tag) {
@@ -7039,7 +7089,7 @@
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
     /* cabecera de pantalla: fecha del evento y semana en la barra secundaria */
     const sd = $('#scr-date');
-    if (sd) sd.innerHTML = dateHtml(S().ev);
+    if (sd) sd.innerHTML = cfg.p5 ? p5Ticket(L.eventAt(S().ev).date) : dateHtml(S().ev);
     const sw = $('#scr-week');
     if (sw) {
       const ev = L.eventAt(S().ev);
@@ -7224,7 +7274,7 @@
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
     /* cabecera de pantalla: fecha del evento y semana en la barra secundaria */
     const sd = $('#scr-date');
-    if (sd) sd.innerHTML = dateHtml(S().ev);
+    if (sd) sd.innerHTML = cfg.p5 ? p5Ticket(L.eventAt(S().ev).date) : dateHtml(S().ev);
     const sw = $('#scr-week');
     if (sw) {
       const ev = L.eventAt(S().ev);

@@ -1,0 +1,69 @@
+# VISUAL — estado del calco PCF5 por pantalla de mánager
+
+Línea **PRIORIDAD-VISUAL** (2026-12-29): cada pantalla de mánager se
+rehace como calco casi idéntico de PC Fútbol 5 según `ESTILO-PCF5.md`.
+Una pantalla por sesión con commit; **solo el usuario** pasa una
+pantalla a `hecho` tras ver la captura.
+
+Estados: `pendiente` / `por aprobar` (captura entregada, falta OK) /
+`hecho` (OK del usuario) / `intocable` (no se toca nunca) /
+`excluida` (fuera por decisión del usuario).
+
+## Intocables (NO TOCAR NADA)
+
+| Pantalla | Dónde | Estado |
+|---|---|---|
+| Menú principal de mánager (desk) | index.html `.desk` | intocable |
+| Alineación + familia (dorsales, tiradores, entrenamiento, lesionados, seguros, estadísticas, calificación) | `alipro.js` shadow + `aliProShell` | intocable |
+| Tácticas (+ tiradorespro) | `tacpro.js` shadow | intocable |
+| Empleados (+ ficha empleado, contratar) | `staff.js`/`app.js` | intocable |
+
+## Pantallas a rehacer (calco PCF5)
+
+Orden: menú PCF5 (RESULTADOS→ESTADIO), luego modales y ceremonias.
+Ref = captura real PCF5 en `~/pcf5-work/` o el repo preserve.
+
+| # | Pantalla | Sección/es | Referencia PCF5 | Estado |
+|---|---|---|---|---|
+| PV-01 | Resultados | `resultados` | `res_nav0.png` | POR APROBAR (2026-12-29, sesión 52) — `capturas/pv01-resultados-{1920,1440}.png` |
+| PV-02 | Clasificación | `clasificacion` (+trofeosLiga) | `clasif_shot.png` | pendiente |
+| PV-03 | Calendario | `calendario` | `real640/cal.png` | pendiente |
+| PV-04 | Ver rival | `rival` | `real640/verrival.png` | pendiente |
+| PV-05 | Noticias | `noticias` | `rk_notextra.png` (News extra) | pendiente |
+| PV-06 | Fichar (mercado compra) | `fichar` | `fichar_real.png`, `real640/venta.png`, `real640/sectec.png` | pendiente |
+| PV-07 | Salidas / ofertas | `salidas` | `real640/ofertas.png` | pendiente |
+| PV-08 | Negociación compra | `negociar` (modal) | cromo tabla PCF5 | pendiente |
+| PV-09 | Negociación venta | `negociarVenta` (modal) | cromo tabla PCF5 | pendiente |
+| PV-10 | Plantilla | `plantilla` (+cedidos) | `real640/plantilla.png` | pendiente |
+| PV-11 | Ficha de jugador | `ficha` (modal) | ficha PCF5 (sin captura; deducir de plantilla+sectec) | pendiente |
+| PV-12 | Jóvenes promesas / filial | `filial` (oculto) | `real640/jovenes.png` | excluida (filial dormido por decisión) |
+| PV-13 | Caja | `caja` (+finHtml, credito) | `caja_real.png`, `real640/ingresos.png` | pendiente |
+| PV-14 | Decisiones + Junta | `decisiones` (+juntaHtml) | `real640/junta.png` | pendiente |
+| PV-15 | Bandeja | `bandeja` | sin equivalente directo (cromo PCF5) | pendiente |
+| PV-16 | Estadio | `estadio` | `real640/obras.png` | pendiente |
+| PV-17 | Club / Info manager | `club` | botón INFO MANAGER de `real640/junta.png` | pendiente |
+| PV-18 | Goleadores | `goles` (modal) | `real640/gol.png` | pendiente |
+| PV-19 | Competición (copas) | `competicion` (modal) | `real640/competiciones.png` | pendiente |
+| PV-20 | Previa del partido | `partido` (modal previo) | cromo PCF5 | pendiente |
+| PV-21 | Partido (visor 2D/interactivo) | matchviz | `docs/pcf5-partido.bmp` (3D; adaptar marcador/controles) | pendiente |
+| PV-22 | Configuración del partido | `partidocfg` | cromo PCF5 | pendiente |
+| PV-23 | Opciones | `opciones` (modal) | cromo PCF5 | pendiente |
+| PV-24 | Guardar/Cargar liga | `saveui.js` (modal) | diálogo PCF5 (`s_cargar.png`) | pendiente |
+| PV-25 | Cese | `cese` | cromo PCF5 | pendiente |
+| PV-26 | Futuro del mánager | `futuro` | `real640/selofertas.png` | pendiente |
+| PV-27 | Campeón | `campeon` | `real640/supercopa.png` | pendiente |
+| PV-28 | Pretemporada | `pretemporada` | `real640/pretemp.png` | pendiente |
+| PV-29 | Fin de temporada | `partido` → `.fin` | cromo PCF5 | pendiente |
+| PV-30 | Utilitarios (abandonar, confirmaciones, toast, appcf) | varios | diálogo PCF5 | pendiente |
+
+## Notas
+
+- Las pantallas `hecho` de fases anteriores (F-32→F-38, capturas `f3*`/
+  `f4*`) siguen `por aprobar` en sus filas del BACKLOG; esta tabla manda
+  para el calco — aunque el usuario las aprobara, el rediseño PCF5 las
+  reemplaza igualmente salvo las 4 intocables.
+- La ficha de jugador (PV-11) no tiene captura PCF5 localizada; si al
+  llegar a ella sigue sin referencia, se deduce de plantilla/sectec o se
+  pregunta en `PREGUNTAS.md`.
+- El partido 3D de PCF5 (PV-21) no es calcoable 1:1 con nuestro visor 2D:
+  se calca el cromo (marcador, barras, botonera), no el motor de juego.

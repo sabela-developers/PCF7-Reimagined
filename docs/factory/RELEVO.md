@@ -1,9 +1,67 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-29 (sesión 51 — F-41 HECHO; backlog agotado de
-tareas ejecutables → `STOP` recreado, ver `ENTREGA.md`).
+Actualizado: 2026-12-29 (sesión 52 — fase PV: PV-00 HECHO,
+PV-01 POR APROBAR).
 
 ## Estado
+
+**PV-01 POR APROBAR** — RESULTADOS calcado a PCF5 (primera pantalla de
+la fase PRIORIDAD-VISUAL, que manda sobre todo lo demás). Espera tu OK
+visual en `docs/factory/capturas/pv01-resultados-{1920,1440}.png`
+contra `~/pcf5-work/res_nav0.png`.
+
+**Hecho esta sesión** (PV-01):
+
+- **Cromo `.scr--p5` compartido** — `cfg.p5` en la sección activa la
+  clase en `showScreen`; `paintScreenHeader` rellena la placa
+  (mánager/club + medalla cuadrada 64px), barra metal con el título,
+  ticket de fecha estilo cromo PCF5 (`p5Ticket()`: mes / número grande
+  —rojo los domingos como en el original— / día de la semana / año) y
+  caja comp+semana. VOLVER negro con triángulo oro. Fondo: foto
+  `img/estadio-inicio.webp` velada en acero `#8EA5C4`.
+- **`resultados()`** calcado de `res_nav0.png`: strip trofeo
+  «LIGA · {nombre}», barra navy «PARTIDOS DE LA JORNADA» con ◀ n ▶,
+  filas escudo|local|marcador navy hundido|visitante|escudo (usuario en
+  navy/oro), rail de copas con trofeos webp + Goleadores + Clasificación,
+  fila inferior con la división. Todos los `data-action`/`data-open`
+  preservados.
+- **Soporte**: `localeOf` exportado de i18n; claves «Partidos de la
+  jornada»/«Goleadores» ×7 idiomas; prep `resultados` en
+  captura-factory (6 jornadas, semilla 7); `ESTILO-PCF5.md` + `VISUAL.md`
+  creados (PV-00).
+- **Verificado**: `npm test` 171/171, `npm run build` OK,
+  `smoke-pantallas` PASS 0 errores JS — las 4 intocables y el resto del
+  cromo intactos (`.scr--p5` solo vive con `cfg.p5`, y solo `resultados()`
+  lo devuelve). Incidente resuelto: heredoc truncado dejó `.p5railbtn{`
+  abierto y CSS se tragó el bloque siguiente (filas sin texto).
+
+**Siguiente tarea**: PV-02 según `VISUAL.md` — CLASIFICACIÓN
+(`clasif_shot.png` + `~/pcf5-work/real640/clasif*`).
+
+**Hecho esta sesión** (PV-00):
+
+- `docs/factory/ESTILO-PCF5.md` — guía de calco: paleta literal
+  muestreada de las capturas reales (navy `#0000BE`, oro `#FFDF00`,
+  acero `#8EA5C4`…), cromo común (placa/título metal/ticket/comp/
+  VOLVER negro), componentes (panel blanco biselado, `.p5tbl`,
+  estrellas, triángulos, rail derecho), reglas (sin placeholders,
+  contratos intactos, `.scr--p5` solo por `cfg.p5`).
+- `docs/factory/VISUAL.md` — las 4 intocables + PV-01…PV-30 con
+  referencia PCF5 de cada una (corpus: `~/pcf5-work/real640/*.png`,
+  `res_nav0.png`, `clasif_shot.png`, `rk_notextra.png`).
+
+**Plan de PV-01**: (1) hook `cfg.p5` → clase `scr--p5` en `showScreen`
++ campos del cromo (mánager `D.userManager`, club, fecha, comp) en
+`paintScreenHeader`; (2) CSS `.scr--p5` + primitivos `p5*` en
+styles.css; (3) `resultados()` con la composición de `res_nav0.png`
+(strip liga, barra jornada con ◀▶, filas, rail de copas, fila
+inferior); (4) prep `resultados` en captura-factory + capturas;
+(5) comparar, tests, commit.
+
+**Siguiente paso exacto**: implementar el hook `cfg.p5` y el CSS del
+cromo en `public/css/styles.css`, sin tocar nada de las 4 intocables.
+
+## Estado anterior
 
 **F-41 HECHO** — partido interactivo PI-3 (spec
 `specs/partido-interactivo.md` regla 3), a la primera (intento 1/3 —

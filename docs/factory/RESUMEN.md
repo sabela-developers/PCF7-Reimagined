@@ -1,6 +1,39 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — PV-01 RESULTADOS calcado a PCF5 + cromo `.scr--p5` compartido (sesión 52)
+
+**Hecho**: primera pantalla de la fase PRIORIDAD-VISUAL. `resultados()`
+reproduce la composición de `res_nav0.png`: strip con trofeo
+«LIGA · {nombre}», barra navy «PARTIDOS DE LA JORNADA» con selector
+◀ n ▶, panel de filas (escudo | local | marcador hundido navy |
+visitante | escudo, fila del usuario en navy/oro), rail derecho de
+competiciones con trofeos webp (copas + «Goleadores» + «Clasificación»)
+y fila inferior con botón de división. El cromo `.scr--p5` queda
+compartido para las ~30 pantallas PV: `cfg.p5` en la sección activa la
+clase en `showScreen`; cabecera de 96px con placa mánager/club + medalla
+cuadrada, título «RESULTADOS» grabado en barra metal, ticket de fecha
+estilo cromo PCF5 (mes / día grande —rojo los domingos— / día de semana
+/ año) vía `p5Ticket()` y caja comp/semana; VOLVER negro con triángulo
+oro; fondo con foto de estadio velada en acero `#8EA5C4`. `localeOf`
+exportado de i18n para el ticket; claves nuevas «Partidos de la
+jornada»/«Goleadores» ×7 traducciones; prep `resultados` en
+captura-factory (6 jornadas, semilla 7).
+
+**Verificado**: comparación directa contra `~/pcf5-work/res_nav0.png` —
+composición calcada. `npm test` 171/171, `npm run build` OK,
+`smoke-pantallas` PASS 0 errores JS (intocables y resto del cromo sin
+cambios: `.scr--p5` solo se activa con `cfg.p5`, que solo devuelve
+`resultados()`). En la pasada se corrigió un heredoc truncado que dejó
+`.p5railbtn{` abierto y se tragó el bloque CSS siguiente (filas sin
+texto) y se subió el ticket a formato cromo de 4 líneas.
+
+**Capturas**: `capturas/pv01-resultados-{1920,1440}.png`.
+
+**Estado**: PV-01 **POR APROBAR**. Siguiente: PV-02 según el orden de
+`VISUAL.md` (clasificación, `clasif_shot.png`).
+
+
 ## 2026-12-29 — F-41 Partido interactivo PI-3: física, IA rival e integración en carrera (sesión 51)
 
 **Hecho**: la capa arcade gana partido de verdad. El balón respeta las
