@@ -1,0 +1,395 @@
+try 0 {"min":2.1972857142857154,"ball":[40.2,44.8],"poss":"r","stats":{"lat":0,"cor":0,"saque":0,"reb":0,"palo":0,"shots":1},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 1 {"min":4.533523809523807,"ball":[36.7,35.3],"poss":"r","stats":{"lat":0,"cor":0,"saque":0,"reb":1,"palo":0,"shots":2},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 2 {"min":6.6861428571428725,"ball":[47.4,34.7],"poss":"u","stats":{"lat":0,"cor":0,"saque":0,"reb":3,"palo":0,"shots":3},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 3 {"min":8.616904761904788,"ball":[46,27.8],"poss":"u","stats":{"lat":0,"cor":0,"saque":0,"reb":4,"palo":0,"shots":4},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.1,24.7],"min":7.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[46,27.8],"min":8.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 4 {"min":10.527761904761963,"ball":[49,34.6],"poss":"u","stats":{"lat":0,"cor":0,"saque":0,"reb":5,"palo":0,"shots":5},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.1,24.7],"min":7.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[46,27.8],"min":8.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[96.7,35.8],"min":9.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[49,34.6],"min":10.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 5 {"min":12.617857142857204,"ball":[42.7,28.2],"poss":"r","stats":{"lat":0,"cor":0,"saque":0,"reb":5,"palo":0,"shots":6},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.1,24.7],"min":7.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[46,27.8],"min":8.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[96.7,35.8],"min":9.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[49,34.6],"min":10.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot5","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[93.6,25.3],"min":11.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 6 {"min":16.034952380952447,"ball":[45.2,27.5],"poss":"u","stats":{"lat":0,"cor":0,"saque":0,"reb":6,"palo":0,"shots":7},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.1,24.7],"min":7.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[46,27.8],"min":8.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[96.7,35.8],"min":9.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[49,34.6],"min":10.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot5","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[93.6,25.3],"min":11.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre6","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"r4"},"setpiece":null,"ball":[42.9,27.6],"min":13.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot6","k":"shotsU","restart":{"k":"libre","side":"u","offender":"r6","victim":"Q534178"},"setpiece":null,"ball":[97.8,34.7],"min":15.3,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 7 {"min":18.768285714285728,"ball":[36.8,26.5],"poss":"r","stats":{"lat":0,"cor":0,"saque":0,"reb":6,"palo":0,"shots":8},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.1,24.7],"min":7.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[46,27.8],"min":8.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[96.7,35.8],"min":9.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[49,34.6],"min":10.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot5","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[93.6,25.3],"min":11.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre6","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"r4"},"setpiece":null,"ball":[42.9,27.6],"min":13.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot6","k":"shotsU","restart":{"k":"libre","side":"u","offender":"r6","victim":"Q534178"},"setpiece":null,"ball":[97.8,34.7],"min":15.3,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot7","k":"shotsU","restart":{"k":"libre","side":"u","offender":"r6","victim":"Q4888862"},"setpiece":null,"ball":[96.3,35.1],"min":17.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 8 {"min":21.362714285714247,"ball":[43.9,38.1],"poss":"u","stats":{"lat":0,"cor":0,"saque":0,"reb":7,"palo":0,"shots":9},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.1,24.7],"min":7.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[46,27.8],"min":8.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[96.7,35.8],"min":9.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[49,34.6],"min":10.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot5","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[93.6,25.3],"min":11.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre6","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"r4"},"setpiece":null,"ball":[42.9,27.6],"min":13.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot6","k":"shotsU","restart":{"k":"libre","side":"u","offender":"r6","victim":"Q534178"},"setpiece":null,"ball":[97.8,34.7],"min":15.3,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot7","k":"shotsU","restart":{"k":"libre","side":"u","offender":"r6","victim":"Q4888862"},"setpiece":null,"ball":[96.3,35.1],"min":17.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre8","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb1"},"setpiece":null,"ball":[42,20.9],"min":19.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot8","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb1"},"setpiece":null,"ball":[95.7,33.8],"min":20.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+try 9 {"min":22.617666666666576,"ball":[96.5,27.6],"poss":"u","stats":{"lat":0,"cor":0,"saque":0,"reb":7,"palo":1,"shots":10},"events":[{"tag":"shot0","k":"shotsU","restart":null,"setpiece":null,"ball":[96.8,35.8],"min":1.2,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre1","k":"rebote","restart":null,"setpiece":null,"ball":[42.7,45.1],"min":2.4,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot1","k":"shotsU","restart":null,"setpiece":null,"ball":[93.8,29.6],"min":3.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[48.1,34.1],"min":5.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.9,24.7],"min":6.1,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot2","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[47.4,34.7],"min":6.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[92.1,24.7],"min":7.7,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot3","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[46,27.8],"min":8.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[96.7,35.8],"min":9.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot4","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[49,34.6],"min":10.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot5","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb0"},"setpiece":null,"ball":[93.6,25.3],"min":11.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre6","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"r4"},"setpiece":null,"ball":[42.9,27.6],"min":13.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot6","k":"shotsU","restart":{"k":"libre","side":"u","offender":"r6","victim":"Q534178"},"setpiece":null,"ball":[97.8,34.7],"min":15.3,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot7","k":"shotsU","restart":{"k":"libre","side":"u","offender":"r6","victim":"Q4888862"},"setpiece":null,"ball":[96.3,35.1],"min":17.8,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"pre8","k":"rebote","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb1"},"setpiece":null,"ball":[42,20.9],"min":19.5,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot8","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb1"},"setpiece":null,"ball":[95.7,33.8],"min":20.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot9","k":"shotsU","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb1"},"setpiece":null,"ball":[96.3,26.8],"min":22.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}},{"tag":"shot9","k":"palo","restart":{"k":"libre","side":"r","offender":"Q4888862","victim":"rb1"},"setpiece":null,"ball":[96.5,27.6],"min":22.6,"stats":{"ltU":0,"ctU":0,"ltR":0,"ctR":0}}]}
+EVENTS [
+  {
+    "tag": "shot0",
+    "k": "shotsU",
+    "restart": null,
+    "setpiece": null,
+    "ball": [
+      96.8,
+      35.8
+    ],
+    "min": 1.2,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "pre1",
+    "k": "rebote",
+    "restart": null,
+    "setpiece": null,
+    "ball": [
+      42.7,
+      45.1
+    ],
+    "min": 2.4,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot1",
+    "k": "shotsU",
+    "restart": null,
+    "setpiece": null,
+    "ball": [
+      93.8,
+      29.6
+    ],
+    "min": 3.5,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "pre2",
+    "k": "rebote",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      48.1,
+      34.1
+    ],
+    "min": 5.1,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot2",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      92.9,
+      24.7
+    ],
+    "min": 6.1,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot2",
+    "k": "rebote",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      47.4,
+      34.7
+    ],
+    "min": 6.7,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot3",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      92.1,
+      24.7
+    ],
+    "min": 7.7,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot3",
+    "k": "rebote",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      46,
+      27.8
+    ],
+    "min": 8.6,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot4",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      96.7,
+      35.8
+    ],
+    "min": 9.8,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot4",
+    "k": "rebote",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      49,
+      34.6
+    ],
+    "min": 10.5,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot5",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb0"
+    },
+    "setpiece": null,
+    "ball": [
+      93.6,
+      25.3
+    ],
+    "min": 11.6,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "pre6",
+    "k": "rebote",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "r4"
+    },
+    "setpiece": null,
+    "ball": [
+      42.9,
+      27.6
+    ],
+    "min": 13.5,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot6",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "u",
+      "offender": "r6",
+      "victim": "Q534178"
+    },
+    "setpiece": null,
+    "ball": [
+      97.8,
+      34.7
+    ],
+    "min": 15.3,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot7",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "u",
+      "offender": "r6",
+      "victim": "Q4888862"
+    },
+    "setpiece": null,
+    "ball": [
+      96.3,
+      35.1
+    ],
+    "min": 17.8,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "pre8",
+    "k": "rebote",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb1"
+    },
+    "setpiece": null,
+    "ball": [
+      42,
+      20.9
+    ],
+    "min": 19.5,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot8",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb1"
+    },
+    "setpiece": null,
+    "ball": [
+      95.7,
+      33.8
+    ],
+    "min": 20.6,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot9",
+    "k": "shotsU",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb1"
+    },
+    "setpiece": null,
+    "ball": [
+      96.3,
+      26.8
+    ],
+    "min": 22.6,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  },
+  {
+    "tag": "shot9",
+    "k": "palo",
+    "restart": {
+      "k": "libre",
+      "side": "r",
+      "offender": "Q4888862",
+      "victim": "rb1"
+    },
+    "setpiece": null,
+    "ball": [
+      96.5,
+      27.6
+    ],
+    "min": 22.6,
+    "stats": {
+      "ltU": 0,
+      "ctU": 0,
+      "ltR": 0,
+      "ctR": 0
+    }
+  }
+]
+final {"poss":0.7160235003604588,"shotsU":10,"shotsR":0,"saves":0,"palo":1,"lateral":0,"corner":0,"saque":0,"rebote":7,"stealsU":2,"stealsR":0,"autoSel":4,"dribbles":0,"dribbleWon":0,"dribbleLost":0,"dribbleFree":0,"tacklesU":5,"tacklesR":4,"tackleWonU":2,"tackleWonR":0,"tackleLostU":3,"tackleLostR":4,"foulsU":3,"foulsR":2,"yellowU":1,"yellowR":0,"redU":0,"redR":1,"pensU":0,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":0,"penFailsR":0,"lateralTakenU":0,"lateralTakenR":0,"cornerTakenU":0,"cornerTakenR":0,"setpieceReceivedU":0,"setpieceReceivedR":0,"setpieceInterceptU":0,"setpieceInterceptR":0,"cornerHeadersU":0,"cornerHeadersR":0,"injuriesU":0,"injuriesR":2,"injurySubsR":2,"maxInjurySubsR":3}
+errors []

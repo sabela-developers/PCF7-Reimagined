@@ -1,0 +1,6 @@
+seed 2: 380 partidos · 3.04 g/p · máx 9 · ≥5 22 (5.79%) · ≥10 0
+seed 3: 380 partidos · 2.97 g/p · máx 8 · ≥5 26 (6.84%) · ≥10 0
+seed 4: 380 partidos · 2.87 g/p · máx 8 · ≥5 14 (3.68%) · ≥10 0
+seed 5: 380 partidos · 2.99 g/p · máx 7 · ≥5 26 (6.84%) · ≥10 0
+seed 6: 380 partidos · 2.86 g/p · máx 9 · ≥5 19 (5.00%) · ≥10 0
+RESUMEN {"label":"antes","seeds":5,"partidos":1900,"goles":5597,"mediaGoles":2.946,"margenMax":9,"margen5":{"n":107,"pct":5.63},"margen10":{"n":0,"pct":0},"histograma":{"0":356,"1":603,"2":466,"3":229,"4":139,"5":67,"6":23,"7":10,"8":5,"9":2,"10+":0},"erroresJS":0}

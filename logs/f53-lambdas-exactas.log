@@ -1,0 +1,308 @@
+boot {
+  booted: {
+    season: '2000/2001',
+    country: 'ES',
+    tier: 1,
+    team: 'Q8857',
+    originSeason: '2000/2001',
+    careerId: 'cmyaj2cz91d'
+  },
+  season: '2000/2001',
+  team: 'Q8857',
+  league: 'La Liga',
+  ev: 0,
+  careerId: 'cmyaj2cz91d'
+}
+{
+  "teams": [
+    {
+      "cid": "Q8682",
+      "v": 79,
+      "name": "Real Madrid CF"
+    },
+    {
+      "cid": "Q8760",
+      "v": 78,
+      "name": "Deportivo de La Coruña"
+    },
+    {
+      "cid": "Q7156",
+      "v": 78,
+      "name": "FC Barcelona"
+    },
+    {
+      "cid": "Q10333",
+      "v": 75,
+      "name": "Valencia CF"
+    },
+    {
+      "cid": "Q8749",
+      "v": 68,
+      "name": "Celta de Vigo"
+    },
+    {
+      "cid": "Q8835",
+      "v": 68,
+      "name": "RCD Mallorca"
+    },
+    {
+      "cid": "Q8857",
+      "v": 64,
+      "name": "Málaga CF"
+    },
+    {
+      "cid": "Q8687",
+      "v": 63,
+      "name": "Athletic Bilbao"
+    },
+    {
+      "cid": "Q10315",
+      "v": 61,
+      "name": "Real Sociedad"
+    },
+    {
+      "cid": "Q10319",
+      "v": 61,
+      "name": "Real Valladolid"
+    },
+    {
+      "cid": "Q8780",
+      "v": 60,
+      "name": "RCD Espanyol"
+    },
+    {
+      "cid": "Q10300",
+      "v": 59,
+      "name": "Rayo Vallecano"
+    },
+    {
+      "cid": "Q223620",
+      "v": 59,
+      "name": "Deportivo Alavés"
+    },
+    {
+      "cid": "Q12236",
+      "v": 58,
+      "name": "Racing de Santander"
+    },
+    {
+      "cid": "Q10308",
+      "v": 58,
+      "name": "Real Zaragoza"
+    },
+    {
+      "cid": "Q10286",
+      "v": 57,
+      "name": "CA Osasuna"
+    },
+    {
+      "cid": "Q11979",
+      "v": 57,
+      "name": "UD Las Palmas"
+    },
+    {
+      "cid": "Q12297",
+      "v": 56,
+      "name": "Villarreal CF"
+    },
+    {
+      "cid": "Q12158",
+      "v": 52,
+      "name": "CD Numancia"
+    },
+    {
+      "cid": "Q271574",
+      "v": 52,
+      "name": "Real Oviedo"
+    }
+  ],
+  "topPairs": [
+    {
+      "h": "Real Madrid CF",
+      "a": "CD Numancia",
+      "diff": 27,
+      "r": 1.5192307692307692,
+      "lh": 5.014264977810651,
+      "la": 0.3148457464825299,
+      "total": 5.329110724293181
+    },
+    {
+      "h": "Real Madrid CF",
+      "a": "Real Oviedo",
+      "diff": 27,
+      "r": 1.5192307692307692,
+      "lh": 5.014264977810651,
+      "la": 0.3148457464825299,
+      "total": 5.329110724293181
+    },
+    {
+      "h": "Deportivo de La Coruña",
+      "a": "CD Numancia",
+      "diff": 26,
+      "r": 1.5,
+      "lh": 4.826250000000001,
+      "la": 0.327111111111111,
+      "total": 5.153361111111112
+    },
+    {
+      "h": "Deportivo de La Coruña",
+      "a": "Real Oviedo",
+      "diff": 26,
+      "r": 1.5,
+      "lh": 4.826250000000001,
+      "la": 0.327111111111111,
+      "total": 5.153361111111112
+    },
+    {
+      "h": "FC Barcelona",
+      "a": "CD Numancia",
+      "diff": 26,
+      "r": 1.5,
+      "lh": 4.826250000000001,
+      "la": 0.327111111111111,
+      "total": 5.153361111111112
+    },
+    {
+      "h": "FC Barcelona",
+      "a": "Real Oviedo",
+      "diff": 26,
+      "r": 1.5,
+      "lh": 4.826250000000001,
+      "la": 0.327111111111111,
+      "total": 5.153361111111112
+    },
+    {
+      "h": "Valencia CF",
+      "a": "CD Numancia",
+      "diff": 23,
+      "r": 1.4423076923076923,
+      "lh": 4.290518676035504,
+      "la": 0.36795551288888895,
+      "total": 4.658474188924393
+    },
+    {
+      "h": "Valencia CF",
+      "a": "Real Oviedo",
+      "diff": 23,
+      "r": 1.4423076923076923,
+      "lh": 4.290518676035504,
+      "la": 0.36795551288888895,
+      "total": 4.658474188924393
+    },
+    {
+      "h": "Real Madrid CF",
+      "a": "Villarreal CF",
+      "diff": 23,
+      "r": 1.4107142857142858,
+      "lh": 4.014701223123179,
+      "la": 0.39323474207922704,
+      "total": 4.407935965202406
+    },
+    {
+      "h": "Deportivo de La Coruña",
+      "a": "Villarreal CF",
+      "diff": 22,
+      "r": 1.3928571428571428,
+      "lh": 3.864165907434402,
+      "la": 0.4085538866130582,
+      "total": 4.27271979404746
+    },
+    {
+      "h": "FC Barcelona",
+      "a": "Villarreal CF",
+      "diff": 22,
+      "r": 1.3928571428571428,
+      "lh": 3.864165907434402,
+      "la": 0.4085538866130582,
+      "total": 4.27271979404746
+    },
+    {
+      "h": "Real Madrid CF",
+      "a": "CA Osasuna",
+      "diff": 22,
+      "r": 1.3859649122807018,
+      "lh": 3.8070864989497455,
+      "la": 0.4146793093446968,
+      "total": 4.2217658082944425
+    },
+    {
+      "h": "Real Madrid CF",
+      "a": "UD Las Palmas",
+      "diff": 22,
+      "r": 1.3859649122807018,
+      "lh": 3.8070864989497455,
+      "la": 0.4146793093446968,
+      "total": 4.2217658082944425
+    },
+    {
+      "h": "Deportivo de La Coruña",
+      "a": "CA Osasuna",
+      "diff": 21,
+      "r": 1.368421052631579,
+      "lh": 3.6643359090246395,
+      "la": 0.4308338643604915,
+      "total": 4.095169773385131
+    },
+    {
+      "h": "Deportivo de La Coruña",
+      "a": "UD Las Palmas",
+      "diff": 21,
+      "r": 1.368421052631579,
+      "lh": 3.6643359090246395,
+      "la": 0.4308338643604915,
+      "total": 4.095169773385131
+    },
+    {
+      "h": "FC Barcelona",
+      "a": "CA Osasuna",
+      "diff": 21,
+      "r": 1.368421052631579,
+      "lh": 3.6643359090246395,
+      "la": 0.4308338643604915,
+      "total": 4.095169773385131
+    },
+    {
+      "h": "FC Barcelona",
+      "a": "UD Las Palmas",
+      "diff": 21,
+      "r": 1.368421052631579,
+      "lh": 3.6643359090246395,
+      "la": 0.4308338643604915,
+      "total": 4.095169773385131
+    },
+    {
+      "h": "Real Madrid CF",
+      "a": "Racing de Santander",
+      "diff": 21,
+      "r": 1.3620689655172413,
+      "lh": 3.6135438619869613,
+      "la": 0.43688967404201295,
+      "total": 4.050433536028974
+    },
+    {
+      "h": "Real Madrid CF",
+      "a": "Real Zaragoza",
+      "diff": 21,
+      "r": 1.3620689655172413,
+      "lh": 3.6135438619869613,
+      "la": 0.43688967404201295,
+      "total": 4.050433536028974
+    },
+    {
+      "h": "Deportivo de La Coruña",
+      "a": "Racing de Santander",
+      "diff": 20,
+      "r": 1.3448275862068966,
+      "lh": 3.4780503505678793,
+      "la": 0.4539094725130228,
+      "total": 3.931959823080902
+    }
+  ],
+  "pcts": {
+    "lh2": 0.2631578947368421,
+    "lh25": 0.16842105263157894,
+    "lh3": 0.11315789473684211,
+    "la05": 0.09736842105263158
+  }
+}
+errors []

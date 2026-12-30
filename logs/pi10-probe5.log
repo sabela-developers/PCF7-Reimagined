@@ -1,0 +1,72 @@
+boot {
+  season: '2000/2001',
+  country: 'ES',
+  tier: 1,
+  team: 'Q8857',
+  originSeason: '2000/2001',
+  careerId: 'cmya041jajj'
+}
+{
+ "found": null,
+ "out": {
+  "inj": [],
+  "tk": [],
+  "lm": {
+   "emitted": [],
+   "buffer": [
+    {
+     "min": 45,
+     "type": "info",
+     "key": "Descanso"
+    }
+   ]
+  },
+  "xi": [
+   {
+    "id": "Q705432",
+    "inj": 0
+   },
+   {
+    "id": "Q3825396",
+    "inj": 0
+   },
+   {
+    "id": "Q1333238",
+    "inj": 0
+   },
+   {
+    "id": "Q5290381",
+    "inj": 0
+   },
+   {
+    "id": "Q8962425",
+    "inj": 0
+   },
+   {
+    "id": "Q27767",
+    "inj": 0
+   },
+   {
+    "id": "Q4888862",
+    "inj": 0
+   },
+   {
+    "id": "Q534178",
+    "inj": 0
+   },
+   {
+    "id": "Q462340",
+    "inj": 0
+   },
+   {
+    "id": "Q359804",
+    "inj": 0
+   },
+   {
+    "id": "Q553353",
+    "inj": 0
+   }
+  ]
+ },
+ "errors": []
+}

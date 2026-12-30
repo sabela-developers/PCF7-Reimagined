@@ -1,0 +1,268 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmyai4oitpm"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmyai4oitpm"
+}
+
+=== 1. MONTAJE ===
+{
+ "hasMviz": true,
+ "svg": true,
+ "dots": 22,
+ "userDots": 11,
+ "ball": true,
+ "tlMarks": 0,
+ "bar": 7,
+ "changesBtn": true,
+ "panel": true,
+ "ctl": {
+  "min": 8.31066666666668,
+  "speed": 1,
+  "paused": false,
+  "finished": false,
+  "tickMs": 75,
+  "halftime": false,
+  "halfDone": false,
+  "eventsDone": 0,
+  "eventsTotal": 0,
+  "nextEventMin": 45,
+  "vecs": 0,
+  "play": null,
+  "plays": [],
+  "arcade": null,
+  "poss": 0
+ },
+ "liveOpen": true,
+ "comp": "liga",
+ "lastMatchYet": false
+}
+
+=== 2. PAUSA ===
+{"min1":9.019999999999998,"min2":9.019999999999998,"paused":true,"btn":"Reanudar"}
+
+=== 3. PANEL DE CAMBIOS ===
+{
+ "visible": true,
+ "inside": true,
+ "paused": true,
+ "plans": 3,
+ "planOn": 1,
+ "saleRows": 11,
+ "entraRows": 9,
+ "adv": "",
+ "segundo": "low"
+}
+  (segundo banda low: sin línea, correcto)
+
+=== 4. SUSTITUCIÓN REAL ===
+{
+ "outI": 0,
+ "outId": "Q705432",
+ "outName": "Contreras",
+ "inId": "Q2522220",
+ "inName": "Edgar",
+ "strength": 72.73293706293708
+}
+{
+ "xiHasIn": true,
+ "xiLostOut": true,
+ "subs": 1,
+ "strength": 70.64111888111889,
+ "subEvLog": 1,
+ "subEvBuf": 1,
+ "subMarks": 1
+}
+
+=== 5. TOPE Y NO REINGRESO ===
+{
+ "subs": 3,
+ "benchHasOut": false,
+ "leftInXi": false
+}
+
+=== 6. PLAN EN VIVO ===
+{"prev":0,"next":1,"active":1,"pressure":1,"expected":1}
+
+=== 7. SALTO A EVENTO ===
+{"antes":9.019999999999998,"nextEra":45,"despues":45,"emitidos":7}
+
+=== 8. VELOCIDADES ===
+{"speed":4,"delta":38.354666666666624,"isOn":true}
+
+=== 9. PARIDAD DE EVENTOS ===
+{
+ "liveGone": true,
+ "score": "2 - 1",
+ "expected": "2 - 1",
+ "clock": "Final",
+ "domEvents": 9,
+ "evEvents": 9,
+ "domGoals": [
+  26,
+  34,
+  66
+ ],
+ "evGoals": [
+  26,
+  34,
+  66
+ ],
+ "subEvents": 3,
+ "buttons": {
+  "continuar": true,
+  "moviola": true
+ },
+ "saved": true
+}
+
+=== 11. CIERRE A MITAD ===
+{
+ "midClose": {
+  "min": 15.559999999999995,
+  "live": true
+ },
+ "afterClose": {
+  "live": false,
+  "lastMatch": {
+   "i": 1,
+   "hg": 0,
+   "ag": 0,
+   "evs": 2
+  },
+  "modalHidden": true
+ }
+}
+
+=== 12. V3: FLECHAS PRO + JUGADAS FIRMADAS ===
+{
+ "factory": true,
+ "atkMul": 1.028210482726705,
+ "concedeMul": 0.96634857224787,
+ "cohesion": 57,
+ "channels": {
+  "run": 0.034722956027890224,
+  "pressure": 0.011827702024291495,
+  "lane": 0,
+  "shape": 0.012126666666666666
+ },
+ "patterns": 1
+}
+{
+ "seeds": 3000,
+ "firstGoal": 25,
+ "firstPattern": 253,
+ "sample": {
+  "score": "2-0",
+  "goals": [
+   {
+    "ch": "run",
+    "pat": true
+   }
+  ]
+ }
+}
+{
+ "vecs": 10,
+ "domVecs": 10,
+ "userVecs": 10
+}
+{"maxR":8.336168184483807}
+{
+ "score": "2-0",
+ "signed": [
+  {
+   "min": 42,
+   "type": "goal",
+   "ch": "run",
+   "pat": true
+  }
+ ],
+ "plays": [
+  {
+   "kind": "pattern",
+   "min": 42,
+   "pid": "Q2522220",
+   "channel": "run",
+   "pattern": true,
+   "call": "Jugada ensayada",
+   "moved": 3.2
+  }
+ ],
+ "signedMarks": 1
+}
+{
+ "seeds": 3000,
+ "found": 4,
+ "sample": {
+  "score": "2-3",
+  "stops": [
+   "pressure"
+  ]
+ }
+}
+{
+ "score": "2-3",
+ "plays": [
+  {
+   "kind": "stop-pressure",
+   "min": 64,
+   "pid": "Q534178",
+   "channel": "pressure",
+   "pattern": false,
+   "call": "Intervención",
+   "moved": 8.1
+  }
+ ],
+ "signedMarks": 1
+}
+
+=== 13. V3: RUPTURA A SOLAS ===
+{
+ "exec": 0.7999999999999999,
+ "cohesion": 70
+}
+{
+ "seeds": 2500,
+ "found": 111,
+ "min": 75
+}
+{
+ "plays": [
+  {
+   "kind": "ruptura",
+   "min": 75,
+   "pid": "Q27767",
+   "channel": null,
+   "pattern": false,
+   "call": "El equipo no se entiende",
+   "moved": 0
+  }
+ ],
+ "nRup": 1
+}
+
+=== 14. i18n ===
+{"it":true,"fr":true,"de":true,"pl":true,"ru":true,"ja":true,"zh":true}
+
+=== ERRORES JS ===
+Error: <circle> attribute r: A negative value is not valid. ("-1.37")
+Error: <circle> attribute r: A negative value is not valid. ("-1.37")
+Error: <circle> attribute r: A negative value is not valid. ("-1.37")
+Error: <circle> attribute r: A negative value is not valid. ("-1.37")
+Error: <circle> attribute r: A negative value is not valid. ("-1.37")
+Error: <circle> attribute r: A negative value is not valid. ("-1.37")
+
+===== FALLOS (2) =====
+  FAIL: V3 ruptura: el actor arrancó su carrera en soledad (0)
+  FAIL: errores JS: 6

@@ -1,0 +1,276 @@
+boot {
+  season: '2000/2001',
+  country: 'ES',
+  tier: 1,
+  team: 'Q8857',
+  originSeason: '2000/2001',
+  careerId: 'cmy9zgulmke'
+}
+{
+ "found": null,
+ "out": {
+  "inj": [],
+  "tk": [
+   {
+    "result": "fail",
+    "t": 0.6998000000000051,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.6331999999999993,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.5665000000000023,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.5166000000000082,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.4666000000000081,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.40000000000000224,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.33339999999999637,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.2666999999999992,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.2166999999999992,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.1666999999999992,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.10010000000000793,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   },
+   {
+    "result": "fail",
+    "t": 0.03339999999999629,
+    "manual": false,
+    "hard": false,
+    "clean": 0.37,
+    "foul": 0.16,
+    "skill": 41,
+    "hold": 60,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "Q553353",
+    "victim": "r5"
+   }
+  ],
+  "lm": {
+   "emitted": [
+    {
+     "min": 23,
+     "type": "info",
+     "pid": "Q4888862",
+     "key": "Falta de {p} sobre {q}.",
+     "params": {
+      "p": "Sandro",
+      "q": "Moratón"
+     }
+    }
+   ],
+   "buffer": [
+    {
+     "min": 45,
+     "type": "info",
+     "key": "Descanso"
+    }
+   ]
+  },
+  "xi": [
+   {
+    "id": "Q705432",
+    "inj": 0
+   },
+   {
+    "id": "Q5290381",
+    "inj": 0
+   },
+   {
+    "id": "Q8962425",
+    "inj": 0
+   },
+   {
+    "id": "Q1333238",
+    "inj": 0
+   },
+   {
+    "id": "Q3825396",
+    "inj": 0
+   },
+   {
+    "id": "Q27767",
+    "inj": 0
+   },
+   {
+    "id": "Q4888862",
+    "inj": 0
+   },
+   {
+    "id": "Q534178",
+    "inj": 0
+   },
+   {
+    "id": "Q462340",
+    "inj": 0
+   },
+   {
+    "id": "Q359804",
+    "inj": 0
+   },
+   {
+    "id": "Q553353",
+    "inj": 0
+   }
+  ]
+ },
+ "errors": []
+}

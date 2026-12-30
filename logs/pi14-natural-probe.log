@@ -1,0 +1,132 @@
+{
+ "hit": {
+  "min": 45,
+  "paused": true,
+  "halftime": true,
+  "finished": false,
+  "half": 1,
+  "poss": "u",
+  "panel": false,
+  "injury": null
+ },
+ "resume": {
+  "min": 45.30419047619048,
+  "paused": false,
+  "halftime": false,
+  "half": 2,
+  "restart": {
+   "k": "centro",
+   "side": "r"
+  },
+  "poss": "r"
+ },
+ "later": {
+  "min": 47.058285714285724,
+  "halftime": false,
+  "half": 2,
+  "finished": false
+ },
+ "samples": [
+  {
+   "min": 0.06704761904762044,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "u",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 5.38438095238095,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "u",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 10.741904761904754,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "free",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 16.07504761904761,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "u",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 21.42285714285719,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "u",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 26.78685714285723,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "free",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 32.1523809523811,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "u",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 37.498285714285906,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "dead",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 42.85752380952403,
+   "paused": false,
+   "halftime": false,
+   "finished": false,
+   "half": 1,
+   "poss": "dead",
+   "panel": false,
+   "injury": null
+  },
+  {
+   "min": 45,
+   "paused": true,
+   "halftime": true,
+   "finished": false,
+   "half": 1,
+   "poss": "u",
+   "panel": false,
+   "injury": null
+  }
+ ],
+ "errors": []
+}

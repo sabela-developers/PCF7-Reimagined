@@ -1,0 +1,43 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmyaew1ubp6"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmyaew1ubp6"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r1","victim":"Q8962483","hard":true,"severity":1,"behind":0.88,"rel":16.6,"foulP":0.66}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r2","victim":"Q553353","hard":true,"severity":1,"behind":0.47,"rel":37.2,"foulP":0.74}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r3","victim":"Q553353","hard":true,"severity":1,"behind":0.92,"rel":17.3,"foulP":0.67}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r1","victim":"Q8962483","hard":false,"severity":1,"behind":0,"rel":34.1,"foulP":0.38}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r1","victim":"Q359804","hard":false,"severity":1,"behind":0,"rel":40.5,"foulP":0.38}
+  pi10 caza stats: {"tacklesR":5,"foulsR":5,"injuriesU":0,"injuriesR":0,"min":25.8}
+  pi7 entrada manual: {"result":"foul","t":2.346,"manual":true,"hard":true,"clean":0.29,"foul":0.61,"skill":57,"hold":66,"dist":0.01,"behind":1,"frontal":0,"rel":10.1,"offender":"Q359804","victim":"r2","offenderUser":true,"victimUser":false,"card":"yellow","second":false,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":1,"tacklesR":9,"foulsU":1,"foulsR":6}} resultado foul
+  pi7 entrada limpia: {"result":"clean","t":2.4,"manual":false,"hard":true,"clean":0.19,"foul":0.68,"skill":66,"hold":78,"dist":0.01,"behind":0.96,"frontal":0,"rel":27.9,"offender":"r2","victim":"Q359804","offenderUser":false,"victimUser":true,"user":false,"stats":{"tacklesU":0,"tacklesR":9,"foulsU":0,"foulsR":6}}
+  pi7 falta: {"result":"foul","t":2.118,"manual":true,"hard":true,"clean":0.29,"foul":0.61,"skill":57,"hold":66,"dist":0.01,"behind":1,"frontal":0,"rel":10.1,"offender":"Q359804","victim":"r2","offenderUser":true,"victimUser":false,"card":"yellow","second":false,"severity":1,"penalty":false} reinicio para r tarjeta yellow
+  pi13 falta rival automática: {"taker":"r10","exec":{"lateralU":0,"lateralR":0,"cornerU":2,"cornerR":0,"saqueU":0,"saqueR":0,"freeU":6,"freeR":1},"fin":{"kind":"falta","side":"r","result":"recepcion","taker":"r10","x":88.3,"y":29.9,"min":32.8,"receiver":"r2","mode":"corto","quality":76,"auto":true,"power":0.72,"precision":0.71,"distance":87.1,"wall":4,"t":5.463799999999988},"endPoss":"r"}
+  pi7 crónica: {"fouls":[{"min":26,"key":"Falta de {p} sobre {q}.","params":{"p":"Míchel","q":"Ruano"}},{"min":31,"key":"Falta de {p} sobre {q}.","params":{"p":"Darío Silva","q":"Mingo"}}],"cards":[{"min":26,"type":"card","key":"Tarjeta amarilla para {p}","pid":"r5"},{"min":31,"type":"card","key":"Tarjeta amarilla para {p}","pid":"Q359804"}]}
+  pi8 intento de expulsión: {"result":"clean","card":null,"offender":"Q534178"}
+  pi8 intento de expulsión: {"result":"clean","card":null,"offender":"Q534178"}
+  pi8 intento de expulsión: {"result":"fail","card":null,"offender":"Q359804"}
+  pi8 intento de expulsión: {"result":"fail","card":null,"offender":"Q359804"}
+  pi8 expulsión: {"side":"h","user":true,"slot":7,"line":"MED","pid":"Q534178","name":"Rufete","reason":"second","min":66.8} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q553353 desplazamiento 11.33 modo press
+  pi10 intento lesión rival: {"result":"fail","hard":false,"rel":31.4,"hardFouls":0}
+  pi10 intento lesión rival: {"result":"foul","hard":false,"rel":1.3,"hardFouls":0}
+  pi10 intento lesión rival: {"result":"foul","hard":true,"rel":24.7,"hardFouls":1}
+  pi10 rival: {"victim":"r5","name":"Míchel","status":"substituted","chance":0.42,"subsR":1,"cron":{"min":69,"key":"Lesión de {p} en el {team}.","params":{"p":"Míchel","team":"Rayo Vallecano"}}}

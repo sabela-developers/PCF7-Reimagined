@@ -1,0 +1,364 @@
+=== ARRANQUE MÁLAGA 2000/01 ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmyaj9pyl3k"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "fixture": {
+  "h": "Q8857",
+  "a": "Q12236",
+  "comp": "liga"
+ },
+ "neutral": {
+  "atkMul": 1,
+  "concedeMul": 1,
+  "wear": 0
+ }
+}
+=== CONTROL NEGATIVO: TÁCTICA NEUTRA ===
+{
+ "seeds": 30,
+ "tacticalEvents": 0,
+ "tacticalGoals": 0,
+ "reports": 0
+}
+=== MIGRACIÓN FORZOSA DE SAVE LEGADO EXÓTICO (paso 4) ===
+{
+ "loadOk": true,
+ "proValido": true,
+ "camposLegado": [],
+ "pressureRaiz": 3,
+ "naceConPro": true,
+ "atkMul": 1.064968901027112,
+ "concedeMul": 1.0021070917059185,
+ "widthMigrado": 1.89,
+ "runMigrado": "{\"5\":{\"dx\":0,\"dy\":-14}}"
+}
+=== DIBUJO DE ESTRÉS PRO: INFORME ===
+{
+ "formation": "4-4-2 Rombo",
+ "atkMul": 1.05000058615292,
+ "concedeMul": 0.9501869745159782,
+ "wear": 1.2710061919504643,
+ "cohesion": 77,
+ "attackChannels": {
+  "run": 0.011520458220872692,
+  "pressure": 0.013915641943319835,
+  "lane": 0.030479999999999997,
+  "shape": 0.014393333333333334
+ },
+ "defenseChannels": {
+  "run": 0.04228082133753186,
+  "pressure": 0.050250929239766075,
+  "marking": 0
+ },
+ "attackActors": {
+  "run": 2,
+  "pressure": 10,
+  "lane": 0
+ },
+ "defenseActors": {
+  "run": 8,
+  "pressure": 10,
+  "marking": 0
+ }
+}
+=== CIRUGÍA DE SEMILLA (save/load) ===
+{
+ "seeds": 1500,
+ "attack": 45,
+ "defense": 11,
+ "both": 1,
+ "firstAttack": 22,
+ "firstDefense": 79,
+ "firstBoth": 344,
+ "sample": {
+  "score": "1-0",
+  "goals": [
+   {
+    "channel": "lane",
+    "player": "Rufete",
+    "key": "¡Gol de {p}! La amplitud por bandas abre la defensa."
+   }
+  ],
+  "stops": [
+   {
+    "channel": "pressure",
+    "key": "{p} roba en la presión pautada y frustra una ocasión del {team}."
+   }
+  ]
+ }
+}
+=== PARTIDO REAL CON FIRMA TÁCTICA ===
+{
+ "comp": "liga",
+ "score": "1-0",
+ "ug": 1,
+ "userGoalEvents": 1,
+ "tacticalGoals": [
+  {
+   "min": 59,
+   "channel": "lane",
+   "player": "Rufete",
+   "pid": "Q534178",
+   "key": "¡Gol de {p}! La amplitud por bandas abre la defensa.",
+   "actorOk": false
+  }
+ ],
+ "stops": [
+  {
+   "min": 28,
+   "channel": "pressure",
+   "pid": "Q3825396",
+   "key": "{p} roba en la presión pautada y frustra una ocasión del {team}.",
+   "actorOk": true
+  }
+ ],
+ "reportEvents": [
+  {
+   "key": "Informe táctico: ataque {atk}, goles encajados {concede}, cohesión {cohesion}%, ejecución {exec}, desgaste {wear}.",
+   "text": "Informe táctico: ataque +5%, goles encajados −5%, cohesión 77%, ejecución 85%, desgaste 98%."
+  }
+ ],
+ "domTactic": 2,
+ "missingDom": [],
+ "logTail": [
+  "90' Final del partido",
+  "90' Informe táctico: ataque +5%, goles encajados −5%, cohesión 77%, ejecución 85%, desgaste 98%.",
+  "75' Tarjeta amarilla para Contreras",
+  "59' ¡Gol de Rufete! La amplitud por bandas abre la defensa.",
+  "45' Descanso",
+  "28' Valcarce roba en la presión pautada y frustra una ocasión del Racing de Santander."
+ ],
+ "pstatsU": 1,
+ "played": 1
+}
+=== PERSISTENCIA TRAS RECARGA REAL ===
+{
+ "score": "1-0",
+ "tacticalGoals": 1,
+ "stops": 1,
+ "reports": 1,
+ "played": 1
+}
+=== RUPTURA POR COHESIÓN — EROSION ACTIVA ===
+{
+ "exec": 0.8466666666666667,
+ "erosAtk": 0.012733204491677912,
+ "cohesion": 77,
+ "runActors": "2 actores",
+ "pressActors": [
+  "Q1333238",
+  "Q5290381",
+  "Q8962425",
+  "Q3825396",
+  "Q27767",
+  "Q534178",
+  "Q4888862",
+  "Q462340",
+  "Q359804",
+  "Q553353"
+ ],
+ "fx": {
+  "h": "Q8857",
+  "a": "Q10300",
+  "comp": "liga"
+ }
+}
+=== RUPTURA — BARRIDO DE SEMILLAS ===
+{
+ "seeds": 1500,
+ "matches": 46,
+ "events": 47,
+ "firstSeed": 90,
+ "sample": {
+  "score": "1-0",
+  "events": [
+   {
+    "min": 81,
+    "pid": "Q553353",
+    "key": "{p} arranca la jugada pautada pero nadie le acompaña: el equipo no se entiende."
+   }
+  ]
+ },
+ "actorOkCount": 47,
+ "actorBadCount": 0
+}
+=== PARTIDO REAL CON RUPTURA ===
+{
+ "score": "1-0",
+ "rupturas": [
+  {
+   "min": 81,
+   "pid": "Q553353",
+   "actorOk": true,
+   "text": "Valdés arranca la jugada pautada pero nadie le acompaña: el equipo no se entiende."
+  }
+ ],
+ "missingDom": [],
+ "domTactic": 2,
+ "informeText": "Informe táctico: ataque +5%, goles encajados −5%, cohesión 77%, ejecución 85%, desgaste 98%.",
+ "execInforme": 0.8466666666666667
+}
+=== DESACOPLE PRESIÓN/BLOQUE — INFORME ===
+{
+ "factory": true,
+ "cohesion": 70,
+ "pressBlock": 1,
+ "geomPenalty": 30,
+ "exec": 0.7999999999999999,
+ "erosAtk": 0.0032871595141700407,
+ "atkMul": 1.0013312637005818,
+ "concedeMul": 0.9386754577902259,
+ "configuredAttack": 0,
+ "runActors": 0,
+ "pressActors": 10,
+ "fx": {
+  "h": "Q8857",
+  "a": "Q10319",
+  "comp": "liga"
+ }
+}
+=== DESACOPLE — BARRIDO DE SEMILLAS ===
+{
+ "seeds": 2500,
+ "matches": 16,
+ "events": 16,
+ "firstSeed": 72,
+ "sample": {
+  "score": "2-0",
+  "events": [
+   {
+    "min": 40,
+    "pid": "Q4888862",
+    "key": "{p} arranca la jugada pautada pero nadie le acompaña: el equipo no se entiende."
+   }
+  ]
+ },
+ "actorOkCount": 16,
+ "actorBadCount": 0
+}
+=== PARTIDO REAL CON RUPTURA GEOMÉTRICA ===
+{
+ "score": "2-0",
+ "rupturas": [
+  {
+   "min": 40,
+   "pid": "Q4888862",
+   "actorOk": true,
+   "text": "Sandro arranca la jugada pautada pero nadie le acompaña: el equipo no se entiende."
+  }
+ ],
+ "missingDom": [],
+ "informeText": "Informe táctico: ataque 0%, goles encajados −6%, cohesión 70%, ejecución 80%, desgaste 58%.",
+ "cohesion": 70,
+ "exec": 0.7999999999999999,
+ "configuredAttack": 0
+}
+=== PATRÓN ENSAYADO — INFORME ===
+{
+ "factory": true,
+ "slots": true,
+ "medI": 5,
+ "delI": 9,
+ "finisher": {
+  "id": "Q359804",
+  "short": "Darío Silva"
+ },
+ "passer": {
+  "id": "Q27767",
+  "short": "Movilla"
+ },
+ "atkMul": 1.025006772702594,
+ "concedeMul": 1.013302825957679,
+ "cohesion": 82,
+ "exec": 0.8799999999999999,
+ "patterns": [
+  {
+   "passerSlot": 5,
+   "finisherSlot": 9,
+   "passerId": "Q27767",
+   "finisherId": "Q359804",
+   "channel": "run",
+   "chained": true,
+   "strength": 0.9,
+   "weight": 0.019799999999999998
+  }
+ ],
+ "patternInstr": {
+  "n": 1,
+  "atk": 0.0198
+ },
+ "channelRun": 0.033779983130904176,
+ "runActors": [
+  "Q27767",
+  "Q359804"
+ ]
+}
+=== PATRÓN — EROSIÓN POR DESACOPLE ===
+{
+ "ch": "run",
+ "w1": 0.033779983130904176,
+ "w2": 0.026870441126855597,
+ "exec1": 0.8799999999999999,
+ "exec2": 0.7,
+ "cohesion1": 82,
+ "cohesion2": 55,
+ "ratio": 0.7954545454545455,
+ "execRatio": 0.7954545454545455,
+ "patterns2": 1
+}
+=== PATRÓN — BARRIDO DE SEMILLAS ===
+{
+ "seeds": 1500,
+ "matches": 47,
+ "events": 49,
+ "firstSeed": 5,
+ "sample": {
+  "score": "2-1",
+  "events": [
+   {
+    "min": 85,
+    "pid": "Q359804",
+    "channel": "run",
+    "key": "¡Gol de {p}! La jugada ensayada sale como en la pizarra: {q} habilita en la zona dibujada.",
+    "q": "Movilla"
+   }
+  ]
+ },
+ "actorOkCount": 49,
+ "actorBadCount": 0,
+ "canalEvents": 81
+}
+=== PARTIDO REAL CON JUGADA ENSAYADA ===
+{
+ "score": "2-1",
+ "ug": 2,
+ "pstatsU": 6,
+ "patrones": [
+  {
+   "finisherId": "Q359804",
+   "passerId": "Q27767",
+   "channel": "run"
+  }
+ ],
+ "goles": [
+  {
+   "min": 85,
+   "pid": "Q359804",
+   "channel": "run",
+   "pattern": true,
+   "text": "¡Gol de Darío Silva! La jugada ensayada sale como en la pizarra: Movilla habilita en la zona dibujada."
+  }
+ ],
+ "missingDom": [],
+ "domTactic": 1
+}
+=== ERRORES JS (0) ===
+=== FALLOS FUNCIONALES (0) ===

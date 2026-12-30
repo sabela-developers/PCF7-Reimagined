@@ -1,0 +1,40 @@
+ PASS la partida recién creada arranca limpia (dirty=false)
+ PASS aún no existe grabación en esta partida
+ PASS sin progreso la salida NO abre aviso: va directa al launcher
+ PASS la reentrada por teamsel devuelve al despacho
+ PASS el estado en memoria sobrevive a la ida y vuelta (ev=0, dirty=false)
+ PASS tras 2 eventos hay progreso sin grabar (dirty=true, ev=2)
+ PASS con progreso sin grabar el aviso SÍ se abre
+ PASS la rama sin grabación muestra su frase honesta
+ PASS el texto ya NO habla de grabación provisional
+ PASS el botón de confirmar es «Salir sin grabar»
+ PASS ya no está el botón viejo «de todas formas»
+ PASS «Salir sin grabar» lleva al launcher
+ PASS el progreso quedó descartado de verdad (ev=0, dirty=false)
+ PASS reentrar confirma la reversión: la temporada vuelve al principio (ev=0)
+ PASS la grabación por la interfaz escribe la partida
+ PASS tras grabar no hay progreso sin grabar
+  mutaciones: {"fichaje":"Rivaldo","promocion":"Raúl Bravo","vector":{"slot":7,"arrows":"[{\"slot\":7,\"type\":\"arrow_run\",\"toX\":0.7,\"toY\":0.25}]"}}
+ PASS fichaje real cerrado (Rivaldo)
+ PASS promoción de cantera real (Raúl Bravo)
+ PASS flecha pro de desmarque guardada en el slot 7 ([{"slot":7,"type":"arrow_run","toX":0.7,"toY":0.25}])
+ PASS el estado se restaura completo tras recargar (divergen: ninguna)
+ PASS los fichajes persisten
+ PASS el juvenil promovido sigue en la plantilla
+ PASS la flecha pro de desmarque persistió ([{"slot":7,"type":"arrow_run","toX":0.7,"toY":0.25}])
+ PASS la recarga no ensucia la huella (la normalización no es progreso)
+ PASS la personalización ofrece «Cargar liga» con partida grabada
+ PASS un evento más vuelve a ensuciar (ev=3)
+ PASS con partida grabada y progreso el aviso se abre
+ PASS la rama con grabación muestra su frase honesta
+ PASS sin rastro de «provisional» en la rama con grabación
+ PASS «Grabar y salir» vuelve al launcher
+ PASS «Grabar y salir» deja la huella limpia
+ PASS el evento grabado al salir persistió (ev=3)
+ PASS leer el diario no ensucia la partida
+ PASS sin progreso nuevo la salida vuelve a ser directa (sin aviso)
+ PASS la reversión con grabación vuelve a la última grabación (ev=3, se descartó el evento 5)
+ PASS la partida revertida queda limpia
+---
+ PASS 0 errores JS en consola
+TODO EN VERDE — grabación real verificada end-to-end

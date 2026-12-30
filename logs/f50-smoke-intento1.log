@@ -1,0 +1,37 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmya8vhdryl"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmya8vhdryl"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi11 saque de puerta rival: {"taker":"r0","exec":{"lateralU":0,"lateralR":0,"cornerU":0,"cornerR":0,"saqueU":0,"saqueR":1},"fin":{"kind":"saque","side":"r","result":"interceptado","taker":"r0","x":92.9,"y":31,"min":37.2,"receiver":"r7","mode":"largo","power":0.81,"precision":0.62,"quality":67,"auto":true,"targetX":43.6,"targetY":20.9,"interceptor":"Q359804","t":4.689299999999992},"endPoss":"u"}
+  pi12 saque rival: {"taker":"r0","fin":{"kind":"saque","side":"r","result":"interceptado","taker":"r0","x":92.9,"y":31,"min":37.2,"receiver":"r7","mode":"largo","power":0.81,"precision":0.62,"quality":67,"auto":true,"targetX":43.6,"targetY":20.9,"interceptor":"Q359804","t":4.689299999999992},"stats":{"stR":1,"shR":0,"loR":1}}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r6","victim":"Q8962483","hard":false,"severity":0.7374878816690357,"behind":0.92,"rel":5.4,"foulP":0.35}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r9","victim":"Q359804","hard":true,"severity":1,"behind":0.98,"rel":31.7,"foulP":0.78}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r2","victim":"Q359804","hard":false,"severity":1,"behind":0,"rel":33,"foulP":0.38}
+  pi10 entrada sobre usuario: {"result":"fail","offender":"r2","victim":"Q8962483","hard":false,"behind":0,"rel":34.2,"foulP":0.38}
+  pi10 entrada sobre usuario: {"result":"clean","offender":"r1","victim":"Q8962483","hard":true,"behind":0.96,"rel":27.4,"foulP":0.75}
+  pi10 caza stats: {"tacklesR":10,"foulsR":5,"injuriesU":0,"injuriesR":0,"min":54.8}
+  pi7 entrada manual: {"result":"foul","t":2.3463000000000025,"manual":true,"hard":true,"clean":0.27,"foul":0.62,"skill":57,"hold":68,"dist":0.01,"behind":1,"frontal":0,"rel":11.1,"offender":"Q359804","victim":"r1","offenderUser":true,"victimUser":false,"card":"yellow","second":false,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":5,"tacklesR":14,"foulsU":1,"foulsR":8}} resultado foul
+  pi7 entrada limpia: {"result":"clean","t":2.3650999999999986,"manual":false,"hard":false,"clean":0.43,"foul":0.16,"skill":45,"hold":57,"dist":0.01,"behind":0,"frontal":0,"rel":0,"offender":"Q4888862","victim":"r6","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":1,"tacklesR":3,"foulsU":0,"foulsR":1}}
+  pi7 falta: {"result":"foul","t":2.117900000000008,"manual":true,"hard":true,"clean":0.27,"foul":0.62,"skill":57,"hold":68,"dist":0.01,"behind":1,"frontal":0,"rel":11.1,"offender":"Q359804","victim":"r1","offenderUser":true,"victimUser":false,"card":"yellow","second":false,"severity":1,"penalty":false} reinicio para r tarjeta yellow
+  pi7 crónica: {"fouls":[{"min":63,"key":"Falta de {p} sobre {q}.","params":{"p":"Míchel","q":"Ruano"}},{"min":64,"key":"Falta de {p} sobre {q}.","params":{"p":"Darío Silva","q":"Cota"}}],"cards":[{"min":63,"type":"red","key":"Segunda amarilla para {p}: ¡expulsado!","pid":"r5"},{"min":64,"type":"card","key":"Tarjeta amarilla para {p}","pid":"Q359804"}]}
+  pi8 expulsión: {"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"second","min":88.3} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q553353 desplazamiento 6.53 modo press
+  pi10 rival: {"victim":"r1","name":"Cota","status":"substituted","chance":0.23,"subsR":1,"cron":{"min":64,"key":"Lesión de {p} en el {team}.","params":{"p":"Cota","team":"Rayo Vallecano"}}}

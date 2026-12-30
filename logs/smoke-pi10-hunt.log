@@ -1,0 +1,30 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmya2nr7bk2"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmya2nr7bk2"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"18","name":"Sandro","qid":"Q4888862","src":"media/jugadores/Q4888862.webp"}
+  pi10 falta sobre usuario: {"offender":"r9","victim":"Q4888862","hard":true,"severity":1,"behind":0.76,"rel":19.7}
+  pi7 entrada manual: {"result":"fail","t":2.346699999999997,"manual":true,"hard":false,"clean":0.38,"foul":0.38,"skill":70,"hold":68,"dist":1.97,"behind":0,"frontal":0.98,"rel":48.3,"offender":"Q534178","victim":"r6","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":13,"tacklesR":6,"foulsU":3,"foulsR":3}} resultado fail
+  pi7 entrada limpia: {"result":"clean","t":2.3824000000000014,"manual":false,"hard":false,"clean":0.41,"foul":0.27,"skill":64,"hold":72,"dist":0.01,"behind":0,"frontal":0.98,"rel":24.6,"offender":"Q553353","victim":"r3","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":1,"tacklesR":2,"foulsU":0,"foulsR":1}}
+  pi7 intento duro sin falta: {"result":"clean","t":2.382,"manual":true,"hard":true,"clean":0.37,"foul":0.57,"skill":64,"hold":66,"dist":0.01,"behind":1,"frontal":0,"rel":10.6,"offender":"Q553353","victim":"r2","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":14,"tacklesR":10,"foulsU":3,"foulsR":5}}
+  pi7 falta: {"result":"foul","t":2.3465999999999916,"manual":true,"hard":true,"clean":0.25,"foul":0.68,"skill":64,"hold":68,"dist":1.84,"behind":1,"frontal":0,"rel":24.7,"offender":"Q553353","victim":"r1","offenderUser":true,"victimUser":false,"card":null,"second":false,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":15,"tacklesR":11,"foulsU":4,"foulsR":5}} reinicio para r tarjeta no
+  pi7 crónica: {"fouls":[{"min":42,"key":"Falta de {p} sobre {q}.","params":{"p":"Cembranos","q":"Rufete"}},{"min":44,"key":"Falta de {p} sobre {q}.","params":{"p":"Valdés","q":"Cota"}}],"cards":[{"min":36,"type":"card","key":"Tarjeta amarilla para {p}","pid":"r2"},{"min":42,"type":"card","key":"Tarjeta amarilla para {p}","pid":"r10"}]}
+  pi8 expulsión: {"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"red","min":21.2} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q553353 desplazamiento 8.80 modo press

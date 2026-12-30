@@ -1,0 +1,41 @@
+boot {
+  season: '2000/2001',
+  country: 'ES',
+  tier: 1,
+  team: 'Q8857',
+  originSeason: '2000/2001',
+  careerId: 'cmyahv0svqn'
+}
+pre { mviz: 1, active: 'BODY.', pauseKey: 'KeyP', paused: false }
+t+0 {
+  paused: true,
+  keys: [
+    { ph: 'cap', code: 'KeyP', key: 'p', target: 'BODY.', dp: false },
+    { ph: 'bub', code: 'KeyP', key: 'p', target: 'BODY.', dp: true }
+  ],
+  active: 'BODY.'
+}
+t+50 {
+  paused: true,
+  keys: [
+    { ph: 'cap', code: 'KeyP', key: 'p', target: 'BODY.', dp: false },
+    { ph: 'bub', code: 'KeyP', key: 'p', target: 'BODY.', dp: true }
+  ],
+  active: 'BODY.'
+}
+t+200 {
+  paused: true,
+  keys: [
+    { ph: 'cap', code: 'KeyP', key: 'p', target: 'BODY.', dp: false },
+    { ph: 'bub', code: 'KeyP', key: 'p', target: 'BODY.', dp: true }
+  ],
+  active: 'BODY.'
+}
+t+400 {
+  paused: true,
+  keys: [
+    { ph: 'cap', code: 'KeyP', key: 'p', target: 'BODY.', dp: false },
+    { ph: 'bub', code: 'KeyP', key: 'p', target: 'BODY.', dp: true }
+  ],
+  active: 'BODY.'
+}

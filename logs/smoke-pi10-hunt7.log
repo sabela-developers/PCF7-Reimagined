@@ -1,0 +1,35 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmya4h7p5cv"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmya4h7p5cv"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi10 entrada sobre usuario: {"result":"fail","offender":"r9","victim":"Q553353","hard":false,"behind":0,"rel":37.2,"foulP":0.32}
+  pi10 entrada sobre usuario: {"result":"clean","offender":"r1","victim":"Q553353","hard":false,"behind":0.03,"rel":36.4,"foulP":0.34}
+  pi10 caza stats: {"tacklesR":2,"foulsR":0,"injuriesU":0,"injuriesR":0,"min":35.3}
+  pi7 entrada manual: {"result":"fail","t":2.4,"manual":true,"hard":false,"clean":0.31,"foul":0.32,"skill":57,"hold":68,"dist":0.01,"behind":1,"frontal":0,"rel":3.1,"offender":"Q359804","victim":"r1","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":9,"tacklesR":3,"foulsU":2,"foulsR":0}} resultado fail
+  pi7 entrada limpia: {"result":"clean","t":2.4,"manual":false,"hard":false,"clean":0.5,"foul":0.08,"skill":70,"hold":76,"dist":0.01,"behind":0,"frontal":0,"rel":0,"offender":"Q534178","victim":"r10","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":3,"tacklesR":0,"foulsU":2,"foulsR":0}}
+  pi7 falta: {"result":"foul","t":2.365199999999997,"manual":true,"hard":false,"clean":0.41,"foul":0.29,"skill":64,"hold":68,"dist":0.51,"behind":0.98,"frontal":0,"rel":4,"offender":"Q553353","victim":"r1","offenderUser":true,"victimUser":false,"card":null,"second":false,"severity":0.6088782164034235,"penalty":false,"user":true,"stats":{"tacklesU":10,"tacklesR":3,"foulsU":3,"foulsR":0}} reinicio para r tarjeta no
+  pi7 crónica: {"fouls":[{"min":8,"key":"Falta de {p} sobre {q}.","params":{"p":"Valdés","q":"de Quintana"}},{"min":36,"key":"Falta de {p} sobre {q}.","params":{"p":"Valdés","q":"Cota"}}],"cards":[]}
+  pi8 intento de expulsión: {"result":"foul","card":"yellow","offender":"Q8962483"}
+  pi8 intento de expulsión: {"result":"fail","card":null,"offender":"Q8962483"}
+  pi8 expulsión: {"side":"h","user":true,"slot":6,"line":"MED","pid":"Q8962483","name":"Ruano","reason":"second","min":53.7} jugadores usuario 10 control Q462340
+  pi8 continuidad: control Q359804 desplazamiento 18.82 modo chase
+  pi10 rival: {"victim":"r1","name":"Cota","status":"substituted","chance":0.13,"subsR":1,"cron":{"min":36,"key":"Lesión de {p} en el {team}.","params":{"p":"Cota","team":"Rayo Vallecano"}}}
+  pi9 dentro del área, atrayendo la entrada…

@@ -1,0 +1,76 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmya2rlxfc9"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmya2rlxfc9"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi10 falta sobre usuario: {"offender":"r5","victim":"Q8962483","hard":false,"severity":0.029166666666666667,"behind":0,"rel":0}
+  pi10 falta sobre usuario: {"offender":"r5","victim":"Q359804","hard":true,"severity":1,"behind":0.98,"rel":38.3}
+  pi10 causalidad: {"foul":{"result":"foul","t":2.4,"manual":false,"hard":true,"clean":0.16,"foul":0.76,"skill":65,"hold":78,"dist":0.01,"behind":0.98,"frontal":0,"rel":38.3,"offender":"r5","victim":"Q359804","offenderUser":false,"victimUser":true,"card":null,"second":false,"severity":1,"penalty":false,"user":false,"stats":{"tacklesU":0,"tacklesR":2,"foulsU":0,"foulsR":2}},"chance":0.3,"hard":true,"rel":38.27000713338767}
+  pi10 carta: {"cls":"mviz__pen mviz__inj is-user","text":"LesiónDarío SilvaEsguince de tobillo · 4 sem.","banner":"Lesión","src":"img/no_player.jpg"}
+  pi10 merma: {"id":"Q359804","user":true,"since":2.2,"type":"esguince","weeks":4,"speedMul":0.58,"walk":8.6,"sprint":14}
+  pi10 cambio: Q359804 → Q553353 {"min":2,"outId":"Q359804","inId":"Q553353","slot":9}
+  pi7 entrada manual: {"result":"foul","t":2.3828000000000027,"manual":true,"hard":true,"clean":0.16,"foul":0.58,"skill":37,"hold":65,"dist":0.07,"behind":1,"frontal":0,"rel":10.4,"offender":"Q553353","victim":"r5","offenderUser":true,"victimUser":false,"card":null,"second":false,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":1,"tacklesR":4,"foulsU":1,"foulsR":3}} resultado foul
+  pi7 entrada limpia: {"result":"clean","t":2.4,"manual":false,"hard":false,"clean":0.5,"foul":0.09,"skill":65,"hold":70,"dist":0.01,"behind":0,"frontal":0,"rel":0,"offender":"r5","victim":"Q553353","offenderUser":false,"victimUser":true,"user":false,"stats":{"tacklesU":0,"tacklesR":4,"foulsU":0,"foulsR":3}}
+  pi7 falta: {"result":"foul","t":2.1178000000000026,"manual":true,"hard":true,"clean":0.16,"foul":0.58,"skill":37,"hold":65,"dist":0.07,"behind":1,"frontal":0,"rel":10.4,"offender":"Q553353","victim":"r5","offenderUser":true,"victimUser":false,"card":null,"second":false,"severity":1,"penalty":false} reinicio para r tarjeta no
+  pi7 crónica: {"fouls":[{"min":3,"key":"Falta de {p} sobre {q}.","params":{"p":"Iglesias","q":"Valdés"}},{"min":4,"key":"Falta de {p} sobre {q}.","params":{"p":"Valdés","q":"Míchel"}}],"cards":[{"min":3,"type":"card","key":"Tarjeta amarilla para {p}","pid":"r4"}]}
+  pi8 intento de expulsión: {"result":"foul","card":"yellow","offender":"Q8962483"}
+  pi8 intento de expulsión: {"result":"clean","card":null,"offender":"Q8962483"}
+  pi8 expulsión: {"side":"h","user":true,"slot":6,"line":"MED","pid":"Q8962483","name":"Ruano","reason":"second","min":6.7} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q27767 desplazamiento 19.07 modo press
+  pi10 rival: {"victim":"r5","name":"Míchel","status":"substituted","chance":0.29,"subsR":1,"cron":{"min":4,"key":"Lesión de {p} en el {team}.","params":{"p":"Míchel","team":"Rayo Vallecano"}}}
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 1
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 9
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 22
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 25
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 32
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 56
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 63
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 escena: {"side":"u","taker":"Q534178","dom":{"banner":"¡Penalti!","name":"Rufete","src":"media/jugadores/Q534178.webp","cls":"mviz__pen is-user"}}
+  pi9 lanzamiento: {"t":5,"side":"u","pid":"Q534178","keeper":"r0","result":"goal","chance":0.75,"power":0.7,"aim":1,"skill":83,"po":80,"sy":34.5}
+  pi9 crónica: [{"min":39,"type":"goal","key":"¡Gol de penalti de {p}!","params":{"p":"Rufete"},"user":true}]
+  pi9 geometría: faltas en el log = 7 marcadas penalti = 1
+  pi6 arranque: {"result":"won","t":1.6411000000000058,"chance":0.6,"skill":78,"def":68,"rival":"r6","boost":1.11}
+  pi6 duelo: {"result":"won","t":1.6588999999999943,"chance":0.78,"skill":78,"def":65,"rival":"rb1","boost":1.11} posesión u
+  arcade pase: {"paused":false,"min":41.38342857142851,"ctl":"Q2522220","ctlXY":[62.9,39.5],"holder":"Q2522220","holderXY":[62.9,39.5],"poss":"u","charge":false,"side":"h","shot":false,"restart":{"k":"saque","side":"r"},"auto":"carry","manualCtl":true,"dribble":{"t":0.18,"boost":1.1584265734265735},"lastDribble":{"result":"won","t":1.4975999999999912,"chance":0.78,"skill":78,"def":65,"rival":"rb1","boost":1.11},"tackle":null,"lastTackle":{"result":"clean","t":0.016099999999991694,"manual":false,"hard":false,"clean":0.5,"foul":0.28,"skill":71,"hold":68,"dist":0.01,"behind":0.93,"frontal":0,"rel":6.2,"offender":"Q462340","victim":"r6","offenderUser":true,"victimUser":false},"foul":null,"penalty":null,"lastPenalty":{"t":0.3455000000000054,"side":"u","pid":"Q534178","keeper":"r0","result":"goal","chance":0.75,"power":0.7,"aim":1,"skill":83,"po":80,"sy":34.5},"injury":null,"lastInjury":null,"hurtU":["Q553353"],"hurtR":[],"hurtDetail":[{"id":"Q553353","user":true,"since":3.1,"type":"fibrilar","weeks":4,"speedMul":0.58,"walk":7.9,"sprint":12.8}],"sentOff":[{"side":"h","user":true,"slot":6,"line":"MED","pid":"Q8962483","name":"Ruano","reason":"second","min":6.7}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":83,"PA":71,"TI":78,"FE":78,"EN":65,"AG":74,"CA":71},"ball":[64.1,39.5],"fit":0.795,"aiMul":1,"ai":{"pressers":2,"chasers":0,"support":true,"rsupport":false,"pressXY":[[58.816952533784224,40.50917754196003],[57.06523424497781,39.741519955179335]]},"stats":{"poss":0.7340819824938105,"shotsU":0,"shotsR":0,"saves":0,"palo":0,"lateral":0,"corner":0,"saque":4,"rebote":4,"stealsU":4,"stealsR":7,"autoSel":4,"dribbles":30,"dribbleWon":16,"dribbleLost":13,"dribbleFree":1,"tacklesU":9,"tacklesR":8,"tackleWonU":4,"tackleWonR":3,"tackleLostU":5,"tackleLostR":5,"foulsU":3,"foulsR":4,"yellowU":1,"yellowR":2,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":1,"penGoalsR":0,"penFailsU":0,"penFailsR":0,"injuriesU":2,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3},"trace":[{"m":38.2,"s":"falta"},{"m":38.7,"s":"penalti"},{"m":39.1,"s":"penalti-tiro"},{"m":39.2,"s":"penalti-gol"},{"m":39.6,"s":"pierde"},{"m":40.2,"s":"entrada"},{"m":40.2,"s":"roba"},{"m":40.2,"s":"entrada-limpia"},{"m":40.3,"s":"regate"},{"m":41.2,"s":"regate"},{"m":41.3,"s":"pase"},{"m":41.3,"s":"roba"}]}
+  pi4 autopiloto: modo carry desplazamiento 2.9m
+  pi4 cambio: anillo Q2522220 → Q553353 → auto Q2522220 sel#5 sel
+  pi5 sustitución: Q2522220 → Q2640420 placa 16 Rafa
+  arcade pre-tiro: {"paused":false,"min":47.62647619047618,"ctl":"Q534178","ctlXY":[74.7,20.4],"holder":"Q534178","holderXY":[74.7,20.4],"poss":"u","charge":false,"side":"h","shot":false,"restart":{"k":"saque","side":"r"},"auto":null,"manualCtl":true,"dribble":null,"lastDribble":null,"tackle":null,"lastTackle":null,"foul":null,"penalty":null,"lastPenalty":{"t":2.0978000000000114,"side":"u","pid":"Q534178","keeper":"r0","result":"goal","chance":0.75,"power":0.72,"aim":1,"skill":83,"po":80,"sy":34.44},"injury":null,"lastInjury":null,"hurtU":["Q553353"],"hurtR":[],"hurtDetail":[{"id":"Q553353","user":true,"since":3.1,"type":"fibrilar","weeks":4,"speedMul":0.58,"walk":7.9,"sprint":12.8}],"sentOff":[{"side":"h","user":true,"slot":6,"line":"MED","pid":"Q8962483","name":"Ruano","reason":"second","min":6.7}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":79,"PA":81,"TI":83,"FE":83,"EN":67,"AG":80,"CA":74},"ball":[76.3,20.4],"fit":0.795,"aiMul":1,"ai":{"pressers":2,"chasers":0,"support":false,"rsupport":false,"pressXY":[[74.02911822338059,21.348083517133297],[68.45010659055592,20.3246934300183]]},"stats":{"poss":0.7477174248573768,"shotsU":0,"shotsR":0,"saves":0,"palo":0,"lateral":0,"corner":0,"saque":4,"rebote":4,"stealsU":4,"stealsR":7,"autoSel":5,"dribbles":31,"dribbleWon":17,"dribbleLost":13,"dribbleFree":1,"tacklesU":9,"tacklesR":10,"tackleWonU":4,"tackleWonR":3,"tackleLostU":5,"tackleLostR":7,"foulsU":3,"foulsR":5,"yellowU":1,"yellowR":3,"redU":1,"redR":0,"pensU":2,"pensR":0,"penGoalsU":2,"penGoalsR":0,"penFailsU":0,"penFailsR":0,"injuriesU":2,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3},"trace":[{"m":41.5,"s":"cambia"},{"m":41.9,"s":"entrada"},{"m":41.9,"s":"entrada-falla"},{"m":42.8,"s":"auto"},{"m":43,"s":"regate"},{"m":43.2,"s":"entrada"},{"m":43.2,"s":"falta"},{"m":43.7,"s":"penalti"},{"m":46.2,"s":"penalti-tiro"},{"m":46.2,"s":"penalti-gol"},{"m":46.7,"s":"pierde"},{"m":47.2,"s":"roba"}]}
+  arcade post-tiro: {"score":"2 - 1","lm":{"hg":2,"ag":1},"arc":{"ctl":"Q534178","ctlXY":[78.4,31.9],"holder":null,"holderXY":null,"poss":"free","charge":false,"side":"h","shot":true,"restart":{"k":"saque","side":"r"},"auto":"chase","manualCtl":true,"dribble":null,"lastDribble":null,"tackle":null,"lastTackle":{"result":"fail","t":1.9935000000000005,"manual":false,"hard":false,"clean":0.47,"foul":0.1,"skill":68,"hold":78,"dist":0.75,"behind":0,"frontal":0,"rel":2.4,"offender":"r1","victim":"Q534178","offenderUser":false,"victimUser":true},"foul":null,"penalty":null,"lastPenalty":{"t":1.2691,"side":"u","pid":"Q534178","keeper":"r0","result":"goal","chance":0.75,"power":0.72,"aim":1,"skill":83,"po":80,"sy":34.44},"injury":null,"lastInjury":null,"hurtU":["Q553353"],"hurtR":[],"hurtDetail":[{"id":"Q553353","user":true,"since":3.1,"type":"fibrilar","weeks":4,"speedMul":0.58,"walk":7.9,"sprint":12.8}],"sentOff":[{"side":"h","user":true,"slot":6,"line":"MED","pid":"Q8962483","name":"Ruano","reason":"second","min":6.7}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":79,"PA":81,"TI":83,"FE":83,"EN":67,"AG":80,"CA":74},"ball":[83.2,32.7],"fit":0.795,"aiMul":1,"ai":{"pressers":0,"chasers":0,"support":false,"rsupport":false,"pressXY":[]},"stats":{"poss":0.7496315341002587,"shotsU":1,"shotsR":0,"saves":0,"palo":0,"lateral":0,"corner":0,"saque":4,"rebote":4,"stealsU":4,"stealsR":7,"autoSel":5,"dribbles":31,"dribbleWon":17,"dribbleLost":13,"dribbleFree":1,"tacklesU":9,"tacklesR":11,"tackleWonU":4,"tackleWonR":3,"tackleLostU":5,"tackleLostR":8,"foulsU":3,"foulsR":5,"yellowU":1,"yellowR":3,"redU":1,"redR":0,"pensU":2,"pensR":0,"penGoalsU":2,"penGoalsR":0,"penFailsU":0,"penFailsR":0,"injuriesU":2,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3},"trace":[{"m":42.8,"s":"auto"},{"m":43,"s":"regate"},{"m":43.2,"s":"entrada"},{"m":43.2,"s":"falta"},{"m":43.7,"s":"penalti"},{"m":46.2,"s":"penalti-tiro"},{"m":46.2,"s":"penalti-gol"},{"m":46.7,"s":"pierde"},{"m":47.2,"s":"roba"},{"m":47.8,"s":"entrada"},{"m":47.8,"s":"entrada-falla"},{"m":47.9,"s":"tiro"}]}}
+  pi3 fatiga: {"hi":1,"lo":0.7808571428571428,"fit":0.795}
+  pi3 lateral: {"restart":{"k":"lateral","side":"r"},"ball":[34.3,42.9]}
+  pi3 córner: {"restart":{"k":"corner","side":"r"},"ball":[9.4,40.7]}
+  pi3 stats: {"poss":0.7385271057102221,"shotsU":4,"shotsR":1,"saves":1,"palo":1,"lateral":1,"corner":1,"saque":4,"rebote":7,"stealsU":7,"stealsR":9,"autoSel":7,"dribbles":31,"dribbleWon":17,"dribbleLost":13,"dribbleFree":1,"tacklesU":12,"tacklesR":11,"tackleWonU":7,"tackleWonR":3,"tackleLostU":5,"tackleLostR":8,"foulsU":3,"foulsR":5,"yellowU":1,"yellowR":3,"redU":1,"redR":0,"pensU":2,"pensR":0,"penGoalsU":2,"penGoalsR":0,"penFailsU":0,"penFailsR":0,"injuriesU":2,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3}
+  final: {"hg":5,"ag":1,"comp":"liga","userGoal":true,"userFoul":true,"cards":5}
+  pi3 integración: {"row":{"pj":2,"pts":6},"statsRows":13,"scorerG":4,"pichG":6,"cardTa":null}
+  pi10 persistencia: {"injured":4,"injury":{"type":"esguince","total":4},"evs":[{"min":2,"key":"{p} se retira lesionado: estará {n} semanas de baja.","params":{"p":"Darío Silva","n":4}}],"outOfXi":true,"inXi":true,"subEvents":2,"news":3}
+
+=== RESUMEN ===
+errores consola: 0
+fails: 1
+  FAIL: el experimento AG/CA bajo no produjo un regate perdido observado

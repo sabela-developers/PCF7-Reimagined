@@ -1,0 +1,58 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmy9oqn8ljt"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmy9oqn8ljt"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi7 entrada manual: {"result":"clean","t":2.4,"manual":true,"hard":false,"clean":0.33,"foul":0.3,"skill":57,"hold":68,"dist":0.01,"behind":1,"frontal":0,"rel":0.6,"offender":"Q359804","victim":"r1","user":true,"stats":{"tacklesU":1,"tacklesR":2,"foulsU":0,"foulsR":1}} resultado clean
+  pi7 entrada limpia: {"result":"clean","t":2.4,"manual":true,"hard":false,"clean":0.33,"foul":0.3,"skill":57,"hold":68,"dist":0.01,"behind":1,"frontal":0,"rel":0.6,"offender":"Q359804","victim":"r1","user":true,"stats":{"tacklesU":1,"tacklesR":2,"foulsU":0,"foulsR":1}}
+  pi7 falta: {"result":"foul","t":2.383699999999997,"manual":true,"hard":true,"clean":0.16,"foul":0.78,"skill":57,"hold":68,"dist":1.93,"behind":1,"frontal":0,"rel":43,"offender":"Q359804","victim":"r1","card":"yellow","second":false,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":2,"tacklesR":4,"foulsU":1,"foulsR":1}} reinicio para r tarjeta yellow
+  pi7 crónica: {"fouls":[{"min":1,"key":"Falta de {p} sobre {q}.","params":{"p":"Míchel","q":"Ruano"}},{"min":3,"key":"Falta de {p} sobre {q}.","params":{"p":"Darío Silva","q":"Cota"}}],"cards":[{"min":3,"type":"card","key":"Tarjeta amarilla para {p}","pid":"Q359804"}]}
+  pi8 expulsión: {"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"second","min":5.1} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q553353 desplazamiento 5.68 modo press
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 1
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 31
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 32
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 escena: {"side":"u","taker":"Q534178","dom":{"banner":"¡Penalti!","name":"Rufete","src":"media/jugadores/Q534178.webp","cls":"mviz__pen is-user"}}
+  pi9 lanzamiento: {"t":5,"side":"u","pid":"Q534178","keeper":"r0","result":"miss","chance":0.75,"power":0.7,"aim":1,"skill":83,"po":80,"sy":35.93}
+  pi9 crónica: [{"min":22,"type":"info","key":"¡{p} falla un penalti!","params":{"p":"Rufete"},"user":true}]
+  pi9 geometría: faltas en el log = 5 marcadas penalti = 1
+  pi6 arranque: {"result":"won","t":1.628800000000003,"chance":0.59,"skill":78,"def":68,"rival":"r1","boost":1.1}
+  pi6 duelo: {"result":"lost","t":1.661699999999997,"chance":0.5,"skill":78,"def":75,"rival":"r9","boost":1.1} posesión u
+  arcade pase: {"ctl":"Q27767","ctlXY":[55.7,17.8],"holder":"Q27767","holderXY":[55.7,17.8],"poss":"u","charge":false,"side":"h","shot":false,"restart":{"k":"saque","side":"r"},"auto":"carry","manualCtl":true,"dribble":null,"lastDribble":null,"tackle":null,"lastTackle":{"result":"clean","t":2.2379999999999995,"manual":false,"hard":false,"clean":0.62,"foul":0.08,"skill":71,"hold":66,"dist":0.01,"behind":0,"frontal":0,"rel":0,"offender":"Q8962483","victim":"r4"},"foul":null,"penalty":null,"lastPenalty":null,"sentOff":[{"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"second","min":5.1}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":78,"PA":79,"TI":72,"FE":69,"EN":69,"AG":79,"CA":74},"ball":[57.3,17.8],"fit":1,"aiMul":1,"ai":{"pressers":2,"chasers":0,"support":true,"rsupport":false,"pressXY":[[55.53232637753405,17.830505446021412],[55.59982574492515,24.381435100019786]]},"stats":{"poss":0.7368683090524246,"shotsU":0,"shotsR":0,"saves":0,"palo":0,"lateral":0,"corner":0,"saque":2,"rebote":4,"stealsU":6,"stealsR":6,"autoSel":3,"dribbles":19,"dribbleWon":11,"dribbleLost":7,"dribbleFree":1,"tacklesU":8,"tacklesR":11,"tackleWonU":6,"tackleWonR":4,"tackleLostU":2,"tackleLostR":7,"foulsU":2,"foulsR":3,"yellowU":1,"yellowR":1,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0},"trace":[{"m":23.8,"s":"regate-falla"},{"m":23.8,"s":"roba"},{"m":23.9,"s":"pase"},{"m":23.9,"s":"rebote"},{"m":23.9,"s":"pierde"},{"m":24.2,"s":"pierde"},{"m":24.7,"s":"entrada"},{"m":24.7,"s":"roba"},{"m":24.7,"s":"entrada-limpia"},{"m":24.7,"s":"pase"},{"m":24.8,"s":"rebote"},{"m":24.8,"s":"roba"}]}
+  pi4 autopiloto: modo carry desplazamiento 2.6m
+  pi4 cambio: anillo Q27767 → Q8962483 → auto Q8962483 sel#3 util
+  pi5 sustitución: Q8962483 → Q2640420 placa 16 Rafa
+  pi6 derrota controlada: {"result":"lost","t":1.6615000000000002,"chance":0.2,"skill":46,"def":65,"rival":"r5","boost":1.04} sep 1
+  arcade pre-tiro: {"ctl":"Q2640420","ctlXY":[72.3,32.5],"holder":"Q2640420","holderXY":[72.3,32.5],"poss":"u","charge":false,"side":"h","shot":false,"restart":{"k":"saque","side":"r"},"auto":null,"manualCtl":true,"dribble":null,"lastDribble":{"result":"lost","t":0.15310000000000734,"chance":0.2,"skill":46,"def":65,"rival":"r5","boost":1.04},"tackle":null,"lastTackle":null,"foul":null,"penalty":null,"lastPenalty":null,"sentOff":[{"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"second","min":5.1}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":90,"PA":40,"TI":42,"FE":42,"EN":35,"AG":35,"CA":35},"ball":[73.9,32.5],"fit":1,"aiMul":1,"ai":{"pressers":2,"chasers":0,"support":true,"rsupport":false,"pressXY":[[67.64844960068439,32.5255933784418],[67.57800558843863,32.51972825107187]]},"stats":{"poss":0.7545555953509353,"shotsU":0,"shotsR":0,"saves":0,"palo":0,"lateral":0,"corner":0,"saque":2,"rebote":5,"stealsU":6,"stealsR":6,"autoSel":3,"dribbles":20,"dribbleWon":11,"dribbleLost":8,"dribbleFree":1,"tacklesU":8,"tacklesR":12,"tackleWonU":6,"tackleWonR":4,"tackleLostU":2,"tackleLostR":8,"foulsU":2,"foulsR":3,"yellowU":1,"yellowR":1,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0},"trace":[{"m":24.7,"s":"entrada-limpia"},{"m":24.7,"s":"pase"},{"m":24.8,"s":"rebote"},{"m":24.8,"s":"roba"},{"m":24.9,"s":"cambia"},{"m":25.4,"s":"entrada"},{"m":25.4,"s":"entrada-falla"},{"m":26.4,"s":"roba"},{"m":26.8,"s":"regate-falla"},{"m":26.8,"s":"pierde"},{"m":26.9,"s":"rebote"},{"m":26.9,"s":"roba"}]}
+  arcade post-tiro: {"score":"1 - 1","lm":{"hg":1,"ag":1},"arc":{"ctl":"Q2640420","ctlXY":[82.2,25.8],"holder":null,"holderXY":null,"poss":"dead","charge":false,"side":"h","shot":false,"restart":{"k":"saque","side":"r"},"auto":"chase","manualCtl":true,"dribble":null,"lastDribble":null,"tackle":null,"lastTackle":null,"foul":null,"penalty":null,"lastPenalty":null,"sentOff":[{"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"second","min":5.1}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":90,"PA":40,"TI":42,"FE":42,"EN":35,"AG":35,"CA":35},"ball":[98.6,29.2],"fit":1,"aiMul":1,"ai":{"pressers":0,"chasers":0,"support":false,"rsupport":false,"pressXY":[]},"stats":{"poss":0.7575772328418582,"shotsU":1,"shotsR":0,"saves":0,"palo":0,"lateral":0,"corner":0,"saque":2,"rebote":5,"stealsU":6,"stealsR":6,"autoSel":3,"dribbles":20,"dribbleWon":11,"dribbleLost":8,"dribbleFree":1,"tacklesU":8,"tacklesR":12,"tackleWonU":6,"tackleWonR":4,"tackleLostU":2,"tackleLostR":8,"foulsU":2,"foulsR":3,"yellowU":1,"yellowR":1,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0},"trace":[{"m":24.8,"s":"rebote"},{"m":24.8,"s":"roba"},{"m":24.9,"s":"cambia"},{"m":25.4,"s":"entrada"},{"m":25.4,"s":"entrada-falla"},{"m":26.4,"s":"roba"},{"m":26.8,"s":"regate-falla"},{"m":26.8,"s":"pierde"},{"m":26.9,"s":"rebote"},{"m":26.9,"s":"roba"},{"m":27.9,"s":"tiro"},{"m":28.1,"s":"gol"}]}}
+  pi3 fatiga: {"hi":1,"lo":0.6285714285714286,"fit":1}
+  pi3 lateral: {"restart":{"k":"lateral","side":"r"},"ball":[52.1,24.2]}
+  pi3 córner: {"restart":{"k":"corner","side":"r"},"ball":[2.8,10.7]}
+  pi3 stats: {"poss":0.7284945358613865,"shotsU":4,"shotsR":2,"saves":1,"palo":1,"lateral":1,"corner":1,"saque":2,"rebote":8,"stealsU":9,"stealsR":9,"autoSel":4,"dribbles":20,"dribbleWon":11,"dribbleLost":8,"dribbleFree":1,"tacklesU":13,"tacklesR":13,"tackleWonU":9,"tackleWonR":5,"tackleLostU":4,"tackleLostR":8,"foulsU":3,"foulsR":3,"yellowU":2,"yellowR":1,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0}
+  final: {"hg":3,"ag":1,"comp":"liga","userGoal":true,"userFoul":true,"cards":4}
+  pi3 integración: {"row":{"pj":2,"pts":6},"statsRows":12,"scorerG":1,"pichG":1,"cardTa":1}
+
+=== RESUMEN ===
+errores consola: 0
+fails: 0

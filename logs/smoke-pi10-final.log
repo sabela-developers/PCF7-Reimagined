@@ -1,0 +1,31 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmya2dfxyxc"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmya2dfxyxc"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi10 falta sobre usuario: {"offender":"r10","victim":"Q4888862","hard":true,"severity":1,"behind":0.96,"rel":27.4}
+  pi7 entrada manual: {"result":"clean","t":2.3823999999999943,"manual":true,"hard":false,"clean":0.49,"foul":0.27,"skill":71,"hold":65,"dist":0.01,"behind":1,"frontal":0,"rel":3.2,"offender":"Q27767","victim":"r5","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":28,"tacklesR":4,"foulsU":4,"foulsR":1}} resultado clean
+  pi7 entrada limpia: {"result":"clean","t":2.347200000000001,"manual":false,"hard":false,"clean":0.52,"foul":0.24,"skill":64,"hold":66,"dist":0.01,"behind":0,"frontal":0.59,"rel":21.1,"offender":"Q553353","victim":"r2","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":1,"tacklesR":0,"foulsU":0,"foulsR":0}}
+  pi7 falta: {"result":"foul","t":2.4,"manual":true,"hard":false,"clean":0.49,"foul":0.27,"skill":71,"hold":65,"dist":0.01,"behind":1,"frontal":0,"rel":3.1,"offender":"Q27767","victim":"r5","offenderUser":true,"victimUser":false,"card":null,"second":false,"severity":0.5647953992881158,"penalty":false,"user":true,"stats":{"tacklesU":29,"tacklesR":5,"foulsU":5,"foulsR":1}} reinicio para r tarjeta no
+  pi7 crónica: {"fouls":[{"min":40,"key":"Falta de {p} sobre {q}.","params":{"p":"Darío Silva","q":"Cota"}},{"min":45,"key":"Falta de {p} sobre {q}.","params":{"p":"Movilla","q":"Míchel"}}],"cards":[{"min":24,"type":"card","key":"Tarjeta amarilla para {p}","pid":"r10"},{"min":34,"type":"card","key":"Tarjeta amarilla para {p}","pid":"Q8962483"}]}
+  pi8 intento de expulsión: {"result":"clean","card":null,"offender":"Q359804"}
+  pi8 expulsión: {"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"second","min":46.6} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q553353 desplazamiento 6.90 modo press
+  pi10 intento lesión rival: {"result":"foul","hard":true,"rel":25.3}

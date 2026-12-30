@@ -1,0 +1,6 @@
+boot {"booted":{"season":"2000/2001","country":"ES","tier":1,"team":"Q8857","originSeason":"2000/2001","careerId":"cmya8ppych0"},"season":"2000/2001","team":"Q8857","league":"La Liga","ev":0,"careerId":"cmya8ppych0"}
+HITU {"min":14.096449523809518,"poss":"dead","ctl":"Q705432","restart":{"k":"saque","side":"u"},"sp":{"kind":"saque","phase":"await","side":"u","taker":"Q705432","receiver":null,"x":7.1,"y":31},"ball":[7.1,31],"stats":{"shotsR":0,"saves":0,"saque":1}}
+DOMU {"hidden":false,"text":"¡Saque de puerta!Contreras","img":"img/no_player.jpg","loaded":true}
+EXECSHORT {"sp":{"kind":"saque","phase":"flight","side":"u","taker":"Q705432","receiver":"Q1333238","x":7.1,"y":31},"last":{"kind":"saque","side":"u","result":"sacado","taker":"Q705432","x":7.1,"y":31,"min":14.1,"receiver":"Q1333238","mode":"corto","power":0.42,"precision":0.41,"quality":48,"auto":false,"targetX":21.7,"targetY":31,"t":5.3927000000000005},"poss":"free","ball":[10,31],"stats":{"stU":1,"shU":1,"loU":0}}
+summary {"seenShots":0,"seenSaqueR":0}
+errors []

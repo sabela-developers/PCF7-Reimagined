@@ -1,0 +1,1454 @@
+boot {
+  season: '2000/2001',
+  country: 'ES',
+  tier: 1,
+  team: 'Q8857',
+  originSeason: '2000/2001',
+  careerId: 'cmya0x3yduc'
+}
+{
+ "found": {
+  "a": {
+   "paused": true,
+   "min": 3.1037619047619027,
+   "ctl": "Q359804",
+   "ctlXY": [
+    79.5,
+    27.9
+   ],
+   "holder": "Q359804",
+   "holderXY": [
+    79.5,
+    27.9
+   ],
+   "poss": "u",
+   "charge": false,
+   "side": "h",
+   "shot": false,
+   "restart": null,
+   "auto": "carry",
+   "manualCtl": true,
+   "dribble": null,
+   "lastDribble": null,
+   "tackle": null,
+   "lastTackle": {
+    "result": "foul",
+    "t": 2.4,
+    "manual": false,
+    "hard": true,
+    "clean": 0.27,
+    "foul": 0.67,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0.99,
+    "frontal": 0,
+    "rel": 27.4,
+    "offender": "r8",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true,
+    "card": "yellow",
+    "second": false,
+    "severity": 1,
+    "penalty": false
+   },
+   "foul": {
+    "t": 1.05,
+    "side": "u",
+    "penalty": false
+   },
+   "penalty": null,
+   "lastPenalty": null,
+   "injury": {
+    "offender": "r8",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true,
+    "name": "Darío Silva",
+    "severity": 1,
+    "chance": 0.42,
+    "behind": 0.9936273079230522,
+    "rel": 27.423898565101148,
+    "hard": true,
+    "manual": false,
+    "min": 3.1,
+    "applied": true,
+    "type": "sobrecarga",
+    "typeName": "Sobrecarga muscular",
+    "weeks": 1,
+    "status": "hurt",
+    "t": 4.2
+   },
+   "lastInjury": {
+    "offender": "r8",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true,
+    "name": "Darío Silva",
+    "severity": 1,
+    "chance": 0.42,
+    "behind": 0.9936273079230522,
+    "rel": 27.423898565101148,
+    "hard": true,
+    "manual": false,
+    "min": 3.1,
+    "applied": true,
+    "type": "sobrecarga",
+    "typeName": "Sobrecarga muscular",
+    "weeks": 1,
+    "status": "hurt",
+    "t": 8.5
+   },
+   "hurtU": [
+    "Q359804"
+   ],
+   "hurtR": [],
+   "sentOff": [
+    {
+     "side": "a",
+     "user": false,
+     "slot": 4,
+     "line": "MED",
+     "pid": "r4",
+     "name": "Jaime",
+     "reason": "red",
+     "min": 1.8
+    }
+   ],
+   "playersU": 11,
+   "playersR": 10,
+   "outfieldU": 10,
+   "outfieldR": 9,
+   "attrs": {
+    "VE": 80,
+    "PA": 58,
+    "TI": 83,
+    "FE": 83,
+    "EN": 35,
+    "AG": 75,
+    "CA": 35
+   },
+   "ball": [
+    81.1,
+    27.9
+   ],
+   "fit": 1,
+   "aiMul": 1,
+   "ai": {
+    "pressers": 2,
+    "chasers": 0,
+    "support": false,
+    "rsupport": false,
+    "pressXY": [
+     [
+      79.48142232029709,
+      27.9162048680556
+     ],
+     [
+      78.71613973047364,
+      27.165476911002084
+     ]
+    ]
+   },
+   "stats": {
+    "poss": 1,
+    "shotsU": 0,
+    "shotsR": 0,
+    "saves": 0,
+    "palo": 0,
+    "lateral": 0,
+    "corner": 0,
+    "saque": 0,
+    "rebote": 0,
+    "stealsU": 0,
+    "stealsR": 0,
+    "autoSel": 0,
+    "dribbles": 0,
+    "dribbleWon": 0,
+    "dribbleLost": 0,
+    "dribbleFree": 0,
+    "tacklesU": 0,
+    "tacklesR": 5,
+    "tackleWonU": 0,
+    "tackleWonR": 0,
+    "tackleLostU": 0,
+    "tackleLostR": 5,
+    "foulsU": 0,
+    "foulsR": 2,
+    "yellowU": 0,
+    "yellowR": 1,
+    "redU": 0,
+    "redR": 1,
+    "pensU": 0,
+    "pensR": 0,
+    "penGoalsU": 0,
+    "penGoalsR": 0,
+    "penFailsU": 0,
+    "penFailsR": 0,
+    "injuriesU": 1,
+    "injuriesR": 0,
+    "injurySubsR": 0,
+    "maxInjurySubsR": 3
+   },
+   "trace": [
+    {
+     "m": 0.6,
+     "s": "entrada-falla"
+    },
+    {
+     "m": 0.6,
+     "s": "entrada"
+    },
+    {
+     "m": 0.6,
+     "s": "entrada-falla"
+    },
+    {
+     "m": 1.8,
+     "s": "entrada"
+    },
+    {
+     "m": 1.8,
+     "s": "expulsion"
+    },
+    {
+     "m": 1.8,
+     "s": "falta"
+    },
+    {
+     "m": 2.3,
+     "s": "libre"
+    },
+    {
+     "m": 2.9,
+     "s": "entrada"
+    },
+    {
+     "m": 2.9,
+     "s": "entrada-falla"
+    },
+    {
+     "m": 3.1,
+     "s": "entrada"
+    },
+    {
+     "m": 3.1,
+     "s": "falta"
+    },
+    {
+     "m": 3.1,
+     "s": "lesion"
+    }
+   ]
+  },
+  "dom": {
+   "cls": "mviz__pen mviz__inj is-user",
+   "text": "LesiónDarío SilvaSobrecarga muscular · 1 sem.",
+   "src": "http://127.0.0.1:5175/img/no_player.jpg"
+  },
+  "panel": 1
+ },
+ "out": {
+  "samples": [
+   {
+    "i": 0,
+    "min": 0.01680952380952433,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     43.4,
+     25.7
+    ],
+    "holderXY": [
+     43.4,
+     25.7
+    ],
+    "ball": [
+     45,
+     25.7
+    ],
+    "press": [
+     [
+      36.197770629549126,
+      23.561425126680742
+     ],
+     [
+      56.792910175853194,
+      25.749730120675924
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": null
+   },
+   {
+    "i": 4,
+    "min": 0.34528571428571453,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     42.9,
+     24.1
+    ],
+    "holderXY": [
+     42.9,
+     24.1
+    ],
+    "ball": [
+     44.5,
+     24.1
+    ],
+    "press": [
+     [
+      42.767879506658296,
+      24.06095862495467
+     ],
+     [
+      48.76985274834503,
+      24.873657120184305
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": null
+   },
+   {
+    "i": 8,
+    "min": 0.6556666666666664,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     49.7,
+     25.4
+    ],
+    "holderXY": [
+     49.7,
+     25.4
+    ],
+    "ball": [
+     51.3,
+     25.4
+    ],
+    "press": [
+     [
+      48.994533027475676,
+      25.210698788693126
+     ],
+     [
+      48.81717681052371,
+      25.165578225480076
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "fail",
+     "t": 2.3301000000000007,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 12,
+    "min": 0.9756666666666663,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     49,
+     24.6
+    ],
+    "holderXY": [
+     49,
+     24.6
+    ],
+    "ball": [
+     47.8,
+     23.5
+    ],
+    "press": [
+     [
+      48.81717681052371,
+      25.165578225480076
+     ],
+     [
+      48.994533027475676,
+      25.210698788693126
+     ]
+    ],
+    "auto": null,
+    "manual": true,
+    "lastTackle": {
+     "result": "fail",
+     "t": 1.6581000000000015,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 16,
+    "min": 1.2804761904761905,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     51.4,
+     26.3
+    ],
+    "holderXY": [
+     51.4,
+     26.3
+    ],
+    "ball": [
+     53,
+     26.3
+    ],
+    "press": [
+     [
+      51.21223421868235,
+      26.256694079338804
+     ],
+     [
+      51.21223421868235,
+      26.256694079338804
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "fail",
+     "t": 1.0180000000000011,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 20,
+    "min": 1.6029523809523816,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     58.3,
+     28.3
+    ],
+    "holderXY": [
+     58.3,
+     28.3
+    ],
+    "ball": [
+     59.9,
+     28.3
+    ],
+    "press": [
+     [
+      58.070151888688656,
+      28.301769822681475
+     ],
+     [
+      58.070151888688656,
+      28.301769822681475
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "fail",
+     "t": 0.34080000000000016,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 24,
+    "min": 1.9096666666666673,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     48.3,
+     28.1
+    ],
+    "holderXY": [
+     48.3,
+     28.1
+    ],
+    "ball": [
+     63.2,
+     29
+    ],
+    "press": [],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "foul",
+     "t": 2.0952999999999995,
+     "manual": false,
+     "hard": true,
+     "clean": 0.23,
+     "foul": 0.7,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 1,
+     "frontal": 0,
+     "rel": 27.1,
+     "offender": "r4",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": "red",
+     "second": false,
+     "severity": 1,
+     "penalty": false
+    }
+   },
+   {
+    "i": 28,
+    "min": 2.2051428571428566,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     43.5,
+     27.8
+    ],
+    "holderXY": [
+     43.5,
+     27.8
+    ],
+    "ball": [
+     63.2,
+     29
+    ],
+    "press": [],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "foul",
+     "t": 1.4747999999999997,
+     "manual": false,
+     "hard": true,
+     "clean": 0.23,
+     "foul": 0.7,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 1,
+     "frontal": 0,
+     "rel": 27.1,
+     "offender": "r4",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": "red",
+     "second": false,
+     "severity": 1,
+     "penalty": false
+    }
+   },
+   {
+    "i": 32,
+    "min": 2.533285714285713,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     71.1,
+     24.9
+    ],
+    "holderXY": [
+     71.1,
+     24.9
+    ],
+    "ball": [
+     72.7,
+     24.9
+    ],
+    "press": [
+     [
+      70.9587429753618,
+      24.83533900494248
+     ],
+     [
+      72.8797688622069,
+      34.88213612664077
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "foul",
+     "t": 0.7857000000000013,
+     "manual": false,
+     "hard": true,
+     "clean": 0.23,
+     "foul": 0.7,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 1,
+     "frontal": 0,
+     "rel": 27.1,
+     "offender": "r4",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": "red",
+     "second": false,
+     "severity": 1,
+     "penalty": false
+    }
+   },
+   {
+    "i": 36,
+    "min": 2.8437619047619043,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     77.8,
+     26.9
+    ],
+    "holderXY": [
+     77.8,
+     26.9
+    ],
+    "ball": [
+     79.4,
+     26.9
+    ],
+    "press": [
+     [
+      77.62819472472715,
+      26.846757028644262
+     ],
+     [
+      75.20979408196094,
+      28.162393574559506
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "foul",
+     "t": 0.13370000000000132,
+     "manual": false,
+     "hard": true,
+     "clean": 0.23,
+     "foul": 0.7,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 1,
+     "frontal": 0,
+     "rel": 27.1,
+     "offender": "r4",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": "red",
+     "second": false,
+     "severity": 1,
+     "penalty": false
+    }
+   },
+   {
+    "i": 40,
+    "min": 3.1037619047619027,
+    "paused": true,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     79.5,
+     27.9
+    ],
+    "holderXY": [
+     79.5,
+     27.9
+    ],
+    "ball": [
+     81.1,
+     27.9
+    ],
+    "press": [
+     [
+      79.48142232029709,
+      27.9162048680556
+     ],
+     [
+      78.71613973047364,
+      27.165476911002084
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "foul",
+     "t": 2.4,
+     "manual": false,
+     "hard": true,
+     "clean": 0.27,
+     "foul": 0.67,
+     "skill": 60,
+     "hold": 63,
+     "dist": 0.01,
+     "behind": 0.99,
+     "frontal": 0,
+     "rel": 27.4,
+     "offender": "r8",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": "yellow",
+     "second": false,
+     "severity": 1,
+     "penalty": false
+    }
+   }
+  ],
+  "final": {
+   "min": 3.1037619047619027,
+   "speed": 1,
+   "paused": true,
+   "finished": false,
+   "tickMs": 2100,
+   "eventsDone": 2,
+   "eventsTotal": 2,
+   "nextEventMin": 3,
+   "vecs": 0,
+   "play": null,
+   "plays": [],
+   "arcade": {
+    "ctl": "Q359804",
+    "ctlXY": [
+     79.5,
+     27.9
+    ],
+    "holder": "Q359804",
+    "holderXY": [
+     79.5,
+     27.9
+    ],
+    "poss": "u",
+    "charge": false,
+    "side": "h",
+    "shot": false,
+    "restart": null,
+    "auto": "carry",
+    "manualCtl": true,
+    "dribble": null,
+    "lastDribble": null,
+    "tackle": null,
+    "lastTackle": {
+     "result": "foul",
+     "t": 2.4,
+     "manual": false,
+     "hard": true,
+     "clean": 0.27,
+     "foul": 0.67,
+     "skill": 60,
+     "hold": 63,
+     "dist": 0.01,
+     "behind": 0.99,
+     "frontal": 0,
+     "rel": 27.4,
+     "offender": "r8",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": "yellow",
+     "second": false,
+     "severity": 1,
+     "penalty": false
+    },
+    "foul": {
+     "t": 1.05,
+     "side": "u",
+     "penalty": false
+    },
+    "penalty": null,
+    "lastPenalty": null,
+    "injury": {
+     "offender": "r8",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true,
+     "name": "Darío Silva",
+     "severity": 1,
+     "chance": 0.42,
+     "behind": 0.9936273079230522,
+     "rel": 27.423898565101148,
+     "hard": true,
+     "manual": false,
+     "min": 3.1,
+     "applied": true,
+     "type": "sobrecarga",
+     "typeName": "Sobrecarga muscular",
+     "weeks": 1,
+     "status": "hurt",
+     "t": 4.2
+    },
+    "lastInjury": {
+     "offender": "r8",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true,
+     "name": "Darío Silva",
+     "severity": 1,
+     "chance": 0.42,
+     "behind": 0.9936273079230522,
+     "rel": 27.423898565101148,
+     "hard": true,
+     "manual": false,
+     "min": 3.1,
+     "applied": true,
+     "type": "sobrecarga",
+     "typeName": "Sobrecarga muscular",
+     "weeks": 1,
+     "status": "hurt",
+     "t": 8.5
+    },
+    "hurtU": [
+     "Q359804"
+    ],
+    "hurtR": [],
+    "sentOff": [
+     {
+      "side": "a",
+      "user": false,
+      "slot": 4,
+      "line": "MED",
+      "pid": "r4",
+      "name": "Jaime",
+      "reason": "red",
+      "min": 1.8
+     }
+    ],
+    "playersU": 11,
+    "playersR": 10,
+    "outfieldU": 10,
+    "outfieldR": 9,
+    "attrs": {
+     "VE": 80,
+     "PA": 58,
+     "TI": 83,
+     "FE": 83,
+     "EN": 35,
+     "AG": 75,
+     "CA": 35
+    },
+    "ball": [
+     81.1,
+     27.9
+    ],
+    "fit": 1,
+    "aiMul": 1,
+    "ai": {
+     "pressers": 2,
+     "chasers": 0,
+     "support": false,
+     "rsupport": false,
+     "pressXY": [
+      [
+       79.48142232029709,
+       27.9162048680556
+      ],
+      [
+       78.71613973047364,
+       27.165476911002084
+      ]
+     ]
+    },
+    "stats": {
+     "poss": 1,
+     "shotsU": 0,
+     "shotsR": 0,
+     "saves": 0,
+     "palo": 0,
+     "lateral": 0,
+     "corner": 0,
+     "saque": 0,
+     "rebote": 0,
+     "stealsU": 0,
+     "stealsR": 0,
+     "autoSel": 0,
+     "dribbles": 0,
+     "dribbleWon": 0,
+     "dribbleLost": 0,
+     "dribbleFree": 0,
+     "tacklesU": 0,
+     "tacklesR": 5,
+     "tackleWonU": 0,
+     "tackleWonR": 0,
+     "tackleLostU": 0,
+     "tackleLostR": 5,
+     "foulsU": 0,
+     "foulsR": 2,
+     "yellowU": 0,
+     "yellowR": 1,
+     "redU": 0,
+     "redR": 1,
+     "pensU": 0,
+     "pensR": 0,
+     "penGoalsU": 0,
+     "penGoalsR": 0,
+     "penFailsU": 0,
+     "penFailsR": 0,
+     "injuriesU": 1,
+     "injuriesR": 0,
+     "injurySubsR": 0,
+     "maxInjurySubsR": 3
+    },
+    "trace": [
+     {
+      "m": 0.6,
+      "s": "entrada-falla"
+     },
+     {
+      "m": 0.6,
+      "s": "entrada"
+     },
+     {
+      "m": 0.6,
+      "s": "entrada-falla"
+     },
+     {
+      "m": 1.8,
+      "s": "entrada"
+     },
+     {
+      "m": 1.8,
+      "s": "expulsion"
+     },
+     {
+      "m": 1.8,
+      "s": "falta"
+     },
+     {
+      "m": 2.3,
+      "s": "libre"
+     },
+     {
+      "m": 2.9,
+      "s": "entrada"
+     },
+     {
+      "m": 2.9,
+      "s": "entrada-falla"
+     },
+     {
+      "m": 3.1,
+      "s": "entrada"
+     },
+     {
+      "m": 3.1,
+      "s": "falta"
+     },
+     {
+      "m": 3.1,
+      "s": "lesion"
+     }
+    ]
+   },
+   "poss": 100
+  },
+  "inj": [
+   {
+    "raw": {
+     "offender": "r8",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true,
+     "name": "Darío Silva",
+     "severity": 1,
+     "chance": 0.42,
+     "behind": 0.9936273079230522,
+     "rel": 27.423898565101148,
+     "hard": true,
+     "manual": false,
+     "min": 3.1,
+     "applied": true,
+     "type": "sobrecarga",
+     "typeName": "Sobrecarga muscular",
+     "weeks": 1,
+     "status": "hurt",
+     "t": 8.5
+    },
+    "paused": true,
+    "stats": {
+     "poss": 1,
+     "shotsU": 0,
+     "shotsR": 0,
+     "saves": 0,
+     "palo": 0,
+     "lateral": 0,
+     "corner": 0,
+     "saque": 0,
+     "rebote": 0,
+     "stealsU": 0,
+     "stealsR": 0,
+     "autoSel": 0,
+     "dribbles": 0,
+     "dribbleWon": 0,
+     "dribbleLost": 0,
+     "dribbleFree": 0,
+     "tacklesU": 0,
+     "tacklesR": 5,
+     "tackleWonU": 0,
+     "tackleWonR": 0,
+     "tackleLostU": 0,
+     "tackleLostR": 5,
+     "foulsU": 0,
+     "foulsR": 2,
+     "yellowU": 0,
+     "yellowR": 1,
+     "redU": 0,
+     "redR": 1,
+     "pensU": 0,
+     "pensR": 0,
+     "penGoalsU": 0,
+     "penGoalsR": 0,
+     "penFailsU": 0,
+     "penFailsR": 0,
+     "injuriesU": 1,
+     "injuriesR": 0,
+     "injurySubsR": 0,
+     "maxInjurySubsR": 3
+    },
+    "injury": {
+     "offender": "r8",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true,
+     "name": "Darío Silva",
+     "severity": 1,
+     "chance": 0.42,
+     "behind": 0.9936273079230522,
+     "rel": 27.423898565101148,
+     "hard": true,
+     "manual": false,
+     "min": 3.1,
+     "applied": true,
+     "type": "sobrecarga",
+     "typeName": "Sobrecarga muscular",
+     "weeks": 1,
+     "status": "hurt",
+     "t": 4.2
+    }
+   }
+  ],
+  "tk": [
+   {
+    "result": "foul",
+    "t": 0.30920000000000136,
+    "manual": false,
+    "hard": true,
+    "clean": 0.23,
+    "foul": 0.7,
+    "skill": 60,
+    "hold": 65,
+    "dist": 0.01,
+    "behind": 1,
+    "frontal": 0,
+    "rel": 27.1,
+    "offender": "r4",
+    "victim": "Q534178",
+    "offenderUser": false,
+    "victimUser": true,
+    "card": "red",
+    "second": false,
+    "severity": 1,
+    "penalty": false
+   },
+   {
+    "result": "foul",
+    "t": 0.25629999999999986,
+    "manual": false,
+    "hard": true,
+    "clean": 0.23,
+    "foul": 0.7,
+    "skill": 60,
+    "hold": 65,
+    "dist": 0.01,
+    "behind": 1,
+    "frontal": 0,
+    "rel": 27.1,
+    "offender": "r4",
+    "victim": "Q534178",
+    "offenderUser": false,
+    "victimUser": true,
+    "card": "red",
+    "second": false,
+    "severity": 1,
+    "penalty": false
+   },
+   {
+    "result": "foul",
+    "t": 0.18629999999999985,
+    "manual": false,
+    "hard": true,
+    "clean": 0.23,
+    "foul": 0.7,
+    "skill": 60,
+    "hold": 65,
+    "dist": 0.01,
+    "behind": 1,
+    "frontal": 0,
+    "rel": 27.1,
+    "offender": "r4",
+    "victim": "Q534178",
+    "offenderUser": false,
+    "victimUser": true,
+    "card": "red",
+    "second": false,
+    "severity": 1,
+    "penalty": false
+   },
+   {
+    "result": "foul",
+    "t": 0.13370000000000132,
+    "manual": false,
+    "hard": true,
+    "clean": 0.23,
+    "foul": 0.7,
+    "skill": 60,
+    "hold": 65,
+    "dist": 0.01,
+    "behind": 1,
+    "frontal": 0,
+    "rel": 27.1,
+    "offender": "r4",
+    "victim": "Q534178",
+    "offenderUser": false,
+    "victimUser": true,
+    "card": "red",
+    "second": false,
+    "severity": 1,
+    "penalty": false
+   },
+   {
+    "result": "fail",
+    "t": 2.3642000000000007,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r6",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.3104999999999998,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r6",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.2397000000000005,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r6",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.187300000000001,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r6",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.1173999999999995,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r6",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.0478000000000014,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r6",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.012600000000001,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r6",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "foul",
+    "t": 2.4,
+    "manual": false,
+    "hard": true,
+    "clean": 0.27,
+    "foul": 0.67,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0.99,
+    "frontal": 0,
+    "rel": 27.4,
+    "offender": "r8",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true,
+    "card": "yellow",
+    "second": false,
+    "severity": 1,
+    "penalty": false
+   }
+  ],
+  "lm": {
+   "emitted": [
+    {
+     "min": 1,
+     "type": "info",
+     "pid": "r4",
+     "key": "Falta de {p} sobre {q}.",
+     "params": {
+      "p": "Jaime",
+      "q": "Rufete"
+     }
+    },
+    {
+     "min": 1,
+     "type": "red",
+     "pid": "r4",
+     "key": "¡Tarjeta roja para {p}!",
+     "params": {
+      "p": "Jaime"
+     }
+    }
+   ],
+   "buffer": [
+    {
+     "min": 45,
+     "type": "info",
+     "key": "Descanso"
+    },
+    {
+     "min": 3,
+     "type": "info",
+     "pid": "r8",
+     "key": "Falta de {p} sobre {q}.",
+     "params": {
+      "p": "Ramis",
+      "q": "Darío Silva"
+     }
+    },
+    {
+     "min": 3,
+     "type": "card",
+     "pid": "r8",
+     "key": "Tarjeta amarilla para {p}",
+     "params": {
+      "p": "Ramis"
+     }
+    },
+    {
+     "min": 3,
+     "type": "info",
+     "user": true,
+     "pid": "Q359804",
+     "key": "{p} se retira lesionado: estará 1 semana de baja.",
+     "params": {
+      "p": "Darío Silva",
+      "n": 1
+     }
+    }
+   ]
+  },
+  "xi": [
+   {
+    "id": "Q705432",
+    "inj": 0
+   },
+   {
+    "id": "Q5290381",
+    "inj": 0
+   },
+   {
+    "id": "Q1333238",
+    "inj": 0
+   },
+   {
+    "id": "Q3825396",
+    "inj": 0
+   },
+   {
+    "id": "Q8962425",
+    "inj": 0
+   },
+   {
+    "id": "Q27767",
+    "inj": 0
+   },
+   {
+    "id": "Q534178",
+    "inj": 0
+   },
+   {
+    "id": "Q4888862",
+    "inj": 0
+   },
+   {
+    "id": "Q462340",
+    "inj": 0
+   },
+   {
+    "id": "Q359804",
+    "inj": 1,
+    "type": {
+     "type": "sobrecarga",
+     "total": 1
+    }
+   },
+   {
+    "id": "Q553353",
+    "inj": 0
+   }
+  ]
+ },
+ "errors": []
+}

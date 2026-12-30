@@ -1,0 +1,21 @@
+boot {
+  season: '2000/2001',
+  country: 'ES',
+  tier: 1,
+  team: 'Q8857',
+  originSeason: '2000/2001',
+  careerId: 'cmya0q7w6n3'
+}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: ReferenceError: samples is not defined
+    at eval (eval at evaluate (:370:30), <anonymous>:1:7)
+    at UtilityScript.evaluate (<anonymous>:372:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at C:\Proyectos personales\PCF7-Reimagined\tools\visual\tmp-probe-pi10.mjs:79:22 {
+  log: []
+}
+
+Node.js v20.20.2

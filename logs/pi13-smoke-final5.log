@@ -1,0 +1,56 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmyaf6i62bx"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmyaf6i62bx"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r1","victim":"Q8962483","hard":true,"severity":1,"behind":1,"rel":15.1,"foulP":0.67,"causalTrials":1}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r9","victim":"Q8962483","hard":true,"severity":1,"behind":0.85,"rel":17.4,"foulP":0.66,"causalTrials":2}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r9","victim":"Q8962483","hard":true,"severity":1,"behind":0.93,"rel":17.5,"foulP":0.68,"causalTrials":3}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r6","victim":"Q553353","hard":false,"severity":1,"behind":0,"rel":120.3,"foulP":0.38,"causalTrials":4}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r2","victim":"Q553353","hard":true,"severity":1,"behind":0.48,"rel":37.8,"foulP":0.74,"causalTrials":5}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r2","victim":"Q27767","hard":false,"severity":1,"behind":0.34,"rel":38.8,"foulP":0.38,"causalTrials":6}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r1","victim":"Q4888862","hard":false,"severity":1,"behind":0,"rel":40.7,"foulP":0.38,"causalTrials":7}
+  pi10 entrada sobre usuario: {"result":"clean","offender":"r1","victim":"Q553353","hard":true,"behind":0.93,"rel":20.5,"foulP":0.7,"causalTrials":7}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r5","victim":"Q359804","hard":true,"severity":1,"behind":1,"rel":38,"foulP":0.78,"causalTrials":8}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r2","victim":"Q4888862","hard":true,"severity":1,"behind":0.78,"rel":22.1,"foulP":0.68,"causalTrials":9}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r6","victim":"Q553353","hard":false,"severity":1,"behind":0,"rel":40.5,"foulP":0.38,"causalTrials":10}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r6","victim":"Q553353","hard":true,"severity":1,"behind":0.56,"rel":23.8,"foulP":0.66,"causalTrials":11}
+  pi10 entrada sobre usuario: {"result":"foul","offender":"r5","victim":"Q553353","hard":false,"severity":1,"behind":0,"rel":40.1,"foulP":0.38,"causalTrials":12}
+  pi10 caza stats: {"tacklesR":14,"foulsR":12,"injuriesU":0,"injuriesR":0,"causalTrials":12,"min":16.9}
+  pi7 entrada manual: {"result":"fail","t":2.3649999999999998,"manual":true,"hard":false,"clean":0.25,"foul":0.38,"skill":57,"hold":72,"dist":1.53,"behind":0,"frontal":0.98,"rel":38.9,"offender":"Q359804","victim":"r3","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":2,"tacklesR":14,"foulsU":0,"foulsR":12}} resultado fail
+  pi7 entrada limpia: {"result":"clean","t":2.4,"manual":false,"hard":false,"clean":0.43,"foul":0.16,"skill":45,"hold":57,"dist":0.01,"behind":0,"frontal":0,"rel":0,"offender":"Q359804","victim":"r1","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":1,"tacklesR":9,"foulsU":0,"foulsR":7}}
+  pi7 falta: {"result":"foul","t":2.3644000000000087,"manual":true,"hard":true,"clean":0.19,"foul":0.74,"skill":57,"hold":65,"dist":1.54,"behind":1,"frontal":0,"rel":28,"offender":"Q359804","victim":"r5","offenderUser":true,"victimUser":false,"card":null,"second":false,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":3,"tacklesR":14,"foulsU":1,"foulsR":12}} reinicio para r tarjeta no
+  pi13 falta rival automática: {"taker":"r10","exec":{"lateralU":0,"lateralR":0,"cornerU":0,"cornerR":0,"saqueU":0,"saqueR":0,"freeU":12,"freeR":1},"fin":{"kind":"falta","side":"r","result":"recepcion","taker":"r10","x":36.2,"y":26,"min":22.9,"receiver":"r7","mode":"corto","quality":76,"auto":true,"power":0.72,"precision":0.71,"distance":35.3,"wall":4,"t":5.465},"endPoss":"r"}
+  pi7 crónica: {"fouls":[{"min":16,"key":"Falta de {p} sobre {q}.","params":{"p":"Míchel","q":"Valdés"}},{"min":21,"key":"Falta de {p} sobre {q}.","params":{"p":"Darío Silva","q":"Míchel"}}],"cards":[{"min":13,"type":"red","key":"Segunda amarilla para {p}: ¡expulsado!","pid":"r2"},{"min":15,"type":"card","key":"Tarjeta amarilla para {p}","pid":"r6"}]}
+  pi8 intento de expulsión: {"result":"clean","card":null,"offender":"Q3825396"}
+  pi8 intento de expulsión: {"result":"clean","card":null,"offender":"Q3825396"}
+  pi8 intento de expulsión: {"result":"foul","card":"yellow","offender":"Q3825396"}
+  pi8 intento de expulsión: {"result":"clean","card":null,"offender":"Q553353"}
+  pi8 expulsión: {"side":"h","user":true,"slot":4,"line":"DEF","pid":"Q3825396","name":"Valcarce","reason":"second","min":29.4} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q553353 desplazamiento 0.20 modo press
+  pi10 rival: {"victim":"rb1","name":"Gláucio","status":"substituted","chance":0.28,"subsR":2,"cron":{"min":29,"key":"Lesión de {p} en el {team}.","params":{"p":"Gláucio","team":"Rayo Vallecano"}}}
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 16
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 escena: {"side":"u","taker":"Q359804","dom":{"banner":"¡Penalti!","name":"Darío Silva","src":"img/no_player.jpg","cls":"mviz__pen is-user"}}
+  pi9 lanzamiento: {"t":5,"side":"u","pid":"Q359804","keeper":"r0","result":"goal","chance":0.75,"power":0.7,"aim":1,"skill":83,"po":80,"sy":34.47}
+  pi9 crónica: [{"min":58,"type":"goal","key":"¡Gol de penalti de {p}!","params":{"p":"Darío Silva"},"user":true}]
+  pi9 geometría: faltas en el log = 20 marcadas penalti = 1
+  pi6 arranque: {"result":"free","t":1.3425999999999767,"boost":1.07}

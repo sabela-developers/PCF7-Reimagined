@@ -1,0 +1,12 @@
+=== COLA DE GOLES — 5 TEMPORADAS SEMBRADAS ===
+  seed 2: 380 partidos · 2.87 g/p · máx 6 · ≥5 12
+  seed 3: 380 partidos · 2.71 g/p · máx 6 · ≥5 10
+  seed 4: 380 partidos · 2.87 g/p · máx 5 · ≥5 8
+  seed 5: 380 partidos · 2.85 g/p · máx 5 · ≥5 5
+  seed 6: 380 partidos · 2.84 g/p · máx 5 · ≥5 12
+  TOTAL: 1900 partidos · 2.828 g/p · ≥5 47 (2.47%) · máx 6
+  histograma 0..9,10+: 344/668/398/305/138/42/5/0/0/0/0
+
+=== RESUMEN ===
+fallos de aserción: 0
+errores JS de consola/pageerror: 0

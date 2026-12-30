@@ -1,0 +1,13 @@
+
+> pcf7-reimagined@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Proyectos personales/PCF7-Reimagined
+
+
+ Test Files  4 passed (4)
+      Tests  171 passed (171)
+   Start at  20:31:58
+   Duration  5.37s (transform 737ms, setup 0ms, import 889ms, tests 4.19s, environment 3.96s)
+

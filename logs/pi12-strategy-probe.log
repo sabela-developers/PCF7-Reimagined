@@ -1,0 +1,4 @@
+fixed {"hit":{"min":13.999999999999948,"taker":"Q705432","ctl":"Q705432"},"lossMin":null,"errors":0}
+pressloss {"hit":{"min":25.30966666666663,"taker":"Q705432","ctl":"Q705432"},"lossMin":9.690619047619032,"errors":0}
+forwardc {"hit":{"min":26.770937142857097,"taker":"Q705432","ctl":"Q705432"},"lossMin":6.960460952380952,"errors":0}
+passback {"hit":{"min":9.587302857142841,"taker":"Q705432","ctl":"Q705432"},"lossMin":0.47606476190476055,"errors":0}

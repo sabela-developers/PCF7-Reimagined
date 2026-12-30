@@ -1,0 +1,260 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmyai7wt7uo"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmyai7wt7uo"
+}
+
+=== 1. MONTAJE ===
+{
+ "hasMviz": true,
+ "svg": true,
+ "dots": 22,
+ "userDots": 11,
+ "ball": true,
+ "tlMarks": 0,
+ "bar": 7,
+ "changesBtn": true,
+ "panel": true,
+ "ctl": {
+  "min": 7.990666666666683,
+  "speed": 1,
+  "paused": false,
+  "finished": false,
+  "tickMs": 75,
+  "halftime": false,
+  "halfDone": false,
+  "eventsDone": 0,
+  "eventsTotal": 0,
+  "nextEventMin": 45,
+  "vecs": 0,
+  "play": null,
+  "plays": [],
+  "arcade": null,
+  "poss": 0
+ },
+ "liveOpen": true,
+ "comp": "liga",
+ "lastMatchYet": false
+}
+
+=== 2. PAUSA ===
+{"min1":8.692000000000021,"min2":8.692000000000021,"paused":true,"btn":"Reanudar"}
+
+=== 3. PANEL DE CAMBIOS ===
+{
+ "visible": true,
+ "inside": true,
+ "paused": true,
+ "plans": 3,
+ "planOn": 1,
+ "saleRows": 11,
+ "entraRows": 9,
+ "adv": "El segundo ve opciones de refrescar el equipo si el partido lo pide.",
+ "segundo": "mid"
+}
+
+=== 4. SUSTITUCIÓN REAL ===
+{
+ "outI": 0,
+ "outId": "Q705432",
+ "outName": "Contreras",
+ "inId": "Q2522220",
+ "inName": "Edgar",
+ "strength": 72.53867132867133
+}
+{
+ "xiHasIn": true,
+ "xiLostOut": true,
+ "subs": 1,
+ "strength": 70.68594405594405,
+ "subEvLog": 1,
+ "subEvBuf": 1,
+ "subMarks": 1
+}
+
+=== 5. TOPE Y NO REINGRESO ===
+{
+ "subs": 3,
+ "benchHasOut": false,
+ "leftInXi": false
+}
+
+=== 6. PLAN EN VIVO ===
+{"prev":0,"next":1,"active":1,"pressure":1,"expected":1}
+
+=== 7. SALTO A EVENTO ===
+{"antes":8.692000000000021,"nextEra":45,"despues":45,"emitidos":7}
+
+=== 8. VELOCIDADES ===
+{"speed":4,"delta":38.09333333333341,"isOn":true}
+
+=== 9. PARIDAD DE EVENTOS ===
+{
+ "liveGone": true,
+ "score": "2 - 1",
+ "expected": "2 - 1",
+ "clock": "Final",
+ "domEvents": 9,
+ "evEvents": 9,
+ "domGoals": [
+  26,
+  34,
+  66
+ ],
+ "evGoals": [
+  26,
+  34,
+  66
+ ],
+ "subEvents": 3,
+ "buttons": {
+  "continuar": true,
+  "moviola": true
+ },
+ "saved": true
+}
+
+=== 11. CIERRE A MITAD ===
+{
+ "midClose": {
+  "min": 15.623999999999944,
+  "live": true
+ },
+ "afterClose": {
+  "live": false,
+  "lastMatch": {
+   "i": 1,
+   "hg": 0,
+   "ag": 0,
+   "evs": 2
+  },
+  "modalHidden": true
+ }
+}
+
+=== 12. V3: FLECHAS PRO + JUGADAS FIRMADAS ===
+{
+ "factory": true,
+ "atkMul": 1.0288736863434391,
+ "concedeMul": 0.9674167953922694,
+ "cohesion": 57,
+ "channels": {
+  "run": 0.0355846598065677,
+  "pressure": 0.011629201862348174,
+  "lane": 0,
+  "shape": 0.012126666666666666
+ },
+ "patterns": 1
+}
+{
+ "seeds": 3000,
+ "firstGoal": 16,
+ "firstPattern": 33,
+ "sample": {
+  "score": "3-0",
+  "goals": [
+   {
+    "ch": "run",
+    "pat": true
+   }
+  ]
+ }
+}
+{
+ "vecs": 10,
+ "domVecs": 10,
+ "userVecs": 10
+}
+{"maxR":8.348227356750657}
+{
+ "score": "3-0",
+ "signed": [
+  {
+   "min": 2,
+   "type": "goal",
+   "ch": "run",
+   "pat": true
+  }
+ ],
+ "plays": [
+  {
+   "kind": "pattern",
+   "min": 2,
+   "pid": "Q359804",
+   "channel": "run",
+   "pattern": true,
+   "call": "Jugada ensayada",
+   "moved": 13.5
+  }
+ ],
+ "signedMarks": 1
+}
+{
+ "seeds": 3000,
+ "found": 111,
+ "sample": {
+  "score": "1-2",
+  "stops": [
+   "pressure"
+  ]
+ }
+}
+{
+ "score": "1-2",
+ "plays": [
+  {
+   "kind": "stop-pressure",
+   "min": 85,
+   "pid": "Q359804",
+   "channel": "pressure",
+   "pattern": false,
+   "call": "Intervención",
+   "moved": 11.8
+  }
+ ],
+ "signedMarks": 1
+}
+
+=== 13. V3: RUPTURA A SOLAS ===
+{
+ "exec": 0.7999999999999999,
+ "cohesion": 70
+}
+{
+ "seeds": 2500,
+ "found": 111,
+ "min": 78
+}
+{
+ "plays": [
+  {
+   "kind": "ruptura",
+   "min": 78,
+   "pid": "Q3825396",
+   "channel": null,
+   "pattern": false,
+   "call": "El equipo no se entiende",
+   "moved": 9.8
+  }
+ ],
+ "nRup": 1
+}
+
+=== 14. i18n ===
+{"it":true,"fr":true,"de":true,"pl":true,"ru":true,"ja":true,"zh":true}
+
+=== ERRORES JS ===
+(ninguno)
+
+===== OK (0) =====

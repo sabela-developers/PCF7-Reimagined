@@ -1,0 +1,165 @@
+lateral inicial {"restart":{"k":"lateral","side":"r"},"setpiece":{"kind":"lateral","phase":"await","side":"r","taker":"r10","receiver":null,"x":43.4,"y":60.7},"ball":[43.4,60.7]}
+hit null
+tries [
+  {
+    "t": 0,
+    "ball": [
+      55.7,
+      46.3
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 1,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 1,
+    "ball": [
+      62,
+      53.4
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 3,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 2,
+    "ball": [
+      59.1,
+      52.2
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 3,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 3,
+    "ball": [
+      56.8,
+      53.7
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 5,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 4,
+    "ball": [
+      68.1,
+      45.6
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 5,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 5,
+    "ball": [
+      66.6,
+      52.2
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 7,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 6,
+    "ball": [
+      72,
+      51.9
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 9,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 7,
+    "ball": [
+      76.1,
+      53.2
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 11,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 8,
+    "ball": [
+      71.9,
+      38.7
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 11,
+    "stlR": 0,
+    "sp": null
+  },
+  {
+    "t": 9,
+    "ball": [
+      75.7,
+      46.7
+    ],
+    "poss": "u",
+    "lat": 1,
+    "restart": {
+      "k": "lateral",
+      "side": "r"
+    },
+    "reb": 13,
+    "stlR": 0,
+    "sp": null
+  }
+]
+errors []

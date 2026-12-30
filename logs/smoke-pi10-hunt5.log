@@ -1,0 +1,65 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmya435cyg5"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmya435cyg5"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi10 falta sobre usuario: {"offender":"r9","victim":"Q4888862","hard":true,"severity":0.9702749909847229,"behind":1,"rel":8.3}
+  pi7 entrada manual: {"result":"foul","t":2.382199999999997,"manual":true,"hard":true,"clean":0.37,"foul":0.57,"skill":64,"hold":66,"dist":0.01,"behind":1,"frontal":0,"rel":11.1,"offender":"Q553353","victim":"r2","offenderUser":true,"victimUser":false,"card":"red","second":true,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":14,"tacklesR":6,"foulsU":4,"foulsR":2}} resultado foul
+  pi7 entrada limpia: {"result":"clean","t":2.4,"manual":false,"hard":true,"clean":0.46,"foul":0.48,"skill":71,"hold":65,"dist":0.01,"behind":1,"frontal":0,"rel":10,"offender":"Q8962483","victim":"r5","offenderUser":true,"victimUser":false,"user":true,"stats":{"tacklesU":2,"tacklesR":0,"foulsU":1,"foulsR":0}}
+  pi7 falta: {"result":"foul","t":2.1141000000000063,"manual":true,"hard":true,"clean":0.37,"foul":0.57,"skill":64,"hold":66,"dist":0.01,"behind":1,"frontal":0,"rel":11.1,"offender":"Q553353","victim":"r2","offenderUser":true,"victimUser":false,"card":"red","second":true,"severity":1,"penalty":false} reinicio para r tarjeta red
+  pi7 crónica: {"fouls":[{"min":39,"key":"Falta de {p} sobre {q}.","params":{"p":"Mingo","q":"Valdés"}},{"min":40,"key":"Falta de {p} sobre {q}.","params":{"p":"Valdés","q":"Mingo"}}],"cards":[{"min":39,"type":"card","key":"Tarjeta amarilla para {p}","pid":"r2"},{"min":40,"type":"red","key":"Segunda amarilla para {p}: ¡expulsado!","pid":"Q553353"}]}
+  pi8 expulsión: {"side":"h","user":true,"slot":10,"line":"DEL","pid":"Q553353","name":"Valdés","reason":"second","min":40.3} jugadores usuario 10 control Q359804
+  pi8 continuidad: control Q359804 desplazamiento 9.63 modo press
+  pi10 intento lesión rival: {"result":"fail","hard":false,"rel":4.7}
+  pi10 intento lesión rival: {"result":"foul","hard":true,"rel":28.3}
+  pi10 intento lesión rival: {"result":"foul","hard":true,"rel":27}
+  pi10 rival: {"victim":"r2","name":"Mingo","status":"substituted","chance":0.28,"subsR":1,"cron":{"min":47,"key":"Lesión de {p} en el {team}.","params":{"p":"Mingo","team":"Rayo Vallecano"}}}
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 1
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 16
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 escena: {"side":"u","taker":"Q359804","dom":{"banner":"¡Penalti!","name":"Darío Silva","src":"img/no_player.jpg","cls":"mviz__pen is-user"}}
+  pi9 lanzamiento: {"t":5,"side":"u","pid":"Q359804","keeper":"r0","result":"miss","chance":0.75,"power":0.7,"aim":1,"skill":83,"po":80,"sy":36.08}
+  pi9 crónica: [{"min":61,"type":"info","key":"¡{p} falla un penalti!","params":{"p":"Darío Silva"},"user":true}]
+  pi9 geometría: faltas en el log = 12 marcadas penalti = 1
+  pi6 arranque: {"result":"won","t":1.6411000000000062,"chance":0.62,"skill":78,"def":66,"rival":"r4","boost":1.1}
+  pi6 duelo: {"result":"won","t":1.6558000000000175,"chance":0.7,"skill":78,"def":66,"rival":"r4","boost":1.1} posesión u
+  arcade pase: {"paused":false,"min":66.12804761904778,"ctl":"Q359804","ctlXY":[63.7,34.4],"holder":"Q359804","holderXY":[63.7,34.4],"poss":"u","charge":false,"side":"h","shot":false,"restart":{"k":"lateral","side":"r"},"auto":"carry","manualCtl":false,"dribble":null,"lastDribble":null,"tackle":null,"lastTackle":{"result":"clean","t":2.099000000000001,"manual":false,"hard":false,"clean":0.62,"foul":0.25,"skill":66,"hold":59,"dist":0.01,"behind":0,"frontal":0.96,"rel":22.5,"offender":"Q4888862","victim":"rb0","offenderUser":true,"victimUser":false},"foul":null,"penalty":null,"lastPenalty":null,"injury":null,"lastInjury":null,"hurtU":[],"hurtR":[],"hurtDetail":[],"sentOff":[{"side":"h","user":true,"slot":10,"line":"DEL","pid":"Q553353","name":"Valdés","reason":"second","min":40.3}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":80,"PA":58,"TI":83,"FE":83,"EN":46,"AG":75,"CA":81},"ball":[65.3,34.4],"fit":1,"aiMul":0.9410278911564603,"ai":{"pressers":2,"chasers":0,"support":false,"rsupport":false,"pressXY":[[60.19365218340091,36.84852982018907],[59.230041111010294,36.848672957562044]]},"stats":{"poss":0.6995376368848374,"shotsU":0,"shotsR":0,"saves":0,"palo":0,"lateral":3,"corner":0,"saque":7,"rebote":8,"stealsU":16,"stealsR":17,"autoSel":1,"dribbles":11,"dribbleWon":8,"dribbleLost":1,"dribbleFree":2,"tacklesU":25,"tacklesR":17,"tackleWonU":16,"tackleWonR":7,"tackleLostU":9,"tackleLostR":10,"foulsU":7,"foulsR":5,"yellowU":2,"yellowR":3,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0,"injuriesU":0,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3},"trace":[{"m":64.8,"s":"pierde"},{"m":65.4,"s":"entrada"},{"m":65.4,"s":"roba"},{"m":65.4,"s":"entrada-limpia"},{"m":65.5,"s":"pase"},{"m":65.5,"s":"rebote"},{"m":65.5,"s":"pierde"},{"m":66,"s":"entrada"},{"m":66,"s":"roba"},{"m":66,"s":"entrada-limpia"},{"m":66.1,"s":"pase"},{"m":66.1,"s":"roba"}]}
+  pi4 autopiloto: modo carry desplazamiento 2.9m
+  pi4 cambio: anillo Q359804 → Q4888862 → auto Q359804 sel#2 sel
+  pi5 sustitución: Q359804 → Q2640420 placa 16 Rafa
+  pi6 derrota controlada: {"result":"lost","t":1.6582000000000114,"chance":0.28,"skill":46,"def":59,"rival":"rb0","boost":1.04} sep 0.45
+  arcade pre-tiro: {"paused":false,"min":70.29409523809542,"ctl":"Q2640420","ctlXY":[80.1,32.7],"holder":"Q2640420","holderXY":[80.1,32.7],"poss":"u","charge":false,"side":"h","shot":false,"restart":{"k":"saque","side":"r"},"auto":"carry","manualCtl":true,"dribble":null,"lastDribble":null,"tackle":null,"lastTackle":null,"foul":null,"penalty":null,"lastPenalty":null,"injury":null,"lastInjury":null,"hurtU":[],"hurtR":[],"hurtDetail":[],"sentOff":[{"side":"h","user":true,"slot":10,"line":"DEL","pid":"Q553353","name":"Valdés","reason":"second","min":40.3}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":90,"PA":40,"TI":42,"FE":42,"EN":35,"AG":35,"CA":35},"ball":[81.7,32.7],"fit":1,"aiMul":0.8815129251700654,"ai":{"pressers":2,"chasers":0,"support":false,"rsupport":false,"pressXY":[[79.8761244503009,32.713967752844816],[80.18073143915922,27.63464330136008]]},"stats":{"poss":0.7033938987950181,"shotsU":0,"shotsR":0,"saves":0,"palo":0,"lateral":3,"corner":0,"saque":8,"rebote":12,"stealsU":16,"stealsR":20,"autoSel":2,"dribbles":13,"dribbleWon":9,"dribbleLost":2,"dribbleFree":2,"tacklesU":25,"tacklesR":19,"tackleWonU":16,"tackleWonR":9,"tackleLostU":9,"tackleLostR":10,"foulsU":7,"foulsR":5,"yellowU":2,"yellowR":3,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0,"injuriesU":0,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3},"trace":[{"m":68.5,"s":"pierde"},{"m":68.5,"s":"entrada-limpia"},{"m":68.6,"s":"rebote"},{"m":68.6,"s":"roba"},{"m":68.8,"s":"regate-falla"},{"m":68.8,"s":"pierde"},{"m":69.1,"s":"rebote"},{"m":69.1,"s":"roba"},{"m":69.6,"s":"saque"},{"m":69.6,"s":"pierde"},{"m":70.2,"s":"rebote"},{"m":70.2,"s":"roba"}]}
+  arcade post-tiro: {"score":"1 - 1","lm":{"hg":1,"ag":2},"arc":{"ctl":"Q2640420","ctlXY":[89.3,24.4],"holder":null,"holderXY":null,"poss":"dead","charge":false,"side":"h","shot":false,"restart":{"k":"saque","side":"r"},"auto":"chase","manualCtl":true,"dribble":null,"lastDribble":null,"tackle":null,"lastTackle":null,"foul":null,"penalty":null,"lastPenalty":null,"injury":null,"lastInjury":null,"hurtU":[],"hurtR":[],"hurtDetail":[],"sentOff":[{"side":"h","user":true,"slot":10,"line":"DEL","pid":"Q553353","name":"Valdés","reason":"second","min":40.3}],"playersU":10,"playersR":11,"outfieldU":9,"outfieldR":10,"attrs":{"VE":90,"PA":40,"TI":42,"FE":42,"EN":35,"AG":35,"CA":35},"ball":[99,28.6],"fit":1,"aiMul":0.8736959183673441,"ai":{"pressers":0,"chasers":0,"support":false,"rsupport":false,"pressXY":[]},"stats":{"poss":0.7048469298450335,"shotsU":1,"shotsR":0,"saves":0,"palo":0,"lateral":3,"corner":0,"saque":8,"rebote":12,"stealsU":16,"stealsR":20,"autoSel":2,"dribbles":13,"dribbleWon":9,"dribbleLost":2,"dribbleFree":2,"tacklesU":25,"tacklesR":19,"tackleWonU":16,"tackleWonR":9,"tackleLostU":9,"tackleLostR":10,"foulsU":7,"foulsR":5,"yellowU":2,"yellowR":3,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0,"injuriesU":0,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3},"trace":[{"m":68.6,"s":"rebote"},{"m":68.6,"s":"roba"},{"m":68.8,"s":"regate-falla"},{"m":68.8,"s":"pierde"},{"m":69.1,"s":"rebote"},{"m":69.1,"s":"roba"},{"m":69.6,"s":"saque"},{"m":69.6,"s":"pierde"},{"m":70.2,"s":"rebote"},{"m":70.2,"s":"roba"},{"m":70.6,"s":"tiro"},{"m":70.8,"s":"gol"}]}}
+  pi3 fatiga: {"hi":1,"lo":0.6285714285714286,"fit":1}
+  pi3 lateral: {"restart":{"k":"lateral","side":"r"},"ball":[34.5,24.7]}
+  pi3 córner: {"restart":{"k":"corner","side":"r"},"ball":[9.8,24.3]}
+  pi3 stats: {"poss":0.6861798340233984,"shotsU":7,"shotsR":1,"saves":2,"palo":0,"lateral":4,"corner":1,"saque":9,"rebote":19,"stealsU":18,"stealsR":26,"autoSel":6,"dribbles":13,"dribbleWon":9,"dribbleLost":2,"dribbleFree":2,"tacklesU":28,"tacklesR":22,"tackleWonU":18,"tackleWonR":12,"tackleLostU":10,"tackleLostR":10,"foulsU":7,"foulsR":5,"yellowU":2,"yellowR":3,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0,"injuriesU":0,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3}
+  final: {"hg":6,"ag":2,"comp":"liga","userGoal":true,"userFoul":true,"cards":6}
+  pi3 integración: {"row":{"pj":2,"pts":6},"statsRows":12,"scorerG":2,"pichG":2,"cardTa":null}
+
+=== RESUMEN ===
+errores consola: 0
+fails: 4
+  FAIL: la caza jugada no produjo una lesión del usuario nacida de una falta
+  FAIL: diez tiros dirigidos a la escuadra sin tocar la madera
+  FAIL: pases lanzados a la presión sin corte (rebote ni robo)
+  FAIL: los sucesos de la capa no quedaron contados: {"poss":0.6861798340233984,"shotsU":7,"shotsR":1,"saves":2,"palo":0,"lateral":4,"corner":1,"saque":9,"rebote":19,"stealsU":18,"stealsR":26,"autoSel":6,"dribbles":13,"dribbleWon":9,"dribbleLost":2,"dribbleFree":2,"tacklesU":28,"tacklesR":22,"tackleWonU":18,"tackleWonR":12,"tackleLostU":10,"tackleLostR":10,"foulsU":7,"foulsR":5,"yellowU":2,"yellowR":3,"redU":1,"redR":0,"pensU":1,"pensR":0,"penGoalsU":0,"penGoalsR":0,"penFailsU":1,"penFailsR":0,"injuriesU":0,"injuriesR":1,"injurySubsR":1,"maxInjurySubsR":3}

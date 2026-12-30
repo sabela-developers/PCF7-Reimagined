@@ -1,0 +1,5 @@
+passback {"hit":{"min":39.52419047619068,"taker":"Q705432","ctl":"Q705432"},"lossMin":28.95314285714283,"errors":0}
+passback-none {"hit":null,"lossMin":0.4522066666666648,"errors":0}
+passback-back {"hit":null,"lossMin":0.47644571428571425,"errors":0}
+passback-up {"hit":{"min":26.87355619047617,"taker":"Q705432","ctl":"Q705432"},"lossMin":0.4602228571428592,"errors":0}
+passback-down {"hit":{"min":9.714350476190472,"taker":"Q705432","ctl":"Q705432"},"lossMin":0.4762552380952374,"errors":0}

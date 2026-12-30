@@ -1,0 +1,16 @@
+boot {
+  season: '2000/2001',
+  country: 'ES',
+  tier: 1,
+  team: 'Q8857',
+  originSeason: '2000/2001',
+  careerId: 'cmya0oqrp4v'
+}
+file:///C:/Proyectos%20personales/PCF7-Reimagined/tools/visual/tmp-probe-pi10.mjs:65
+let found=null;window.__samples=[];
+               ^
+
+ReferenceError: window is not defined
+    at file:///C:/Proyectos%20personales/PCF7-Reimagined/tools/visual/tmp-probe-pi10.mjs:65:16
+
+Node.js v20.20.2

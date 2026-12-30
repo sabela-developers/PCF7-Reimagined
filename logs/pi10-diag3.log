@@ -1,0 +1,1453 @@
+boot {
+  season: '2000/2001',
+  country: 'ES',
+  tier: 1,
+  team: 'Q8857',
+  originSeason: '2000/2001',
+  careerId: 'cmya0r9y3ut'
+}
+{
+ "found": null,
+ "out": {
+  "samples": [
+   {
+    "i": 0,
+    "min": 0.015730476190476024,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     43.3,
+     25.7
+    ],
+    "holderXY": [
+     43.3,
+     25.7
+    ],
+    "ball": [
+     44.9,
+     25.7
+    ],
+    "press": [
+     [
+      36.18358604141118,
+      23.557156957335117
+     ],
+     [
+      56.80772234151964,
+      25.74976671444827
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": null
+   },
+   {
+    "i": 4,
+    "min": 0.3570161904761898,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     43.1,
+     24.4
+    ],
+    "holderXY": [
+     43.1,
+     24.4
+    ],
+    "ball": [
+     44.7,
+     24.4
+    ],
+    "press": [
+     [
+      42.959355500360004,
+      24.384075670780742
+     ],
+     [
+      48.461923513841235,
+      24.986917980357685
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": null
+   },
+   {
+    "i": 8,
+    "min": 0.6587304761904758,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     49.7,
+     25.7
+    ],
+    "holderXY": [
+     49.7,
+     25.7
+    ],
+    "ball": [
+     51.3,
+     25.7
+    ],
+    "press": [
+     [
+      49.01850443400584,
+      25.52891789131207
+     ],
+     [
+      48.84942981470437,
+      25.485569984053992
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "fail",
+     "t": 2.3331,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 12,
+    "min": 0.9840161904761896,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     49.1,
+     25.1
+    ],
+    "holderXY": [
+     49.1,
+     25.1
+    ],
+    "ball": [
+     47.9,
+     23.9
+    ],
+    "press": [
+     [
+      49.01850443400584,
+      25.52891789131207
+     ],
+     [
+      48.84942981470437,
+      25.485569984053992
+     ]
+    ],
+    "auto": null,
+    "manual": true,
+    "lastTackle": {
+     "result": "fail",
+     "t": 1.6499999999999986,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 16,
+    "min": 1.3015399999999986,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     51.6,
+     26.9
+    ],
+    "holderXY": [
+     51.6,
+     26.9
+    ],
+    "ball": [
+     53.2,
+     26.9
+    ],
+    "press": [
+     [
+      51.42485037525499,
+      26.79597138211371
+     ],
+     [
+      51.42485037525499,
+      26.79597138211371
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "fail",
+     "t": 0.9831999999999997,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 20,
+    "min": 1.61096857142857,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     58.2,
+     28.8
+    ],
+    "holderXY": [
+     58.2,
+     28.8
+    ],
+    "ball": [
+     59.8,
+     28.8
+    ],
+    "press": [
+     [
+      58.0189184490004,
+      28.73030735662478
+     ],
+     [
+      58.0189184490004,
+      28.73030735662478
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "fail",
+     "t": 0.3333999999999985,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 24,
+    "min": 2.134778095238094,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     52.8,
+     22.9
+    ],
+    "holderXY": [
+     52.8,
+     22.9
+    ],
+    "ball": [
+     54.4,
+     22.9
+    ],
+    "press": [
+     [
+      50.09706063173122,
+      25.45778536483172
+     ],
+     [
+      50.424657164720024,
+      17.59533204583913
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "clean",
+     "t": 1.6501999999999992,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 28,
+    "min": 2.452397142857138,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     52.1,
+     23.9
+    ],
+    "holderXY": [
+     52.1,
+     23.9
+    ],
+    "ball": [
+     53.7,
+     23.9
+    ],
+    "press": [
+     [
+      51.92488402991034,
+      23.96673960543978
+     ],
+     [
+      51.589121042768326,
+      24.00338535797593
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "clean",
+     "t": 0.9831999999999981,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r1",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 32,
+    "min": 2.7856352380952294,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     59.2,
+     21.7
+    ],
+    "holderXY": [
+     59.2,
+     21.7
+    ],
+    "ball": [
+     60.8,
+     21.7
+    ],
+    "press": [
+     [
+      59.004579500830445,
+      21.80317255050158
+     ],
+     [
+      58.33720680480993,
+      22.035434082433184
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "fail",
+     "t": 2.3166,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 36,
+    "min": 3.460349523809507,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     48.5,
+     9
+    ],
+    "holderXY": [
+     48.5,
+     9
+    ],
+    "ball": [
+     48.5,
+     7.4
+    ],
+    "press": [
+     [
+      48.52373524858958,
+      9.419869180961605
+     ],
+     [
+      50.381360596396604,
+      14.34921263399946
+     ]
+    ],
+    "auto": null,
+    "manual": true,
+    "lastTackle": {
+     "result": "clean",
+     "t": 1.2499999999999991,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r4",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 40,
+    "min": 3.7697304761904595,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     55.3,
+     8.1
+    ],
+    "holderXY": [
+     55.3,
+     8.1
+    ],
+    "ball": [
+     56.9,
+     8.1
+    ],
+    "press": [
+     [
+      55.17342121303019,
+      8.123394160985173
+     ],
+     [
+      53.61151195820775,
+      8.579933047914006
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "clean",
+     "t": 0.600299999999999,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r4",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 44,
+    "min": 4.158730476190459,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     62.6,
+     8.9
+    ],
+    "holderXY": [
+     62.6,
+     8.9
+    ],
+    "ball": [
+     64.2,
+     8.9
+    ],
+    "press": [
+     [
+      61.63521875886325,
+      8.817845322744656
+     ],
+     [
+      61.42530895115578,
+      8.723760677936058
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "clean",
+     "t": 2.049699999999996,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r2",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 48,
+    "min": 4.468254285714271,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     69.3,
+     10.6
+    ],
+    "holderXY": [
+     69.3,
+     10.6
+    ],
+    "ball": [
+     70.9,
+     10.6
+    ],
+    "press": [
+     [
+      69.03453270502933,
+      10.528120124525056
+     ],
+     [
+      68.82161766425443,
+      10.4639488403602
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "clean",
+     "t": 1.399699999999995,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r2",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 52,
+    "min": 4.777730476190462,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     49.7,
+     22.5
+    ],
+    "holderXY": [
+     49.7,
+     22.5
+    ],
+    "ball": [
+     74.3,
+     11.7
+    ],
+    "press": [],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "foul",
+     "t": 2.100100000000002,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": null,
+     "second": false,
+     "severity": 0.05,
+     "penalty": false
+    }
+   },
+   {
+    "i": 56,
+    "min": 5.071349523809511,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q534178",
+    "holder": "Q534178",
+    "ctlXY": [
+     41.6,
+     26.1
+    ],
+    "holderXY": [
+     41.6,
+     26.1
+    ],
+    "ball": [
+     74.2,
+     11.7
+    ],
+    "press": [],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "foul",
+     "t": 1.4834999999999987,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": null,
+     "second": false,
+     "severity": 0.05,
+     "penalty": false
+    }
+   },
+   {
+    "i": 60,
+    "min": 5.388778095238083,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     56.5,
+     18.3
+    ],
+    "holderXY": [
+     56.5,
+     18.3
+    ],
+    "ball": [
+     54.9,
+     18.3
+    ],
+    "press": [
+     [
+      56.808603516108874,
+      18.26142050000677
+     ],
+     [
+      54.019166145823846,
+      21.785605812190028
+     ]
+    ],
+    "auto": null,
+    "manual": true,
+    "lastTackle": {
+     "result": "foul",
+     "t": 0.8168999999999994,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": null,
+     "second": false,
+     "severity": 0.05,
+     "penalty": false
+    }
+   },
+   {
+    "i": 64,
+    "min": 5.706397142857133,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     63.5,
+     17.3
+    ],
+    "holderXY": [
+     63.5,
+     17.3
+    ],
+    "ball": [
+     65.1,
+     17.3
+    ],
+    "press": [
+     [
+      63.322214756216574,
+      17.26093509044048
+     ],
+     [
+      60.57127236138002,
+      17.90230436110824
+     ]
+    ],
+    "auto": "carry",
+    "manual": true,
+    "lastTackle": {
+     "result": "foul",
+     "t": 0.1498999999999998,
+     "manual": false,
+     "hard": false,
+     "clean": 0.5,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 65,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q534178",
+     "offenderUser": false,
+     "victimUser": true,
+     "card": null,
+     "second": false,
+     "severity": 0.05,
+     "penalty": false
+    }
+   },
+   {
+    "i": 68,
+    "min": 6.103111428571419,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     71.1,
+     17.9
+    ],
+    "holderXY": [
+     71.1,
+     17.9
+    ],
+    "ball": [
+     72.7,
+     17.9
+    ],
+    "press": [
+     [
+      70.84689323935507,
+      17.89164692824956
+     ],
+     [
+      67.08197925310233,
+      17.868946039354874
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "clean",
+     "t": 1.7168999999999994,
+     "manual": false,
+     "hard": false,
+     "clean": 0.53,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 63,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 72,
+    "min": 6.420682857142849,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     78,
+     19.7
+    ],
+    "holderXY": [
+     78,
+     19.7
+    ],
+    "ball": [
+     79.6,
+     19.7
+    ],
+    "press": [
+     [
+      77.85572191596663,
+      19.666530352925264
+     ],
+     [
+      74.79318977969757,
+      18.93394002445132
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "clean",
+     "t": 1.0499999999999972,
+     "manual": false,
+     "hard": false,
+     "clean": 0.53,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 63,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   },
+   {
+    "i": 76,
+    "min": 6.7222542857142775,
+    "paused": false,
+    "poss": "u",
+    "ctl": "Q359804",
+    "holder": "Q359804",
+    "ctlXY": [
+     83.6,
+     23.5
+    ],
+    "holderXY": [
+     83.6,
+     23.5
+    ],
+    "ball": [
+     85.2,
+     23.5
+    ],
+    "press": [
+     [
+      83.48883867956494,
+      23.39391211728307
+     ],
+     [
+      81.4457180574438,
+      22.12070592800788
+     ]
+    ],
+    "auto": "carry",
+    "manual": false,
+    "lastTackle": {
+     "result": "clean",
+     "t": 0.4166999999999987,
+     "manual": false,
+     "hard": false,
+     "clean": 0.53,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 63,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true
+    }
+   }
+  ],
+  "final": {
+   "min": 7.031825714285706,
+   "speed": 1,
+   "paused": false,
+   "finished": false,
+   "tickMs": 2100,
+   "eventsDone": 1,
+   "eventsTotal": 1,
+   "nextEventMin": 45,
+   "vecs": 0,
+   "play": null,
+   "plays": [],
+   "arcade": {
+    "ctl": "Q359804",
+    "ctlXY": [
+     89.4,
+     27.4
+    ],
+    "holder": "Q359804",
+    "holderXY": [
+     89.4,
+     27.4
+    ],
+    "poss": "u",
+    "charge": false,
+    "side": "h",
+    "shot": false,
+    "restart": null,
+    "auto": "carry",
+    "manualCtl": false,
+    "dribble": null,
+    "lastDribble": null,
+    "tackle": null,
+    "lastTackle": {
+     "result": "fail",
+     "t": 2.1663999999999968,
+     "manual": false,
+     "hard": false,
+     "clean": 0.53,
+     "foul": 0.1,
+     "skill": 60,
+     "hold": 63,
+     "dist": 0.01,
+     "behind": 0,
+     "frontal": 0,
+     "rel": 0,
+     "offender": "r3",
+     "victim": "Q359804",
+     "offenderUser": false,
+     "victimUser": true
+    },
+    "foul": null,
+    "penalty": null,
+    "lastPenalty": null,
+    "injury": null,
+    "lastInjury": null,
+    "hurtU": [],
+    "hurtR": [],
+    "sentOff": [],
+    "playersU": 11,
+    "playersR": 11,
+    "outfieldU": 10,
+    "outfieldR": 10,
+    "attrs": {
+     "VE": 80,
+     "PA": 58,
+     "TI": 83,
+     "FE": 83,
+     "EN": 35,
+     "AG": 75,
+     "CA": 35
+    },
+    "ball": [
+     91,
+     27.4
+    ],
+    "fit": 1,
+    "aiMul": 1,
+    "ai": {
+     "pressers": 2,
+     "chasers": 0,
+     "support": false,
+     "rsupport": false,
+     "pressXY": [
+      [
+       87.80320025844183,
+       26.297967564734517
+      ],
+      [
+       87.32936726422386,
+       25.97644074572979
+      ]
+     ]
+    },
+    "stats": {
+     "poss": 0.9261798052803975,
+     "shotsU": 0,
+     "shotsR": 0,
+     "saves": 0,
+     "palo": 0,
+     "lateral": 0,
+     "corner": 0,
+     "saque": 0,
+     "rebote": 4,
+     "stealsU": 0,
+     "stealsR": 4,
+     "autoSel": 0,
+     "dribbles": 0,
+     "dribbleWon": 0,
+     "dribbleLost": 0,
+     "dribbleFree": 0,
+     "tacklesU": 0,
+     "tacklesR": 10,
+     "tackleWonU": 0,
+     "tackleWonR": 4,
+     "tackleLostU": 0,
+     "tackleLostR": 6,
+     "foulsU": 0,
+     "foulsR": 1,
+     "yellowU": 0,
+     "yellowR": 0,
+     "redU": 0,
+     "redR": 0,
+     "pensU": 0,
+     "pensR": 0,
+     "penGoalsU": 0,
+     "penGoalsR": 0,
+     "penFailsU": 0,
+     "penFailsR": 0,
+     "injuriesU": 0,
+     "injuriesR": 0,
+     "injurySubsR": 0,
+     "maxInjurySubsR": 3
+    },
+    "trace": [
+     {
+      "m": 4,
+      "s": "rebote"
+     },
+     {
+      "m": 4,
+      "s": "roba"
+     },
+     {
+      "m": 4.6,
+      "s": "entrada"
+     },
+     {
+      "m": 4.6,
+      "s": "falta"
+     },
+     {
+      "m": 5.1,
+      "s": "libre"
+     },
+     {
+      "m": 5.8,
+      "s": "entrada"
+     },
+     {
+      "m": 5.8,
+      "s": "pierde"
+     },
+     {
+      "m": 5.8,
+      "s": "entrada-limpia"
+     },
+     {
+      "m": 5.8,
+      "s": "rebote"
+     },
+     {
+      "m": 5.8,
+      "s": "roba"
+     },
+     {
+      "m": 6.9,
+      "s": "entrada"
+     },
+     {
+      "m": 6.9,
+      "s": "entrada-falla"
+     }
+    ]
+   },
+   "poss": 93
+  },
+  "inj": [],
+  "tk": [
+   {
+    "result": "clean",
+    "t": 0.4502999999999972,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "clean",
+    "t": 0.39999999999999797,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "clean",
+    "t": 0.33349999999999796,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "clean",
+    "t": 0.283499999999998,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "clean",
+    "t": 0.2000999999999965,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "clean",
+    "t": 0.15009999999999651,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "clean",
+    "t": 0.09989999999999943,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "clean",
+    "t": 0.03339999999999943,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.3832000000000004,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.2998999999999974,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.2497000000000003,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   },
+   {
+    "result": "fail",
+    "t": 2.1832,
+    "manual": false,
+    "hard": false,
+    "clean": 0.53,
+    "foul": 0.1,
+    "skill": 60,
+    "hold": 63,
+    "dist": 0.01,
+    "behind": 0,
+    "frontal": 0,
+    "rel": 0,
+    "offender": "r3",
+    "victim": "Q359804",
+    "offenderUser": false,
+    "victimUser": true
+   }
+  ],
+  "lm": {
+   "emitted": [
+    {
+     "min": 4,
+     "type": "info",
+     "pid": "r3",
+     "key": "Falta de {p} sobre {q}.",
+     "params": {
+      "p": "Colsa",
+      "q": "Rufete"
+     }
+    }
+   ],
+   "buffer": [
+    {
+     "min": 45,
+     "type": "info",
+     "key": "Descanso"
+    }
+   ]
+  },
+  "xi": [
+   {
+    "id": "Q705432",
+    "inj": 0
+   },
+   {
+    "id": "Q1333238",
+    "inj": 0
+   },
+   {
+    "id": "Q5290381",
+    "inj": 0
+   },
+   {
+    "id": "Q3825396",
+    "inj": 0
+   },
+   {
+    "id": "Q8962425",
+    "inj": 0
+   },
+   {
+    "id": "Q27767",
+    "inj": 0
+   },
+   {
+    "id": "Q534178",
+    "inj": 0
+   },
+   {
+    "id": "Q4888862",
+    "inj": 0
+   },
+   {
+    "id": "Q462340",
+    "inj": 0
+   },
+   {
+    "id": "Q359804",
+    "inj": 0
+   },
+   {
+    "id": "Q553353",
+    "inj": 0
+   }
+  ]
+ },
+ "errors": []
+}

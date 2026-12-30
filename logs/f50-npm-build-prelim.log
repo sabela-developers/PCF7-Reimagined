@@ -1,0 +1,41 @@
+
+> pcf7-reimagined@0.1.0 build
+> vite build
+
+[36mvite v6.4.6 [32mbuilding for production...[36m[39m
+<script src="js/data.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/evolution.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/packboot.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/mapdata.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/worldmap.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/world.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/graphics.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/icons3d.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/staffdef.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/stafftree.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/staff.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/staffface.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/league.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/perfil.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/audio.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/i18n.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/saveui.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/setup.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/teamsel.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/launcher.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/mediaflag.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/themepal.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/database.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/alipro.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/flag-icons.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/tacpro.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/matchviz.js"> in "/index.html" can't be bundled without type="module" attribute
+<script src="js/app.js"> in "/index.html" can't be bundled without type="module" attribute
+
+css/styles.css doesn't exist at build time, it will remain unchanged to be resolved at runtime
+transforming...
+[32m✓[39m 1 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html  [39m[1m[2m16.13 kB[22m[1m[22m[2m │ gzip: 3.65 kB[22m
+[32m✓ built in 36.74s[39m

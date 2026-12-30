@@ -1,0 +1,4 @@
+passback-down {"hit":null,"lossMin":null,"errors":0}
+passback-down {"hit":{"min":9.754063809523787,"taker":"Q705432","ctl":"Q705432"},"lossMin":0.4523495238095226,"errors":0}
+passback-down {"hit":{"min":9.778095238095228,"taker":"Q705432","ctl":"Q705432"},"lossMin":0.4761904761904761,"errors":0}
+passback-down {"hit":{"min":9.68250857142856,"taker":"Q705432","ctl":"Q705432"},"lossMin":0.47603238095237993,"errors":0}

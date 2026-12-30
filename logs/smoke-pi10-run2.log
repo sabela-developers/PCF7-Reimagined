@@ -1,0 +1,43 @@
+=== ARRANQUE ===
+{
+ "booted": {
+  "season": "2000/2001",
+  "country": "ES",
+  "tier": 1,
+  "team": "Q8857",
+  "originSeason": "2000/2001",
+  "careerId": "cmya1yg3ng3"
+ },
+ "season": "2000/2001",
+ "team": "Q8857",
+ "league": "La Liga",
+ "ev": 0,
+ "careerId": "cmya1yg3ng3"
+}
+  api: {"acts":9,"conflict":"conflict:pass","own":"ok"}
+  ui: {"modos":4,"soon":true,"onMode":"cronica","speeds":3,"comments":true,"bound":9,"acts":9,"reset":true}
+  persist: {"ok":true,"mode":"viz","speed":4,"comments":false}
+  teclas: redefinida KeyG, conflicto avisado, Esc cancela, defectos repuestos
+  viz: pausa por tecla P alterna pausado true → false
+  pi5 hud inicial: {"num":"12","name":"Ruano","qid":"Q8962483","src":"img/no_player.jpg"}
+  pi10 falta sobre usuario: {"offender":"r5","victim":"Q8962483","hard":false,"severity":0.029166666666666667,"behind":0,"rel":0}
+  pi10 falta sobre usuario: {"offender":"r5","victim":"Q8962483","hard":false,"severity":1,"behind":0,"rel":35.4}
+  pi10 falta sobre usuario: {"offender":"r6","victim":"Q8962483","hard":false,"severity":0.5320190676971781,"behind":1,"rel":1.9}
+  pi7 entrada manual: {"result":"foul","t":2.382599999999991,"manual":true,"hard":true,"clean":0.27,"foul":0.62,"skill":57,"hold":68,"dist":0.01,"behind":1,"frontal":0,"rel":11.1,"offender":"Q359804","victim":"r1","offenderUser":true,"victimUser":false,"card":"red","second":false,"severity":1,"penalty":false,"user":true,"stats":{"tacklesU":3,"tacklesR":9,"foulsU":3,"foulsR":3}} resultado foul
+  pi7 entrada limpia: {"result":"clean","t":2.4,"manual":false,"hard":false,"clean":0.44,"foul":0.08,"skill":66,"hold":78,"dist":0.01,"behind":0,"frontal":0,"rel":0,"offender":"r4","victim":"Q359804","offenderUser":false,"victimUser":true,"user":false,"stats":{"tacklesU":0,"tacklesR":2,"foulsU":0,"foulsR":1}}
+  pi7 falta: {"result":"foul","t":2.1173999999999946,"manual":true,"hard":true,"clean":0.27,"foul":0.62,"skill":57,"hold":68,"dist":0.01,"behind":1,"frontal":0,"rel":11.1,"offender":"Q359804","victim":"r1","offenderUser":true,"victimUser":false,"card":"red","second":false,"severity":1,"penalty":false} reinicio para r tarjeta red
+  pi7 crónica: {"fouls":[{"min":27,"key":"Falta de {p} sobre {q}.","params":{"p":"Quevedo","q":"Ruano"}},{"min":29,"key":"Falta de {p} sobre {q}.","params":{"p":"Darío Silva","q":"Cota"}}],"cards":[{"min":29,"type":"red","key":"¡Tarjeta roja para {p}!","pid":"Q359804"}]}
+  pi8 expulsión: {"side":"h","user":true,"slot":9,"line":"DEL","pid":"Q359804","name":"Darío Silva","reason":"red","min":29.1} jugadores usuario 10 control Q553353
+  pi8 continuidad: control Q8962483 desplazamiento 12.32 modo press
+  pi10 intento lesión rival: {"result":"clean","hard":true,"rel":28.3}
+  pi10 intento lesión rival: {"result":"foul","hard":true,"rel":11.4}
+  pi10 intento lesión rival: {"result":"foul","hard":true,"rel":25}
+  pi10 intento lesión rival: {"result":"clean","hard":true,"rel":24.8}
+  pi10 intento lesión rival: {"result":"foul","hard":false,"rel":1.9}
+  pi10 rival: {"victim":"r1","name":"Cota","status":"substituted","chance":0.12,"subsR":1,"cron":{"min":41,"key":"Lesión de {p} en el {team}.","params":{"p":"Cota","team":"Rayo Vallecano"}}}
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 51
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 52
+  pi9 dentro del área, atrayendo la entrada…
+  pi9 acarreo sin penalti en el ciclo 60
