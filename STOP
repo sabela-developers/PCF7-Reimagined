@@ -1,0 +1,8 @@
+La software factory está detenida (2026-12-30, sesión 94): cola
+agotada — no queda ninguna tarea PENDIENTE; todo está HECHO,
+POR APROBAR o cerrado/excluido por decisión del usuario.
+
+Para reactivarla: borra este archivo y contesta — OKs o correcciones
+a las capturas de docs/factory/capturas/ (especialmente PV-01→PV-30 y
+F-39→F-52 del partido interactivo), o una spec/prioridad nueva.
+Detalles en docs/factory/ENTREGA.md.

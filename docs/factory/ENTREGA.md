@@ -1,39 +1,47 @@
 # ENTREGA — estado al detener la factory
 
-Fecha: 2026-12-29 (sesión 81). Rama: `factory`.
+Fecha: 2026-12-30 (sesión 94). Rama: `factory`.
 
-La cola del BACKLOG vuelve a quedar sin tareas ejecutables: la fase
-PV entera (PV-01→PV-30, el calco visual de PCF5 pantalla a pantalla)
-está `POR APROBAR` a la espera de tu OK a las capturas, y lo demás
-está `HECHO`, `POR APROBAR` o cerrado por decisión. Por eso existe
-el archivo `STOP` en la raíz: la factory no arranca otro ciclo hasta
-que reabras orden (aprobar/rechazar capturas, contestar la pregunta
-14 o pedir una spec nueva). Para reactivarla basta borrar `STOP` y
-contestar.
+La cola del BACKLOG vuelve a quedar sin tareas ejecutables: no hay
+ninguna `PENDIENTE` ni `EN CURSO`; todo lo vivo está `HECHO` o
+`POR APROBAR` a la espera de tu OK visual, y lo demás está absorbido,
+cerrado o excluido por decisión. Por eso existe de nuevo el archivo
+`STOP` en la raíz: la factory no arranca otro ciclo hasta que reabras
+orden — aprobar/rechazar capturas o pedir una spec/prioridad nueva.
+Para reactivarla basta borrar `STOP` y contestar.
 
-Es la **tercera detención por agotamiento**. La auditoría de cierre
-corrió en esta sesión (81):
+Es la **cuarta detención por agotamiento**. La auditoría final exigida
+por `CICLO.md` corrió entera en esta sesión, después de F-53:
 
-- `npm test` 171/171, `npm run build` OK.
-- `sim-temporadas.mjs` (F-01): 3 temporadas reales jugadas
-  (2000/01→2002/03, Málaga) hasta que la junta cesó al mánager en la
-  3ª — término legal F-12, informado sin anomalía, no trabada.
-  Transiciones verano limpias, mercado vivo, sin inflación ni ruina,
-  0 errores JS. Flags: 2 GOLEADA de partido único (margen máx. 11);
-  verificado con 2 semillas extra (`probe-goleadas.tmp.mjs`): máximos
-  de 8, 1-2 partidos/temporada siempre top-vs-débil — cola honesta,
-  no deriva. Decisión de afinado en **PREGUNTAS 14**.
-- `smoke-grabacion.mjs`: 38 PASS / 0 errores JS — grabación real
-  end-to-end (huella, reversión, save+reload con mutaciones
-  profundas, «Grabar y salir»).
-- Ejecutable de Windows: no aplica — el entregable es el build vite
-  (igual que en las dos detenciones anteriores).
+- `npm test` → **171/171**, exit 0 (`logs/f94-npmtest.log`).
+- `npm run build` → **OK**, exit 0 (`logs/f94-build.log`; los warnings
+  de scripts clásicos no module son los esperados del motor).
+- `node tools/visual/sim-temporadas.mjs http://127.0.0.1:5194/ 3 7` →
+  **0 anomalías / 0 errores JS** (`logs/f94-sim-temporadas.log`).
+  Temporadas reales: 2000/01 Málaga 6º (73 pts, campeón Barça),
+  2001/02 Málaga 9º (61 pts, campeón Barça), 2002/03 en curso 3º
+  hasta el cese legal del mánager por plantilla en J18 — término
+  honesto F-12 informado por el simulador, no trabada. Medias de
+  goles 2.78/2.91/2.82, margen máximo 6, mercado vivo en los veranos,
+  sin ruina ni inflación.
+- `node tools/visual/smoke-grabacion.mjs http://127.0.0.1:5194/` →
+  **TODO EN VERDE / 0 errores JS** (`logs/f94-smoke-grabacion.log`):
+  arranque limpio, reversión sin grabar, mutaciones profundas
+  persistidas tras recarga, «Grabar y salir» y reversión a la última
+  grabación.
+- Auditoría contra `INVENTARIO.md`/specs: los huecos originales del
+  inventario están cubiertos por las tareas F-03→F-53 o tienen una
+  decisión explícita de alcance. Quedan fuera solo lo decidido por ti:
+  filial dormido, tarjetas cosméticas del launcher sin tocar, y el
+  Promanager en su versión simplificada ya implementada. No apareció
+  ninguna tarea nueva.
+- Ejecutable de Windows: **no aplica** — el proyecto no tiene
+  empaquetado de escritorio; el entregable sigue siendo el build vite.
 
 ## Pendiente de tu aprobación (POR APROBAR)
 
-Todo está hecho y verificado (cada PV con sus smokes verdes,
-`npm test` 171/171 y build OK en su commit), pero «hecho» del todo
-exige tu OK a las capturas en `docs/factory/capturas/`:
+Todo está implementado y verificado en su commit, pero «hecho» del
+todo exige tu OK a las capturas en `docs/factory/capturas/`.
 
 **Fase PV — calco visual PCF5 (`pvNN-*-{1920,1440}.png`):**
 
@@ -47,17 +55,42 @@ exige tu OK a las capturas en `docs/factory/capturas/`:
   PV-22 Configuración del partido · PV-23 Opciones ·
   PV-24 Guardar/Cargar · PV-25 Cese · PV-26 Futuro del mánager ·
   PV-27 Campeón · PV-28 Pretemporada · PV-29 Fin de temporada ·
-  PV-30 Utilitarios (abandonar/appcf/toast).
-- PV-12 filial: excluida (dormido por decisión). Las 4 intocables
-  (desk, alineación, tácticas, empleados) sin tocar — verificado por
-  `smoke-alineacion-ds` 82/82 y `smoke-pantallas` en cada commit.
+  PV-30 Utilitarios.
+- PV-12 filial: excluida (dormido por decisión). Las cuatro
+  intocables —menú principal, alineación, tácticas y empleados— se
+  mantienen sin tocar.
 
-**De la entrega anterior (sigue pendiente el mismo OK):** la lista
-de F-32→F-40 y el histórico de fases 1/2 de abajo — mismas capturas
-`f3*`/`f4*` en `docs/factory/capturas/`.
+**Partido interactivo (capturas `fNN-*-{1920,1440}.png`):**
+
+- F-39 configuración del partido — `f39-partidocfg-*`.
+- F-40 modo interactivo jugable — `f40-interactivo-*`.
+- F-42 simulación viva PCF5 — `f42-interactivo-*`.
+- F-43 placa/HUD del jugador controlado — `f43-interactivo-hud-*`.
+- F-44 regate y protección — `f44-interactivo-regate-*`.
+- F-45 entradas y faltas — `f45-interactivo-entrada-*`.
+- F-46 expulsión real — `f46-interactivo-expulsion-*`.
+- F-47 penalti jugado — `f47-interactivo-penalti-*`.
+- F-48 lesiones nacidas de entradas — `f48-interactivo-lesion-*`.
+- F-49 córners y saques de banda — `f49-interactivo-saques-*`.
+- F-50 saque de puerta/portero — `f50-interactivo-saquepuerta-*`.
+- F-51 falta directa jugada — `f51-interactivo-falta-*`.
+- F-52 descanso y segunda parte — `f52-interactivo-descanso-*`.
+
+**HECHO sin aprobación visual propia:**
+
+- F-41 integración/física del interactivo en carrera.
+- F-53 afinado del motor de goles: la respuesta 14 ya quedó ejecutada;
+  el contrato permanente cerró en 1900 partidos con 2.828 goles/p,
+  máximo 6, 2.47% de márgenes ≥5 y cero márgenes ≥10.
+
+**Pendiente histórico que sigue esperando el mismo OK visual:** las
+capturas de fases 1/2 y F-32→F-38 listadas en el histórico. Muchas
+fueron reemplazadas por el calco PV posterior, pero no se marcan
+`hecho` sin tu veredicto.
 
 Si alguna captura no te convence, dilo: la tarea vuelve a EN CURSO
-con el motivo y se rehace esa parte (no se descarta el resto).
+con el motivo y se rehace esa parte. No hay ninguna pregunta funcional
+abierta: la pregunta 14 quedó contestada y ejecutada en F-53.
 
 ---
 

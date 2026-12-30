@@ -147,6 +147,8 @@ conservan o el harness se migra en la misma tarea).
 
 ## Notas de orden
 
+- 2026-12-30 (sesión 94): cola agotada tras F-53; auditoría final
+  verde (tests/build/simulador/guardar-cargar) y `STOP` recreado.
 - F-02→F-04 es la petición estrella del prompt: va primero tras la infra.
 - La cadena de mercado (F-05→F-08) es el hueco mayor: después de paneles.
 - F-11→F-13 comparten el sistema de confianza/junta.

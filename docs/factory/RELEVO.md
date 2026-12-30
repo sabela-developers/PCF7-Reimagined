@@ -1,4 +1,55 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 94 — **STOP**: auditoría final verde y
+cola agotada; factory detenida hasta respuesta del usuario).
+
+## Estado
+
+**STOP recreado en la raíz.** No queda ninguna tarea `PENDIENTE` ni
+`EN CURSO`: F-53 ya estaba commiteada (`bcd42cb`), toda la línea viva está
+`HECHO` o `POR APROBAR`, y lo demás está absorbido/cerrado/excluido por
+decisión. No se inventó una PI nueva, cumpliendo la sesión 93 y
+`PRIORIDAD-VISUAL.md`.
+
+**Auditoría final de agotamiento ejecutada en este ciclo**:
+- Vite depurado y reiniciado limpio en `http://127.0.0.1:5194/` (PID de la
+  sesión 25072; los zombis anteriores de 5173/5174/5194 se cerraron).
+- `npm test` → **171/171**, exit 0 (`logs/f94-npmtest.log`).
+- `npm run build` → **OK**, exit 0 (`logs/f94-build.log`; warnings clásicos
+  de scripts no module esperados).
+- `node tools/visual/sim-temporadas.mjs http://127.0.0.1:5194/ 3 7` →
+  **0 anomalías / 0 errores JS** (`logs/f94-sim-temporadas.log`). 2000/01:
+  Málaga 6º, 73 pts, campeón Barça. 2001/02: Málaga 9º, 61 pts, campeón
+  Barça. 2002/03: Málaga 3º en J18 cuando la junta lo cesó por plantilla —
+  término legal F-12, no trabada. Medias 2.78/2.91/2.82 goles/p, margen
+  máximo 6, mercado vivo (40 y 45 movimientos de verano), sin ruina ni
+  inflación.
+- `node tools/visual/smoke-grabacion.mjs http://127.0.0.1:5194/` → **TODO
+  EN VERDE / 0 errores JS** (`logs/f94-smoke-grabacion.log`): arranque
+  limpio, reversión sin grabar, mutaciones profundas persistidas tras
+  recarga, «Grabar y salir» y reversión a la última grabación.
+- Auditoría contra `INVENTARIO.md`/specs: los huecos originales están
+  implementados, por aprobar o cerrados por decisión de alcance; no surgió
+  ninguna tarea nueva. Ejecutable Windows: no aplica — no hay empaquetado
+  de escritorio, el entregable es el build vite.
+
+**Documentación cerrada**: `ENTREGA.md` actualizado con la cuarta entrega y
+la lista exacta de capturas pendientes; `RESUMEN.md` tiene la entrada del
+día; `BACKLOG.md` registra la nota de agotamiento; `STOP` creado.
+
+**Commit de cierre**: commitear en `factory` `STOP`,
+`docs/factory/BACKLOG.md`, `docs/factory/ENTREGA.md`,
+`docs/factory/RELEVO.md` y `docs/factory/RESUMEN.md`. No incluir logs
+sueltos. Nunca push.
+
+**Siguiente ciclo**: no arrancar mientras exista `STOP`, salvo orden
+expresa del usuario. Si el usuario lo borra y contesta: reabrir solo lo
+corregido/aprobado — las capturas pendientes están enumeradas en
+`ENTREGA.md` (PV-01→PV-30 y F-39/F-40/F-42→F-52). La pregunta 14 ya quedó
+cerrada funcionalmente por F-53; no hay otra pregunta abierta.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 93 — **F-53 HECHO**;
 commit en esta ejecución de `factory`).
 

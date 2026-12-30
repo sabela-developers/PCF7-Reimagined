@@ -1,6 +1,39 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — Auditoría final de agotamiento y STOP (sesión 94)
+
+**Hecho**: no quedaba ninguna tarea `PENDIENTE` ni trabajo a medias de
+F-53, así que el ciclo ejecutó el procedimiento de agotamiento de
+`CICLO.md` en lugar de inventar una PI nueva.
+
+- Vite depurado y reiniciado limpio en `http://127.0.0.1:5194/` para
+  evitar cachés zombis.
+- `npm test` → **171/171** (`logs/f94-npmtest.log`).
+- `npm run build` → **OK** (`logs/f94-build.log`; warnings clásicos de
+  scripts no module esperados).
+- `sim-temporadas.mjs` → 3 temporadas seed 7, **0 anomalías / 0 errores
+  JS**: 2000/01 y 2001/02 completas; 2002/03 termina por cese legal del
+  mánager en J18 (F-12), no por trabada. Medias 2.78/2.91/2.82 goles/p,
+  margen máximo 6, mercado vivo y sin ruina/inflación
+  (`logs/f94-sim-temporadas.log`).
+- `smoke-grabacion.mjs` → **TODO EN VERDE / 0 errores JS**: arranque
+  limpio, reversión, mutaciones profundas persistidas, grabar/salir y
+  restauración correcta (`logs/f94-smoke-grabacion.log`).
+- Auditoría contra INVENTARIO/specs: los huecos originales están
+  implementados, por aprobar o cerrados por decisión de alcance; no
+  surgió ninguna tarea nueva. Ejecutable Windows: no aplica, el
+  entregable es el build vite.
+
+**Resultado**: `STOP` recreado en la raíz y `ENTREGA.md` actualizado.
+La factory queda detenida hasta que el usuario borre `STOP` y conteste
+con OKs/correcciones de capturas o una prioridad nueva.
+
+**Espera respuesta del usuario**: aprobación visual de PV-01→PV-30 y de
+la línea interactiva F-39/F-40/F-42→F-52, o una spec nueva. La pregunta
+14 ya quedó cerrada funcionalmente con F-53.
+
+
 ## 2026-12-30 — F-53 cola de goleadas afinada al marcador vivo (sesión 93)
 
 **Hecho**: la respuesta 14 del usuario («afilar el motor de goles») entra en
