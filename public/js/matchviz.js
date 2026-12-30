@@ -236,6 +236,9 @@ PCF.matchviz = (() => {
     let min = 0, idx = 0, speed = 1, paused = false, finished = false;
     let raf = 0, last = 0, dead = false;
     let ball = { x: 50, y: 31 }, wp = { x: 50, y: 31 }, wpT = 0;
+    /* PI-14: el «Descanso» del 45' es una parada real, no una línea más.
+       halftime congela reloj y arcade hasta que el míster pulsa Seguir. */
+    let halftime = false, halfDone = false;
     const sideShift = { h: 0, a: 0 };      // empuje del equipo con posesión
     const fxList = [];                     // destellos vivos {el,born,dur}
     let emitted = 0;
@@ -261,6 +264,68 @@ PCF.matchviz = (() => {
       return Math.round(userSide === 'h' ? hp : 100 - hp);
     };
 
+    /* ---------- PI-14: pantalla de descanso ----------
+       PCF5 muestra FINAL PRIMERA PARTE, deja tocar la alineación y SEGUIR
+       reanuda la segunda. Aquí la pieza vive sobre el césped del visor; la
+       alineación/cambios reales son el panel ya existente del partido. */
+    const halfEl = document.createElement('div');
+    halfEl.className = 'mviz__half';
+    halfEl.hidden = true;
+    host.appendChild(halfEl);
+    const halfT = key => window.PCF && PCF.i18n ? PCF.i18n.t(key) : key;
+    const resetShape = () => {
+      dots.forEach(d => {
+        d.x = d.side === 'h' ? d.bx : FW - d.bx;
+        d.y = d.by;
+        d.vx = 0; d.vy = 0; d._px = d.x; d._py = d.y;
+        d.arcLock = false;
+        if (d.el) d.el.setAttribute('transform', `translate(${d.x.toFixed(2)} ${d.y.toFixed(2)})`);
+      });
+      sideShift.h = 0; sideShift.a = 0;
+    };
+    const scoreline = () => {
+      let hg = 0, ag = 0;
+      evs.forEach(e => { if (e && e.type === 'goal') { if (e.side === 'h') hg++; else ag++; } });
+      return `${hg} - ${ag}`;
+    };
+    const resumeHalftime = () => {
+      if (!halftime) return false;
+      halftime = false;
+      halfEl.hidden = true;
+      halfEl.innerHTML = '';
+      resetShape();
+      if (arc && typeof arc.kickoff === 'function') {
+        arc.half = 2;
+        arc.kickoff(userSide === 'h' ? 'a' : 'h');
+      }
+      else {
+        ball.x = 50; ball.y = 31;
+        wp = { x: 50, y: 31 }; wpT = 0.8;
+      }
+      paused = false;
+      if (opts.onHalfResume) opts.onHalfResume();
+      spawnFx(50, 31, '#fde047', 0.9, 7.2, 1.1);
+      return true;
+    };
+    const showHalftime = () => {
+      if (halfDone || finished) return;
+      halfDone = true;
+      halftime = true;
+      paused = true;
+      halfEl.innerHTML = `<div class="mviz__halfbox">
+        <b>${halfT('Final de la primera parte')}</b>
+        <span class="mviz__half-score"><i>45'</i>${scoreline()}</span>
+        <span class="mviz__half-actions">
+          <button type="button" class="btn mviz__half-changes" data-action="viz-changes">${halfT('Alineación')}</button>
+          <button type="button" class="btn btn--go mviz__half-go" data-action="mviz-half-go">${halfT('Seguir')}</button>
+        </span>
+      </div>`;
+      halfEl.hidden = false;
+      const go = halfEl.querySelector('[data-action="mviz-half-go"]');
+      if (go) go.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); resumeHalftime(); });
+      if (window.PCF && PCF.audio && PCF.audio.fx && PCF.audio.fx.whistle) PCF.audio.fx.whistle();
+    };
+
     const tlHost = host.querySelector('.mviz__tl');
     const addMarker = e => {
       if (!tlHost) return;
@@ -282,7 +347,10 @@ PCF.matchviz = (() => {
       }
       else if (e.type === 'tactic') pulse(e, '#38bdf8');
       else if (e.type === 'sub') pulse(e, '#4ade80');
-      else if (e.type === 'info') spawnFx(50, 31, '#6ee7b7', 1.5, 6, 1.4);
+      else if (e.type === 'info') {
+        spawnFx(50, 31, '#6ee7b7', 1.5, 6, 1.4);
+        if (e.key === 'Descanso') showHalftime();
+      }
       if (play && e === play.ev) endPlay(true);   // V3: la jugada concluye al narrarse
       if (opts.onEvent) opts.onEvent(e);
     };
@@ -650,6 +718,7 @@ PCF.matchviz = (() => {
         penalty: null, lastPenalty: null,
         setpiece: null, lastSetpiece: null,
         injury: null, lastInjury: null,
+        half: 1,
         stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0,
           tacklesU: 0, tacklesR: 0, tackleWonU: 0, tackleWonR: 0, tackleLostU: 0, tackleLostR: 0,
           foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0,
@@ -740,9 +809,18 @@ PCF.matchviz = (() => {
       };
       const kickoff = side => {
         ball.x = 50; ball.y = 31; st.ballV = null; st.passTo = null; st.shot = null; st.stealCd = 0.8;
+        /* Un centro reinicia la jugada, no solo el balón. En el saque
+           inicial y tras un gol estas piezas ya están vacías; en la
+           reanudación del descanso pueden existir restos de una falta,
+           balón parado o celebración cortada por el 45' y no deben
+           resucitar como control fantasma en la segunda parte. */
+        st.passFrom = null; st.goalAnim = null; st.foul = null; st.penalty = null;
+        st.setpiece = null; st.charge = null; st.pendingTackle = null; st.dribble = null;
+        st.restart = { k: 'centro', side: side === userSide ? 'u' : 'r' };
         const d = nearest(dots.filter(x => x.side === side && x.line !== 'POR'), 50, 31);
         if (side === userSide) gainU(d); else gainR(d);
       };
+      st.kickoff = kickoff;
       const inputDir = () => {
         const h = st.held;
         const dx = (h.right ? 1 : 0) - (h.left ? 1 : 0), dy = (h.down ? 1 : 0) - (h.up ? 1 : 0);
@@ -2646,7 +2724,7 @@ PCF.matchviz = (() => {
           ctlXY: st.ctl ? [Math.round(st.ctl.x * 10) / 10, Math.round(st.ctl.y * 10) / 10] : null,
           holder: st.holder && st.holder.p ? st.holder.p.id : null,
           holderXY: st.holder ? [Math.round(st.holder.x * 10) / 10, Math.round(st.holder.y * 10) / 10] : null,
-          poss: st.poss, charge: st.charge != null, side: userSide,
+          poss: st.poss, charge: st.charge != null, side: userSide, half: st.half || 1,
           shot: !!st.shot, restart: st.restart,
           auto: st.autoMode, manualCtl: st.manualCtl > 0,
           dribble: st.dribble ? { t: Math.round(st.dribble.t * 100) / 100, boost: st.dribble.boost } : null,
@@ -2739,9 +2817,14 @@ PCF.matchviz = (() => {
       if (!host.isConnected) { ctl.stop(); return; }
       const dt = last ? Math.min(200, ts - last) : 0;
       last = ts;
-      const dmin = paused ? 0 : dt / (TICK / speed);    // minutos de partido transcurridos
+      const dmin = (paused || halftime) ? 0 : dt / (TICK / speed);    // minutos de partido transcurridos
       if (dmin > 0) {
-        min = Math.min(90, min + dmin);
+        /* El descanso es una frontera exacta: un frame grande no la cruza
+           unas décimas para luego retroceder el reloj (eso dejaría efectos
+           nacidos en el futuro). Se avanza hasta el 45' y ahí se detiene. */
+        let nmin = min + dmin;
+        if (!halfDone && min < 45 && nmin > 45) nmin = 45;
+        min = Math.min(90, nmin);
         if (!arc) { wpT -= dmin; if (wpT <= 0) { nextWp(); wpT = 0.8 + rnd() * 0.9; } }
         emitDue();
         if (opts.onMinute) opts.onMinute(Math.floor(min));
@@ -2749,7 +2832,7 @@ PCF.matchviz = (() => {
       }
       /* PI-2: en el interactivo el balón y los protagonistas los mueve
          la capa arcade (congelada en pausa, igual que el reloj). */
-      if (arc && !paused && !finished) arc.step(dt / 1000);
+      if (arc && !paused && !finished && !halftime) arc.step(dt / 1000);
       /* Posesión viva: el equipo con balón empuja unos metros. */
       const ph = phaseAt(phases, min);
       ['h', 'a'].forEach(s => {
@@ -2840,7 +2923,7 @@ PCF.matchviz = (() => {
       }
       /* Destellos. */
       for (let i = fxList.length - 1; i >= 0; i--) {
-        const f = fxList[i], k = (min - f.born) / f.dur;
+        const f = fxList[i], k = clamp((min - f.born) / f.dur, 0, 1);
         if (k >= 1) { f.el.remove(); fxList.splice(i, 1); continue; }
         f.el.setAttribute('r', lerp(f.r0, f.r1, k).toFixed(2));
         f.el.setAttribute('opacity', (1 - k).toFixed(2));
@@ -2857,8 +2940,10 @@ PCF.matchviz = (() => {
       play() { if (!paused || finished) return; paused = false; },
       pause() { paused = true; },
       toggle() { if (!finished) paused = !paused; return paused; },
+      resumeHalf() { return resumeHalftime(); },
       setSpeed(k) { speed = clamp(Number(k) || 1, 1, 4); return speed; },
       jumpNext() {
+        if (halftime) return 45;
         const nm = liveFeed
           ? (opts.peek ? opts.peek(min) : null)
           : (idx < evs.length ? evs[idx].min : null);
@@ -2913,6 +2998,7 @@ PCF.matchviz = (() => {
       state() {
         return {
           min, speed, paused, finished, tickMs: TICK,
+          halftime, halfDone,
           eventsDone: liveFeed ? emitted : idx,
           eventsTotal: liveFeed ? emitted : evs.length,
           nextEventMin: liveFeed

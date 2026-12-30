@@ -9529,6 +9529,10 @@
         peekAll: upto => L.livePeekAll(upto),
         playLabel: e => { const k = VIZ_PLAY_LABEL(e); return k ? t(k) : null; },
         onCarrier: paintTag,
+        onHalfResume: () => {
+          const pb = $('[data-action="viz-pause"]');
+          if (pb) pb.textContent = t('Pausa');
+        },
         /* PI-2: el interactivo corre un reloj mucho más lento (el partido
            se JUEGA, no se repasa a los 75ms/minuto del visor) y la capa
            arcade con las teclas redefinibles de S.mcfg — los goles que

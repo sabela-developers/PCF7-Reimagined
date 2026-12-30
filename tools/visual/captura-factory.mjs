@@ -155,6 +155,9 @@
          carga jugada contra la presión sin cruzar el área y pausa en el
          tableau — banner «Falta directa», carta del lanzador designado,
          barrera, portero y compañeros ofrecidos (F-51).
+         'pi14' = descanso real dentro del interactivo: salto a evento
+         hasta el 45' y captura de la pantalla FINAL PRIMERA PARTE con
+         marcador, ALINEACIÓN y SEGUIR sobre el césped (F-52).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -209,6 +212,19 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
 
   const boot = await bootPartida(page, { url, sink: { errors } });
   if (!boot.booted) { console.log(`[${tag}] no arrancó el pack`); await page.close(); continue; }
+
+  /* Las capturas de piezas arcade anteriores a PI-14 no están midiendo el
+     descanso. Si una caza larga cruza el 45', el míster pulsa SEGUIR para
+     que la escena buscada no quede tapada por la pantalla del descanso. */
+  if (['pi7', 'pi8', 'pi9', 'pi10', 'pi11', 'pi12', 'pi13'].includes(prep)) {
+    await page.evaluate(() => {
+      clearInterval(window.__capHalfAuto);
+      window.__capHalfAuto = setInterval(() => {
+        const b = document.querySelector('.mviz__half-go');
+        if (b) b.click();
+      }, 140);
+    });
+  }
 
   if (prep === 'desk') {
     /* desk limpio con las franjas pobladas (F-32): jornadas para que el
@@ -1395,6 +1411,31 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       }, { timeout: 1800 }).catch(() => {});
       await page.waitForTimeout(240);
       console.log(`[${tag}] saque capturado: ${JSON.stringify(hit.setpiece || {})}`);
+    }
+  }
+
+  if (prep === 'pi14') {
+    /* F-52: el descanso se alcanza por la vía del propio visor (salto al
+       siguiente evento), no por cirugía del reloj. La captura queda en
+       la parada real: rótulo PCF5, marcador, ALINEACIÓN y SEGUIR. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    const hit = await page.evaluate(() => {
+      const c = PCF.matchviz.active();
+      if (!c) return null;
+      for (let i = 0; i < 90 && !c.state().halftime && !c.state().finished; i++) {
+        const nm = c.jumpNext();
+        if (nm == null) break;
+      }
+      const s = c.state();
+      return { halftime: !!s.halftime, min: s.min, paused: !!s.paused };
+    });
+    if (!hit || !hit.halftime) console.log(`[${tag}] aviso: el salto no alcanzó el descanso (${JSON.stringify(hit)})`);
+    else {
+      await page.waitForTimeout(450);
+      console.log(`[${tag}] descanso capturado: ${JSON.stringify(hit)}`);
     }
   }
 

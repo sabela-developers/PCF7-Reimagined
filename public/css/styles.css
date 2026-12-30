@@ -10951,6 +10951,31 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  .mviz__pen-name{font-size:16px}
 }
 
+/* PI-14: descanso PCF5 — pantalla FINAL PRIMERA PARTE sobre el césped.
+   No es un modal de gestión: banda de partido, marcador y Seguir con el
+   campo vivo detrás. */
+.mviz__half{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;
+ pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,.24),rgba(0,0,0,.52) 76%)}
+.mviz__halfbox{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:310px;
+ padding:15px 24px 13px;pointer-events:auto;text-align:center;
+ background:linear-gradient(180deg,#3a3a3a,#101010 54%,#050505);
+ border:2px solid #565680;border-top-color:#9a9ac0;border-left-color:#9a9ac0;border-radius:2px;
+ box-shadow:4px 4px 0 rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08)}
+.mviz__halfbox>b{font:800 italic 29px/1 var(--font-sport);letter-spacing:.055em;text-transform:uppercase;
+ color:#ffdf00;text-shadow:3px 3px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.75)}
+.mviz__half-score{display:flex;align-items:baseline;gap:11px;padding:4px 13px;
+ font:800 21px/1 var(--font-sport);color:#fff;background:linear-gradient(180deg,#181878,#0000be 52%,#000096);
+ border:1px solid #000060;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.mviz__half-score i{font:700 italic 12px/1 var(--font-sport);color:#ffdf00;font-style:italic}
+.mviz__half-actions{display:flex;gap:10px;justify-content:center}
+.mviz__halfbox .mviz__half-go,.mviz__halfbox .mviz__half-changes{min-width:128px;padding:7px 18px;border-radius:2px;
+ font:800 italic 15px/1 var(--font-sport);letter-spacing:.04em;text-transform:uppercase}
+@media (max-width:1500px){
+ .mviz__halfbox{min-width:270px;padding:12px 18px 11px}
+ .mviz__halfbox>b{font-size:24px}
+ .mviz__half-score{font-size:18px}
+}
+
 /* chip de posesión del tramo en la botonera */
 .mviz__poss{margin-left:auto;display:flex;align-items:center;gap:7px;
  padding:5px 12px;

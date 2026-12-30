@@ -218,6 +218,11 @@ check(await page.locator('#modal:not([hidden]) .match__actions [data-action="viz
 
 /* ---------- 8. La tecla de pausa ya manda en el partido visual ---------- */
 await sembrar(page, SEED);
+/* La sección de preferencias deja la velocidad en ×4. En el visual no
+   interactivo eso cruza el 45' durante la espera de montaje y PI-14
+   ocupa la parada con su pantalla de descanso: aquí se mide la tecla de
+   pausa en juego ordinario, no la reanudación del descanso. */
+await page.evaluate(() => PCF.league.matchCfgSet({ speed: 1 }));
 await page.click('#match-actions [data-action="viz"]');
 await page.waitForTimeout(1600);
 check(await page.locator('.mviz').count() === 1, 'el partido visual no montó el visor');
@@ -369,6 +374,11 @@ await page.evaluate(() => {
     const full = mv && mv.state && mv.state();
     const a = full && full.arcade;
     if (!a) return;
+    /* PI-14 hunde su verificación propia en una corrida limpia al final;
+       en esta primera cascada destructiva el míster pulsa SEGUIR para no
+       regalar medio partido de presupuesto temporal al descanso. */
+    const halfGo = document.querySelector('[data-action="mviz-half-go"]');
+    if (halfGo) halfGo.click();
     if (a.lastTackle && a.lastTackle.result !== 'lunge') {
       const st = a.stats || {};
       const key = [a.lastTackle.result, a.lastTackle.offender, a.lastTackle.victim, st.tacklesU || 0, st.tacklesR || 0].join('|');
@@ -891,6 +901,16 @@ const runPi12Scenario = async () => {
   await page.click('#match-actions [data-action="interactive"]');
   await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
   console.log('  pi12: corrida limpia montada para el saque de puerta');
+  /* Las cazas abiertas de esta corrida pueden cruzar el 45'. PI-12 no
+     mide el descanso —eso es PI-14, en otra corrida sin este piloto— así
+     que el míster pulsa SEGUIR y sigue jugando la segunda parte. */
+  await page.evaluate(() => {
+    clearInterval(window.__pi12HalfAuto);
+    window.__pi12HalfAuto = setInterval(() => {
+      const b = document.querySelector('.mviz__half-go');
+      if (b) b.click();
+    }, 140);
+  });
   let pi12U = null, pi12R = null;
   const pi12State0 = await arcState();
   if (pi12State0 && !pi12State0.finished) {
@@ -1039,6 +1059,184 @@ const runPi12Scenario = async () => {
   } else {
     check(false, `la corrida limpia de PI-12 no expuso un arcade jugable: ${JSON.stringify(pi12State0)}`);
   }};
+
+/* ---------- 9b-14. PI-14 — descanso real y segunda parte ----------
+   Corrida limpia: la cascada destructiva sigue jugando la primera parte
+   con el míster pulsando SEGUIR, mientras aquí se verifica la parada en
+   sí — overlay PCF5, cambio real por ALINEACIÓN y saque de centro de la
+   segunda parte. El salto a evento es una vía honesta del propio visor:
+   no cirurgía de estado ni teleporte fuera del reloj del partido. */
+const runPi14Scenario = async () => {
+  await page.evaluate(() => localStorage.clear());
+  const boot14 = await bootPartida(page, { url, sink: { errors } });
+  check(boot14 && boot14.booted, `la corrida limpia de PI-14 no arrancó: ${JSON.stringify(boot14)}`);
+  if (!boot14 || !boot14.booted) return;
+  await page.evaluate(() => PCF.league.matchCfgSet({ speed: 1 }));
+  await sembrar(page, SEED);
+  await page.evaluate(() => {
+    const b = document.createElement('button');
+    b.dataset.open = 'partido';
+    document.body.appendChild(b); b.click(); b.remove();
+  });
+  await page.waitForTimeout(700);
+  await page.click('#match-actions [data-action="interactive"]');
+  await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+  console.log('  pi14: corrida limpia montada para el descanso');
+
+  const rush = await page.evaluate(() => {
+    const c = PCF.matchviz.active();
+    if (!c) return null;
+    c.setSpeed(4);
+    const jumps = [];
+    for (let i = 0; i < 90 && !c.state().halftime && !c.state().finished; i++) {
+      const nm = c.jumpNext();
+      jumps.push(nm);
+      if (nm == null) break;
+    }
+    const s = c.state();
+    return {
+      jumps: jumps.length, last: jumps.slice(-5), min: s.min,
+      halftime: !!s.halftime, halfDone: !!s.halfDone, paused: !!s.paused,
+      finished: !!s.finished, arcade: s.arcade ? { half: s.arcade.half, poss: s.arcade.poss, ball: s.arcade.ball } : null,
+    };
+  });
+  check(rush && rush.halftime === true && rush.min === 45 && rush.paused === true && !rush.finished,
+    `el salto a evento no dejó el partido detenido en el descanso: ${JSON.stringify(rush)}`);
+  check(rush && rush.arcade && rush.arcade.half === 1,
+    `el arcade no expone que la parada pertenece a la primera parte: ${JSON.stringify(rush && rush.arcade)}`);
+  if (!rush || !rush.halftime) return;
+
+  const halfDom = await page.evaluate(() => {
+    const box = document.querySelector('.mviz__halfbox');
+    const txt = box ? box.textContent.replace(/\s+/g, ' ').trim() : '';
+    return {
+      visible: !!(box && !box.closest('.mviz__half').hidden),
+      txt,
+      score: !!document.querySelector('.mviz__half-score'),
+      align: !!document.querySelector('.mviz__half-changes'),
+      go: !!document.querySelector('.mviz__half-go'),
+    };
+  });
+  check(halfDom.visible && halfDom.txt.indexOf('Final de la primera parte') === 0 && halfDom.score && halfDom.align && halfDom.go,
+    `la pantalla del descanso no tiene la gramática PCF5: ${JSON.stringify(halfDom)}`);
+
+  const frozen0 = await arcState();
+  await page.waitForTimeout(650);
+  const frozen1 = await arcState();
+  check(frozen0 && frozen1 && frozen0.min === frozen1.min &&
+    JSON.stringify(frozen0.ball) === JSON.stringify(frozen1.ball),
+    `el descanso no congeló reloj y balón: ${JSON.stringify({ frozen0, frozen1 })}`);
+
+  /* ALINEACIÓN abre el panel real de cambios. Se hace una sustitución
+     ordinaria (no lesionada ni forzada): la prueba del slice es que el
+     descanso usa exactamente la misma vía liveSub del partido. */
+  await page.click('.mviz__half-changes');
+  await page.waitForTimeout(280);
+  check(await page.locator('.mviz__panel:not([hidden])').count() === 1,
+    'ALINEACIÓN no abrió el panel real de cambios durante el descanso');
+  const pick14 = await page.evaluate(() => {
+    const L = PCF.league;
+    const bench = L.liveBench();
+    for (let i = 0; i < L.state.xi.length; i++) {
+      const out = L.player(L.state.xi[i]);
+      if (!out || out.pos === 'POR') continue;
+      const inn = bench.find(p => p.pos !== 'POR' && p.pos === out.pos) ||
+        bench.find(p => p.pos !== 'POR') || bench[0];
+      if (inn) return {
+        i, outId: out.id, outName: out.short, inId: inn.id, inName: inn.short,
+        pos: out.pos, subs: (L.liveMatch().subs || []).length,
+      };
+    }
+    return null;
+  });
+  check(pick14, 'no hay una sustitución real disponible en el descanso');
+  if (pick14) {
+    await page.locator(`[data-action="viz-out"][data-arg="${pick14.i}"]`).first().click();
+    await page.waitForTimeout(140);
+    await page.locator(`[data-action="viz-in"][data-arg="${pick14.inId}"]`).first().click();
+    await page.waitForTimeout(360);
+    const post14 = await page.evaluate(() => {
+      const L = PCF.league, lm = L.liveMatch();
+      return { xi: L.state.xi.slice(), subs: lm ? (lm.subs || []).slice() : [] };
+    });
+    check(post14.xi[pick14.i] === pick14.inId,
+      `el once no heredó el cambio del descanso: slot ${pick14.i} quedó ${post14.xi[pick14.i]} en vez de ${pick14.inId}`);
+    check(post14.subs.length === pick14.subs + 1 &&
+      post14.subs.some(x => String(x.outId) === String(pick14.outId) && String(x.inId) === String(pick14.inId)),
+      `liveSub no registró el cambio del descanso: ${JSON.stringify(post14.subs)}`);
+    console.log('  pi14 cambio descanso:', pick14.outName, '→', pick14.inName, JSON.stringify(post14.subs.slice(-1)[0]));
+  }
+  if (await page.locator('.mviz__panel:not([hidden])').count()) {
+    await page.locator('.mviz__half-changes').first().click();
+    await page.waitForTimeout(150);
+  }
+
+  await page.evaluate(() => { const c = PCF.matchviz.active(); if (c) c.setSpeed(4); });
+  await page.click('.mviz__half-go');
+  const ko14 = await page.evaluate(() => {
+    const c = PCF.matchviz.active();
+    const s = c && c.state();
+    const box = document.querySelector('.mviz__halfbox');
+    return s && s.arcade ? {
+      halftime: !!s.halftime, paused: !!s.paused, min: s.min,
+      overlayGone: !box, half: s.arcade.half, poss: s.arcade.poss,
+      restart: s.arcade.restart, ball: s.arcade.ball, side: s.arcade.side,
+    } : null;
+  });
+  check(ko14 && ko14.halftime === false && ko14.paused === false && ko14.overlayGone === true && ko14.half === 2,
+    `SEGUIR no reanudó la segunda parte: ${JSON.stringify(ko14)}`);
+  check(ko14 && ko14.poss === 'r' && ko14.restart && ko14.restart.k === 'centro' && ko14.restart.side === 'r' &&
+    Math.abs(ko14.ball[0] - 50) < 4 && Math.abs(ko14.ball[1] - 31) < 4,
+    `la segunda parte no arrancó con el saque de centro del equipo que no movió primero: ${JSON.stringify(ko14)}`);
+
+  await page.waitForTimeout(900);
+  const moving14 = await arcState();
+  check(moving14 && moving14.min > 45 && moving14.half === 2 && moving14.paused === false,
+    `el reloj no volvió a correr en la segunda parte: ${JSON.stringify(moving14)}`);
+  if (pick14) {
+    const keep14 = await page.evaluate(({ slot, inId, outId }) => {
+      const L = PCF.league;
+      const mv = PCF.matchviz.active();
+      const arc = mv && mv.state().arcade;
+      return {
+        xiOk: L.state.xi[slot] === inId,
+        outGone: !L.state.xi.some(id => String(id) === String(outId)),
+        ctl: arc ? arc.ctl : null, half: arc ? arc.half : null,
+      };
+    }, { slot: pick14.i, inId: pick14.inId, outId: pick14.outId });
+    check(keep14.xiOk === true && keep14.outGone === true,
+      `la reanudación resucitó al saliente o perdió al entrante: ${JSON.stringify(keep14)}`);
+  }
+
+  /* Continuación limpia: no hay un segundo descanso y el partido abierto
+     compromete su final por la misma vía del salto a evento. */
+  const fin14 = await page.evaluate(() => {
+    const c = PCF.matchviz.active();
+    if (!c) return null;
+    for (let i = 0; i < 100 && !c.state().finished; i++) c.jumpNext();
+    const s = c.state();
+    return { finished: !!s.finished, halftime: !!s.halftime, min: s.min, half: s.arcade && s.arcade.half };
+  });
+  await page.waitForTimeout(850);
+  const off14 = await page.evaluate(() => {
+    const lm = PCF.league.state.lastMatch;
+    return {
+      live: !!PCF.league.liveMatch(),
+      descansos: lm ? lm.events.filter(e => e.key === 'Descanso').length : null,
+      events: lm ? lm.events.length : null,
+    };
+  });
+  const fin14b = await page.evaluate(() => {
+    const c = PCF.matchviz.active();
+    const s = c && c.state();
+    return s ? { finished: !!s.finished, halftime: !!s.halftime, min: s.min, half: s.arcade && s.arcade.half } : null;
+  });
+  check(fin14b && fin14b.finished === true && fin14b.halftime === false && fin14b.half === 2,
+    `la segunda parte no llegó limpia al final: ${JSON.stringify({ fin14, fin14b })}`);
+  check(off14 && off14.live === false && off14.descansos === 1,
+    `la crónica comprometida perdió o duplicó el descanso: ${JSON.stringify(off14)}`);
+  console.log('  pi14 final:', JSON.stringify({ fin14, off14 }));
+};
 const pi10HuntStart = Date.now();
 const pi10FoulsSeen = new Set();
 let pi10CausalTrials = 0;
@@ -2622,7 +2820,13 @@ check(stEnd && stEnd.stats.lateral >= 1 && stEnd.stats.corner >= 1,
 /* pitido final: el partido compromete y el gol jugado queda en la crónica */
 await page.evaluate(() => {
   const c = PCF.matchviz.active();
-  if (c) { c.setSpeed(4); for (let i = 0; i < 90 && !c.state().finished; i++) c.jumpNext(); }
+  if (c) {
+    c.setSpeed(4);
+    for (let i = 0; i < 90 && !c.state().finished; i++) {
+      if (c.state().halftime) c.resumeHalf();
+      else c.jumpNext();
+    }
+  }
 });
 await page.waitForTimeout(900);
 const end = await page.evaluate(() => ({
@@ -2727,6 +2931,10 @@ check(pers.ok === true && pers.hg === pers.h0, `el resultado jugado no persisti�
 /* PI-12 en corrida limpia: no contamina la cascada destructiva compartida
    y aun así verifica el saque en el harness propio del interactivo. */
 await runPi12Scenario();
+
+/* PI-14 en otra corrida limpia: la parada del 45' se mide sin que la
+   cascada destructiva tenga que pagar medio partido de reloj lento. */
+await runPi14Scenario();
 
 console.log('\n=== RESUMEN ===');
 console.log('errores consola:', errors.length);

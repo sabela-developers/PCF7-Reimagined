@@ -1,6 +1,55 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-52/PI-14 descanso real y segunda parte (sesión 92)
+
+**Hecho**: el «Descanso» del 45' deja de ser una línea más de la crónica.
+En el partido visual/interactivo es una parada real calcada a PCF5: el
+reloj y la capa arcade se congelan, el césped muestra FINAL PRIMERA PARTE
+con el marcador y el míster puede abrir ALINEACIÓN o pulsar SEGUIR.
+
+- Cambios en la parada por la vía real ya existente (`liveSub`): el tramo
+  restante se re-sortea con el nuevo once y no hay una ventana paralela ni
+  un formulario inventado. La verificación end-to-end hizo Sanz → Roteta
+  en el minuto 45 dentro del propio descanso.
+- SEGUIR reordena el dibujo, limpia los restos de la jugada cortada por el
+  descanso (gol, falta, penalti, balón parado, carga/regate/entrada) y
+  reanuda con saque de centro del equipo que no había movido primero. La
+  capa arcade queda en `half=2` y el reinicio observable es
+  `{k:'centro', side:'r'}` en el caso local del fixture.
+- La frontera temporal queda exacta: si un frame a ×4 cruzaba el 45' por
+  décimas, el avance se capa en 45 en lugar de retroceder después el
+  reloj. Además los destellos clampean su progreso para que ningún efecto
+  nacido en la frontera pueda producir radios SVG negativos.
+- i18n ×7 del rótulo, estilos PCF5 de la pieza sobre el césped y capturas
+  de aprobación `capturas/f52-interactivo-descanso-{1920,1440}.png`.
+
+**Harnesses endurecidos** sin falsear la feature: las corridas largas que
+no están midiendo PI-14 pulsan SEGUIR si su caza cruza el descanso
+(interactivo, visual y capturas de preps PI-7…PI-13); el salto al 45' del
+smoke visual reanuda por el botón correcto; y la medición de pausa por
+tecla quita antes el foco del botón oculto que podía comerse el `keydown`.
+
+**Verificación**:
+- `node tools/visual/smoke-partido-interactivo.mjs http://127.0.0.1:5194/ 7`
+  → **0 fallos / 0 errores de consola** en el intento 3/3
+  (`logs/pi14-smoke-intento3b.log`). PI-14 quedó probado en la corrida
+  limpia: parada, cambio real en el descanso, segunda parte, final
+  comprometido y un solo «Descanso».
+- Tras el ajuste final de la frontera, `node tools/visual/smoke-partido-visual.mjs
+  http://127.0.0.1:5194/ 21` → **0 fallos / 0 errores JS**
+  (`logs/pi14-smoke-visual2.log`), incluidos los controles de velocidad ×4,
+  final, paridad y V3.
+- Sonda natural interactiva posterior al ajuste: el reloj llega jugando a
+  `{min:45, halftime:true, half:1}`, SEGUIR reanuda con
+  `{half:2, restart:{k:'centro', side:'r'}}` y el partido avanza sin
+  errores (`logs/pi14-natural-probe.log`).
+- `npm test` → 171/171 (`logs/pi14-npmtest-final.log`); `npm run build`
+  → OK (`logs/pi14-npmbuild-final.log`).
+
+**Espera**: la tarea queda POR APROBAR hasta el OK del usuario a las dos
+capturas del descanso.
+
 ## 2026-12-30 — F-51/PI-13 falta directa jugada (sesión 91)
 
 **Hecho**: la falta fuera del área del partido interactivo deja de ser una

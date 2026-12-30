@@ -490,3 +490,49 @@ harness debe probar una falta manual del usuario, la presentación, la barrera,
 la resolución honesta y una ejecución rival automática. La prueba puede vivir
 en la corrida limpia final compartida con PI-12 para no alargar el harness con
 otro partido completo.
+
+
+## PI-14 — descanso real y segunda parte (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+El original interrumpe el partido con la pantalla **FINAL PRIMERA PARTE**,
+permite entrar en ALINEACIÓN y hacer un cambio real antes de volver, y el
+botón SEGUIR reanuda la segunda parte (`docs/PCF5-100.md`, item de
+sustitución en partido: editor de alineación desde la pantalla del descanso,
+intercambio verificado y «SEGUIR reanuda la 2ª parte»). Además el interactivo
+arranca con un saque de centro (`docs/PCF5-log.md`, 2026-11-19). En nuestro
+motor la crónica ya emite el evento fijo «Descanso» al 45', pero el visor lo
+trata como una línea más y el interactivo sigue corriendo: este slice convierte
+ese minuto en una pausa jugable.
+
+Reglas del slice:
+
+1. **Parada real al 45'**: cuando se narra «Descanso» el reloj y la capa
+   arcade quedan congelados. No es una línea informativa más: el balón deja
+   de moverse y el estado expone el descanso hasta reanudar.
+2. **Pantalla de descanso con gramática PCF5**: sobre el césped aparece el
+   rótulo «Final de la primera parte», marcador del momento si lo da la
+   presentación exterior, botón «Seguir» y acceso visible a Cambios. Nada de
+   formulario ni texto de relleno; la pieza usa el mismo acabado de banda/
+   carta del partido.
+3. **Cambios en el descanso**: el panel de cambios ya existente puede
+   abrirse durante la parada y una sustitución hecha ahí usa la vía real
+   `liveSub` — mismo tope, mismos inhabilitados, sin cupo extra. La
+   reanudación no puede resucitar al jugador retirado ni dejar un control
+   fantasma.
+4. **Segunda parte desde el centro**: al seguir, los jugadores vuelven a su
+   dibujo y el balón nace en el centro con saque del equipo que no movió
+   primero en nuestro modelo. En el interactivo la posesión inicial de la
+   segunda parte es real y controlable; no hay teleporte posterior ni doble
+   descanso.
+5. **Observabilidad**: `state()` expone `halftime` y, en arcade,
+   `half`/contadores suficientes para saber si el partido está en la pausa,
+   si ya se reanudó y quién sacó. El harness debe verificar congelación,
+   presentación, cambio real durante el descanso, saque de centro de la
+   segunda parte y continuación limpia hasta el final.
+
+Criterio jugable: al llegar al 45' el partido se detiene de verdad; el míster
+puede hacer un cambio por la vía real o seguir, y la segunda parte arranca
+desde el centro sin romper marcador, crónica, expulsados ni lesionados.
+`smoke-partido-interactivo.mjs` debe probarlo end-to-end en una corrida
+limpia compartida, sin alargar innecesariamente la cascada destructiva.

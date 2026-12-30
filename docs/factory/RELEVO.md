@@ -1,4 +1,58 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 92 — **F-52/PI-14 POR APROBAR**:
+implementación y verificación cerradas; falta solo el OK visual del usuario).
+
+## Estado
+
+**F-52/PI-14 cerrada y POR APROBAR**. No queda trabajo a medias de la
+tarea. Las capturas de aprobación son
+`capturas/f52-interactivo-descanso-{1920,1440}.png`.
+
+**Qué quedó implementado**:
+- El «Descanso» del 45' es una parada real (`halftime`/`halfDone`): reloj
+  y arcade congelados, pantalla FINAL PRIMERA PARTE sobre el césped con
+  marcador, botón ALINEACIÓN por la vía real de cambios y botón SEGUIR.
+- Los cambios hechos en el descanso usan `liveSub` y pesan en el tramo
+  restante; no hay sustitución paralela. SEGUIR reordena el dibujo, limpia
+  restos de jugada y arranca la segunda parte con `arc.half=2` y saque de
+  centro del equipo que no movió primero.
+- La frontera del 45' queda exacta incluso a ×4: el frame se capa en 45 y
+  no retrocede el reloj. Los destellos quedan clampeados contra cualquier
+  resto no monótono, cerrando la regresión de radios SVG negativos.
+- `state()` expone `halftime`/`halfDone` y el arcade expone `half`;
+  `ctl.resumeHalf()` reanuda. `app.js` restaura el texto del botón Pausa.
+  i18n ×7 y estilos del overlay incluidos.
+
+**Verificación final**:
+- `node tools/visual/smoke-partido-interactivo.mjs http://127.0.0.1:5194/ 7`
+  → **0 fallos / 0 errores de consola** en el intento 3/3
+  (`logs/pi14-smoke-intento3b.log`). PI-14 probado end-to-end: parada,
+  cambio Sanz → Roteta `{min:45, outId:Q1333238, inId:Q3825419, slot:1}`,
+  reanudación `{half:2}`, final comprometido y un solo «Descanso».
+- Después del ajuste de frontera/radios: `node tools/visual/smoke-partido-visual.mjs
+  http://127.0.0.1:5194/ 21` → **0 fallos / 0 errores JS**
+  (`logs/pi14-smoke-visual2.log`).
+- Sonda natural interactiva posterior al ajuste: llegada jugando a
+  `{min:45, halftime:true, half:1}`, SEGUIR con
+  `{half:2, restart:{k:'centro', side:'r'}}`, avance posterior y 0 errores
+  (`logs/pi14-natural-probe.log`).
+- `npm test` → 171/171 (`logs/pi14-npmtest-final.log`).
+- `npm run build` → OK (`logs/pi14-npmbuild-final.log`; warnings clásicos
+  de scripts no module esperados).
+
+**Commit de cierre**: esta documentación y el árbol F-52 se entregan en el
+commit de la sesión en rama `factory` como `factory F-52: partido interactivo
+PI-14 — descanso y segunda parte` (subject final sin tildes si hace falta,
+trailer Devin; consultar `git log` para el hash). Nunca hacer `git push`.
+
+**Siguiente ciclo**: esperar el OK visual del usuario a las capturas. Si no
+hay corrección, arrancar leyendo `PRIORIDAD-VISUAL.md` (manda sobre todo),
+`CICLO.md`, este relevo, BACKLOG y VISUAL; no asumir automáticamente otra PI
+mientras la prioridad visual tenga pendientes.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 91 — **F-51/PI-13 POR APROBAR**: falta
 directa jugada; harness verde 0 fallos/0 errores, tests 171/171, build OK,
 capturas limpias listas).

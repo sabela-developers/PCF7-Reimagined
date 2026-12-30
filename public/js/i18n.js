@@ -775,6 +775,7 @@ PCF.i18n = (() => {
     "Expulsado": ["Espulso", "Expulsé", "Des Feldes verwiesen", "Wyrzucony", "Удалён", "退場", "被罚下"],
     "El expulsado no puede ser sustituido": ["L'espulso non può essere sostituito", "L'expulsé ne peut pas être remplacé", "Ein Spieler mit Platzverweis kann nicht ersetzt werden", "Wyrzucony nie może zostać zastąpiony", "Удалённого нельзя заменить", "退場選手は交代できません", "被罚下球员不能被替换"],
     "Descanso": ["Intervallo", "Mi-temps", "Halbzeit", "Przerwa", "Перерыв", "ハーフタイム", "中场休息"],
+    "Final de la primera parte": ["Fine del primo tempo", "Fin de la première mi-temps", "Ende der ersten Halbzeit", "Koniec pierwszej połowy", "Конец первого тайма", "前半終了", "上半场结束"],
     "Cambios": ["Cambi", "Changements", "Wechsel", "Zmiany", "Замены", "交代", "换人"],
     "Cambios en directo": ["Cambi in diretta", "Changements en direct", "Live-Wechsel", "Zmiany na żywo", "Замены в прямом эфире", "ライブ交代", "实时换人"],
     "Sale::campo": ["Esce", "Sort", "Raus", "Schodzi", "Уходит", "退場", "下场"],

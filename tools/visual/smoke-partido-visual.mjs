@@ -255,8 +255,20 @@ console.log(JSON.stringify({ antes: preJump.min, nextEra: preJump.nextEventMin, 
 check(preJump.nextEventMin != null, 'salto: el partido abierto conoce el próximo evento (peek)');
 check(postJump.min >= preJump.nextEventMin, 'salto: el reloj alcanzó el minuto del evento');
 check(postJump.eventsDone > preJump.eventsDone, 'salto: el evento se emitió');
-await page.locator('[data-action="viz-pause"]').first().click();   // reanuda
+if (postJump.halftime) await page.locator('.mviz__half-go').first().click();   // el descanso se reanuda por SEGUIR
+else await page.locator('[data-action="viz-pause"]').first().click();   // reanuda
 await page.waitForTimeout(100);
+/* PI-14: si este salto no cayó exactamente en el 45', la tanda ×4 sí lo
+   cruzará. Este harness mide velocidad/final del modo visual, no la
+   parada del descanso (verificada en el interactivo), así que el míster
+   pulsa SEGUIR cuando la pantalla aparezca. */
+await page.evaluate(() => {
+  clearInterval(window.__vizHalfAuto);
+  window.__vizHalfAuto = setInterval(() => {
+    const b = document.querySelector('.mviz__half-go');
+    if (b) b.click();
+  }, 140);
+});
 
 /* ---------- 8. Velocidades ---------- */
 console.log('\n=== 8. VELOCIDADES ===');
