@@ -8,7 +8,7 @@ $devinCmd = Get-Command devin -ErrorAction SilentlyContinue
 if ($devinCmd) {
     $devin = $devinCmd.Source
 } else {
-    $devin = Join-Path $env:LOCALAPPDATA "devin\cliin\devin.exe"
+    $devin = Join-Path $env:LOCALAPPDATA "devin\cli\bin\devin.exe"
 }
 if (-not (Test-Path $devin)) { Write-Host "No se encuentra devin.exe ni en PATH ni en $devin"; exit 1 }
 Write-Host "Usando devin: $devin"
@@ -61,7 +61,7 @@ Set-Content -Path docs\factory\PRIORIDAD-VISUAL.md -Value $visual -Encoding UTF8
 
 while (-not (Test-Path STOP)) {
     $base = "Lee primero docs/factory/PRIORIDAD-VISUAL.md, que manda sobre todo lo demas."
-    if (Test-Path docsactory\CICLO.md) {
+    if (Test-Path docs\factory\CICLO.md) {
         $tarea = "$base Despues lee docs/factory/CICLO.md y docs/factory/RELEVO.md y ejecuta un ciclo."
     } else {
         $tarea = "$base Despues lee prompt-devin.md y haz lo que dice. Si hay trabajo a medias, continualo."
