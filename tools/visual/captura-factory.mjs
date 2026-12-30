@@ -128,6 +128,9 @@
          copa abierta: tira con selector de ronda, cajas IDA/VUELTA/
          TOTAL y panel PARTICIPANTES con la fila del mánager (la
          captura de PV-19).
+         'pi7' = partido interactivo jugándose solo hasta la primera
+         falta real de la capa de entradas: la captura coge el libre
+         detenido y el destello disciplinario del contacto (F-45).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -1210,6 +1213,27 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('c');
     await page.waitForTimeout(360);
+  }
+
+  if (prep === 'pi7') {
+    /* F-45: la evidencia visual de PI-7 no es un panel sino la propia
+       entrada. El partido corre sin input (la simulación viva) y la
+       captura cae durante la falta — balón parado, equipos recompuestos
+       y destello de infracción todavía en pantalla. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    let foul = null;
+    for (let i = 0; i < 120 && !foul; i++) {
+      await page.waitForTimeout(140);
+      foul = await page.evaluate(() => {
+        const a = PCF.matchviz.active() && PCF.matchviz.active().state().arcade;
+        return a && a.foul ? { foul: a.foul, lastTackle: a.lastTackle } : null;
+      });
+    }
+    if (!foul) console.log(`[${tag}] aviso: no hubo falta observable en la ventana de captura`);
+    else console.log(`[${tag}] falta capturada: ${JSON.stringify(foul.lastTackle || {})}`);
   }
 
   if (prep === 'club') {

@@ -1,6 +1,42 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-45/PI-7 entradas, faltas y disciplina real (sesión 85)
+
+**Hecho**: el robo por contacto del interactivo deja de ser automático.
+Cuando un defensor llega al portador se juega una entrada contextual:
+distancia y timing del zarpazo, ángulo frontal/por detrás, velocidad
+relativa y EN/VE/CA del defensor contra la protección AG/CA/VE del
+atacante. La C sigue siendo sprint/regate en ataque y se convierte en
+entrada manual al defender; si el míster no la pulsa, la contención de
+la IA acaba entrando y el partido continúa «jugando solo».
+
+- Tres resultados honestos: entrada limpia con robo, entrada fallida que
+  deja al defensor vendido un instante y falta que congela la jugada y
+  reinicia con libre para el perjudicado.
+- La dureza nace de la geometría y la carrera: falta simple, amarilla,
+  segunda amarilla o roja. Las tarjetas del interactivo ya no salen del
+  sorteo fijo de la previa; se integran en la crónica oficial viva y en
+  `matchStats`/sanciones cuando el infractor es real del usuario.
+- `state().arcade` expone `lastTackle` con probabilidades, geometría,
+  infractor/víctima, tarjeta y contadores por equipo — el harness juega
+  la mecánica sin inyectar resultados.
+- Fix real descubierto por la integración: `recordMatchStats` ya no usa
+  solo el once final; reconstruye participantes y minutos de las
+  sustituciones, así una tarjeta o un gol de un jugador retirado siguen
+  contando en su partido.
+- Harness PI-7 endurecido: colector pasivo de entradas, entrada manual
+  observada con la C, entrada limpia frontal, falta dura por detrás con
+  reinicio, crónica oficial y tarjeta integrada. También se corrigieron
+  varias carreras del propio harness (posesión inicial medida congelando el
+  saque, desplazamiento según el lado real del ataque, retoma honesta de
+  auto-selección y control firme del experimento de regate).
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores de
+consola · `npm test` 171/171 · `npm run build` OK. Capturas
+`capturas/f45-interactivo-entrada-{1920,1440}.png`. Tarea **POR APROBAR**
+a espera del OK del usuario.
+
 ## 2026-12-30 — F-44/PI-6 regate y protección con la tecla C (sesión 84)
 
 **Hecho**: la C deja de ser solo sprint en el interactivo. Al pulsarla

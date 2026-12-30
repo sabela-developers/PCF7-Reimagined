@@ -1,48 +1,61 @@
 # RELEVO — estado de la software factory
-Actualizado: 2026-12-30 (sesión 84 — **F-44/PI-6 POR APROBAR**:
-regate y protección con la tecla C, harness verde, tests 171/171,
-build OK).
+Actualizado: 2026-12-30 (sesión 85 — **F-45/PI-7 POR APROBAR**:
+entradas, faltas y disciplina real del partido interactivo; harness
+verde, tests 171/171, build OK).
 
 ## Estado
 
-**F-44/PI-6 cerrada y POR APROBAR** (a falta del OK del usuario a las
-capturas `capturas/f44-interactivo-regate-{1920,1440}.png`). No queda
-nada a medias. Intentos: 2/3 — el primero cayó por la flake ya conocida
-de doble caza PI-3 y el segundo quedó verde completo.
+**F-45/PI-7 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f45-interactivo-entrada-{1920,1440}.png`). No queda
+nada a medias. La verificación terminó en verde tras endurecer varias
+carreras del propio harness —medir la posesión inicial congelando el
+saque y mover al controlado según el lado real del ataque—, hacer
+repetible la búsqueda jugada de una entrada limpia frontal y evitar
+que la auto-selección o una pérdida contaminen el experimento controlado
+de PI-6.
 
-**Qué quedó implementado** (detalle en BACKLOG F-44):
-- `matchviz.js`: la acción de sprint C dispara además un arranque de
-  regate una vez por enfriamiento cuando hay balón+dirección. Sin marca
-  clara es conducción protegida; con presionador cercano/delante se
-  resuelve duelo AG/VE/CA contra EN/VE del defensor.
-- Éxito y fracaso honestos: el presionador superado queda vendido un
-  instante y el atacante gana un pico de carrera; el fracaso separa el
-  balón a suelo suelto/expuesto, sin robo por decreto. AG acorta la
-  conducción durante el arranque.
-- Lectura visual corta (destello oro/rojo) y observabilidad completa:
-  `attrs.AG/CA`, `dribble`, `lastDribble` y contadores de arranques,
-  duelos ganados/perdidos/protegidos.
-- Fix real descubierto al probar atributos de un entrante: `viz-in` no
-  pasaba `params` a `subDot`, así que los suplentes caían a media 70
-  plana; ahora conservan sus atributos reales en el campo.
-- El harness cubre las dos ramas: duelo ganado con jugador real y
-  derrota controlada mediante cirugía de fixture (entrante AG/CA bajas,
-  VE alta) verificando chance baja, pérdida observada y separación del
-  balón.
+**Qué quedó implementado** (detalle en BACKLOG F-45):
+- Entrada contextual en `matchviz`: zarpazo final con timing, distancia,
+  frontal/por detrás, velocidad relativa y duelo EN/VE/CA contra
+  AG/CA/VE. La geometría del ángulo se fija al iniciar la entrada para
+  que el contacto superpuesto no la convierta en ruido.
+- La C defiende: entrada manual contextual cuando el controlado está
+  cerca del portador rival, con prioridad sobre la contención
+  automática. Si el míster no la pulsa, la IA entra tras sostener la
+  presión y el partido sigue «jugando solo».
+- Tres resultados honestos: limpia/robo, fallo/defensor vendido y falta
+  con jugada congelada + libre para el perjudicado. Destellos y traza
+  `entrada*`/`falta`/`libre`.
+- Disciplina jugada: severidad por ángulo/carrera/EN, libro de
+  amarillas, segunda amarilla y roja. En modo arcade desaparece el
+  sorteo disciplinario fijo de la previa; `liveArcadeFoul` integra la
+  falta y la tarjeta en la crónica oficial viva sin hacerlas
+  retractables.
+- Observabilidad completa en `state().arcade`: `lastTackle` con
+  probabilidades/geometría/infractor/víctima/tarjeta y contadores de
+  entradas ganadas/perdidas, faltas y tarjetas por equipo.
+- Fix de integración descubierto por el harness: `recordMatchStats`
+  reconstruye participantes y minutos de las sustituciones. Una tarjeta
+  o un gol de un jugador retirado ya no desaparecen del partido; las
+  estimaciones se ponderan por minutos.
+- Harness PI-7: colector pasivo, entrada manual real con la C, entrada
+  limpia frontal buscada sin inyectar resultado, falta dura por detrás
+  con reanudación, crónica viva y tarjeta en `matchStats` (`cardTa` cuando la dureza
+  la produce — no se fuerza el azar).
 
-**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores
-de consola · `npm test` 171/171 · `npm run build` OK. Capturas revisadas:
-`capturas/f44-interactivo-regate-{1920,1440}.png` — se ven la placa PI-5,
-la pista «Regate y rápido» y el flash del arranque durante la jugada.
+**Verificación**: `node tools/visual/smoke-partido-interactivo.mjs
+http://localhost:5187/` → 0 fallos / 0 errores de consola · `npm test`
+171/171 · `npm run build` OK · capturas generadas con el prep `pi7`:
+`capturas/f45-interactivo-entrada-{1920,1440}.png`.
 
 **Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
-cola (las PV-01→PV-30 y PI-4/PI-5/PI-6 siguen POR APROBAR del usuario).
-Al abrir la próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el
-usuario no ha dictado nueva prioridad, continuar la fase PI con el
-siguiente slice del partido interactivo — candidatos naturales según la
-evidencia PCF5 ya inspeccionada: faltas/entradas, protección de balón
-más rica, o presentación de eventos con fotos tipo flash de gol.
-Materializar la tarea elegida en BACKLOG antes de ejecutarla.
+cola (las PV-01→PV-30 y PI-4/PI-5/PI-6/PI-7 siguen POR APROBAR del
+usuario). Al abrir la próxima sesión: leer PRIORIDAD-VISUAL.md y
+BACKLOG; si el usuario no ha dictado nueva prioridad, continuar la fase
+PI materializando antes el siguiente slice en BACKLOG. Candidatos
+naturales según la evidencia PCF5: consecuencia inmediata de expulsión/
+penaltis dentro del área, lesiones en las faltas, o presentación de
+eventos con flashes/fotos tipo gol.
 
 ## Relevo anterior
 

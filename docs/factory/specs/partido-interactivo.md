@@ -159,3 +159,51 @@ arranque, superar a un presionador cuando la ejecución gana y sufrir la
 pérdida/separación cuando fuerza un mal regate. `smoke-partido-interactivo.mjs`
 debe probar disparo de la acción, efecto de atributos, éxito/fracaso y
 persistencia del resto del flujo interactivo.
+
+## PI-7 — entradas y faltas (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+El simulador propio exige entrada/interceptación contextual —distancia,
+ángulo, velocidad relativa, timing, atributo defensivo y riesgo de falta—
+y advierte que una entrada fallida deja al defensor fuera de la jugada
+(`02_REQUIREMENTS.md` ACT-007/ACT-012, `04_SIMULATION_AND_PHYSICS.md` §7,
+`05_PLAYER_ATTRIBUTES.md` Tackling/Composure/Balance). El PCF5 real tiene
+faltas, tarjetas, expulsiones, lesiones y penaltis como sucesos del partido
+interactivo (`PCF5-log` 2026-11-12: FALTA→CAMBIO, tarjeta roja/ama,
+`img\partido\tarjeta roja/ama.bmp`, tabla de eventos con penalti según
+falta fuera/dentro del área).
+
+Reglas del slice:
+
+1. **El robo por contacto deja de ser automático**: cuando un defensor
+   llega al portador se resuelve una entrada. EN manda en la ejecución,
+   VE ayuda a llegar, CA estabiliza; el portador resiste con AG/CA/VE.
+   La geometría (distancia, por delante/por detrás, velocidad relativa)
+   y el timing modifican el resultado dentro de cotas legibles.
+2. **Entrada manual y de IA**: la C, además de sprint/regate, es la
+   entrada cuando el controlado defiende cerca del portador rival. Si el
+   jugador no la pulsa, el contacto sostenido acaba en una entrada de
+   contención — el partido sigue «jugando solo» como en PCF5. Los
+   defensores movidos por IA usan la misma resolución.
+3. **Tres resultados honestos**: entrada limpia (robo), entrada fallida
+   (el defensor queda vendido un instante y el atacante sigue) y falta.
+   La falta detiene la jugada y reinicia la posesión del equipo perjudicado
+   en el punto; no hay penaltis ni lesiones todavía en este slice.
+4. **Disciplina real**: cada falta calcula su dureza por geometría y
+   velocidad. Puede quedar en falta simple, amarilla, segunda amarilla o
+   roja directa. En el interactivo la disciplina ya no sale del sorteo
+   fijo de la previa: nace de estas entradas. Las tarjetas del usuario
+   entran en la crónica oficial, matchStats y sanciones por la vía de
+   `liveCommit`; las del rival quedan narradas con el nombre visible del
+   jugador ligero.
+5. **Lectura visual y observabilidad**: la entrada deja un destello corto
+   verde/rojo/oro según limpio/fallo/falta; `state().arcade` expone
+   `lastTackle` (resultado, probabilidades, geometría, infractor/víctima,
+   tarjeta) y contadores de entradas ganadas/perdidas/faltas/tarjetas por
+   equipo para que el harness lo juegue end-to-end.
+
+Criterio jugable: el usuario puede defender de verdad — llegar, temporizar
+la C y robar—; una entrada mala deja pasar al atacante y una entrada por
+detrás a velocidad puede costar falta y tarjeta oficial. El harness debe
+probar una entrada limpia, una falta controlada con su reinicio y la
+persistencia del resto del flujo interactivo.

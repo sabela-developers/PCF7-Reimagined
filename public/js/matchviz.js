@@ -555,6 +555,13 @@ PCF.matchviz = (() => {
       const keeperReachOf = gk => clamp((attrOf(gk, 'PO') - 70) / 85, -0.18, 0.34);
       const dribbleSkillOf = d => attrOf(d, 'AG') * 0.58 + attrOf(d, 'CA') * 0.22 + attrOf(d, 'VE') * 0.2;
       const defenderSkillOf = d => attrOf(d, 'EN') * 0.72 + attrOf(d, 'VE') * 0.28;
+      /* PI-7: la entrada es otro perfil contextual (Tackling/Composure del
+         simulador de referencia), no el mismo número del regate. EN manda,
+         VE ayuda a llegar y CA evita la entrada desesperada. */
+      const tackleSkillOf = d => attrOf(d, 'EN') * 0.68 + attrOf(d, 'VE') * 0.18 + attrOf(d, 'CA') * 0.14;
+      const protectSkillOf = d => attrOf(d, 'AG') * 0.52 + attrOf(d, 'CA') * 0.32 + attrOf(d, 'VE') * 0.16;
+      const sideTag = side => side === userSide ? 'u' : 'r';
+      const dotSpeed = d => Math.hypot(d.vx || 0, d.vy || 0);
       const moveTo = (d, tx, ty, step) => {
         const dx = tx - d.x, dy = ty - d.y, dd = Math.hypot(dx, dy);
         if (dd < 0.01) return;
@@ -586,7 +593,10 @@ PCF.matchviz = (() => {
         lastTouch: null, restart: null,
         manualCtl: 0, selCd: 0, autoMode: null,
         dribbleCd: 0, dribble: null, lastDribble: null,
-        stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0 },
+        pendingTackle: null, lastTackle: null, foul: null, books: new Map(),
+        stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0,
+          tacklesU: 0, tacklesR: 0, tackleWonU: 0, tackleWonR: 0, tackleLostU: 0, tackleLostR: 0,
+          foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0 },
         ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
       /* Traza breve de la capa para el harness (jugada verificable). */
@@ -598,8 +608,8 @@ PCF.matchviz = (() => {
       };
       /* Respiro tras robar: 1s de gracia para el usuario, medio paso para
          el rival — el robo instantáneo sobre el recién llegado amargaba. */
-      const gainU = d => { if (st.poss === 'r') st.stats.stealsU++; st.poss = 'u'; st.lastTouch = 'u'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 1.0; if (d) setCtl(d); trc('roba'); };
-      const gainR = d => { if (st.poss === 'u') st.stats.stealsR++; st.poss = 'r'; st.lastTouch = 'r'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 0.5; trc('pierde'); };
+      const gainU = (d, quiet) => { if (!quiet && st.poss === 'r') st.stats.stealsU++; st.poss = 'u'; st.lastTouch = 'u'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 1.0; if (d) setCtl(d); trc(quiet ? 'libre' : 'roba'); };
+      const gainR = (d, quiet) => { if (!quiet && st.poss === 'u') st.stats.stealsR++; st.poss = 'r'; st.lastTouch = 'r'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 0.5; trc(quiet ? 'libre' : 'pierde'); };
       const toFree = v => { st.poss = 'free'; st.holder = null; st.passTo = null; st.shot = null; st.ballV = v || null; };
       /* Saques: la banda es del que no tocó último; en el fondo manda la
          regla — último toque atacante, saque de puerta; defensor, córner.
@@ -717,6 +727,152 @@ PCF.matchviz = (() => {
           trc('regate-falla');
         }
       };
+      /* ---------- PI-7: entrada contextual, falta y disciplina ----------
+         La geometría se lee en el campo real del arcade: distancia al
+         portador, si el defensor entra por delante o por detrás según la
+         dirección de ataque/conducción, velocidad relativa y distancia
+         ideal de temporización. Las probabilidades quedan expuestas en
+         lastTackle: no hay porcentaje fijo aislado. */
+      const tackleGeom = (def, h) => {
+        const dx = h.x - def.x, dy = h.y - def.y;
+        const dist = Math.max(0.01, Math.hypot(dx, dy));
+        const hs = dotSpeed(h);
+        const ax = h.side === userSide ? mir : -mir;
+        const vdx = hs > 0.01 ? (h.vx || 0) / hs : 0;
+        /* «Por detrás» se juzga en la dirección de la jugada. La velocidad
+           solo matiza el ángulo cuando el portador ya va hacia la meta que
+           ataca; si está girando o reculando, no convierte una entrada por
+           la espalda en frontal por un frame de transición. */
+        const ad = hs > 1.4 && vdx * ax > 0.35
+          ? { x: (h.vx || 0) / hs, y: (h.vy || 0) / hs }
+          : { x: ax, y: 0 };
+        /* vector portador→defensor proyectado en la dirección de ataque:
+           positivo = el defensor está delante; negativo = entra por detrás. */
+        const ahead = ((def.x - h.x) * ad.x + (def.y - h.y) * ad.y) / dist;
+        const rel = Math.hypot((def.vx || 0) - (h.vx || 0), (def.vy || 0) - (h.vy || 0));
+        return {
+          dist, ahead,
+          frontal: clamp(ahead, 0, 1), behind: clamp(-ahead, 0, 1),
+          rel, holderSpeed: hs,
+          timing: clamp(1 - Math.abs(dist - 1.9) / 1.8, 0, 1),
+        };
+      };
+      const tacklePid = d => d && d.p && d.p.id != null ? d.p.id : null;
+      const foulBookKey = d => `${d.side}:${tacklePid(d) || ('slot' + d.slot)}`;
+      const commitFoul = (def, h, g, manual, hard) => {
+        const offTag = sideTag(def.side) === 'u' ? 'U' : 'R';
+        const vicTag = sideTag(h.side);
+        st.stats['fouls' + offTag]++;
+        const severity = clamp(g.behind * 0.46 + g.rel / 34 + (hard ? 0.28 : 0) + (72 - attrOf(def, 'EN')) / 240, 0, 1);
+        let card = null, second = false;
+        /* Una entrada máxima por detrás y a velocidad no puede quedar
+           impune la mitad de las veces: la tarjeta sigue sin ser decreto,
+           pero la dureza extrema casi siempre se paga. */
+        if (rnd() < clamp(0.08 + severity * 0.56 + (hard ? 0.12 : 0), 0.04, 0.78)) card = 'yellow';
+        if (severity > 0.78 && rnd() < 0.16) card = 'red';
+        const bk = foulBookKey(def);
+        if (card === 'yellow') {
+          if (st.books.get(bk) === 'yellow') { card = 'red'; second = true; }
+          else st.books.set(bk, 'yellow');
+        }
+        if (card === 'red') st.books.set(bk, 'red');
+        if (card === 'yellow') st.stats['yellow' + offTag]++;
+        if (card === 'red') st.stats['red' + offTag]++;
+        st.foul = {
+          t: 1.05, side: vicTag,
+          x: clamp(ball.x, 4, FW - 4), y: clamp(ball.y, 4, FH - 4),
+          offender: def,
+        };
+        spawnFx(ball.x, ball.y, card === 'red' ? '#ef4444' : card ? '#facc15' : '#fb923c', 1.0, card ? 6.2 : 5.2, 0.9);
+        trc('falta');
+        if (opts.arcade && typeof opts.arcade.onFoul === 'function') {
+          opts.arcade.onFoul({
+            pid: tacklePid(def), offenderUser: sideTag(def.side) === 'u',
+            offender: def.p && def.p.name ? def.p.name : '',
+            victim: h.p && h.p.name ? h.p.name : '',
+            victimUser: sideTag(h.side) === 'u',
+            card, second, severity: Math.round(severity * 100) / 100,
+          }, min);
+        }
+        return { card, second, severity };
+      };
+      const resolveTackle = (def, h, manual, g0) => {
+        st.pendingTackle = null;
+        if (!def || !h || st.holder !== h || st.poss !== sideTag(h.side)) return;
+        const gl = tackleGeom(def, h);
+        /* Ángulo y timing se leen al iniciar la entrada, cuando aún hay
+           vector de aproximación y el míster decide el momento; en el
+           contacto los cuerpos ya están superpuestos. Distancia y
+           velocidad sí se resuelven en el instante final. */
+        const g = g0 ? { ...gl, frontal: g0.frontal, behind: g0.behind, timing: g0.timing } : gl;
+        const skill = tackleSkillOf(def), hold = protectSkillOf(h);
+        const hard = !!(manual && g.behind > 0.42 && g.rel > 7);
+        let clean = clamp(0.56 + (skill - hold) / 95 + g.frontal * 0.08 - g.behind * 0.12 - g.rel * 0.006 + g.timing * 0.06, 0.16, 0.84);
+        let foul = clamp(0.07 + g.behind * 0.17 + g.rel * 0.007 + (hard ? 0.24 : 0) + (72 - attrOf(def, 'EN')) / 430, 0.03, hard ? 0.86 : 0.38);
+        if (clean + foul > 0.94) foul = Math.max(0.03, 0.94 - clean);
+        const roll = rnd();
+        const result = roll < clean ? 'clean' : roll < clean + foul ? 'foul' : 'fail';
+        const tag = sideTag(def.side) === 'u' ? 'U' : 'R';
+        const out = {
+          result, t: 2.4, manual, hard,
+          clean: Math.round(clean * 100) / 100, foul: Math.round(foul * 100) / 100,
+          skill: Math.round(skill), hold: Math.round(hold),
+          dist: Math.round(g.dist * 100) / 100, behind: Math.round(g.behind * 100) / 100,
+          frontal: Math.round(g.frontal * 100) / 100, rel: Math.round(g.rel * 10) / 10,
+          offender: tacklePid(def), victim: tacklePid(h),
+        };
+        if (result === 'clean') {
+          st.stats['tackleWon' + tag]++;
+          spawnFx(def.x, def.y, '#4ade80', 1.0, 5.0, 0.7);
+          if (sideTag(def.side) === 'u') gainU(def); else gainR(def);
+          trc('entrada-limpia');
+        } else if (result === 'fail') {
+          st.stats['tackleLost' + tag]++;
+          def.beaten = Math.max(def.beaten || 0, 0.95);
+          spawnFx(def.x, def.y, '#fb923c', 1.0, 4.8, 0.7);
+          trc('entrada-falla');
+        } else {
+          st.stats['tackleLost' + tag]++;
+          def.beaten = Math.max(def.beaten || 0, 0.8);
+          const disc = commitFoul(def, h, g, manual, hard);
+          out.card = disc.card; out.second = disc.second; out.severity = disc.severity;
+        }
+        st.lastTackle = out;
+      };
+      const startTackle = (def, h, manual) => {
+        if (!def || !h || def === h || st.goalAnim || st.foul) return false;
+        /* La C del míster tiene prioridad sobre la contención automática:
+           si un compañero aún no ha resuelto su zarpazo, la entrada manual
+           lo sustituye. Si no, la IA siempre robaría la agencia al usuario
+           por llegar un frame antes. */
+        if (st.pendingTackle) {
+          if (!(manual && !st.pendingTackle.manual)) return false;
+          st.pendingTackle = null;
+        }
+        if ((def.tackleCd || 0) > 0 || (def.beaten || 0) > 0) return false;
+        if (st.holder !== h || st.poss !== sideTag(h.side)) return false;
+        const g = tackleGeom(def, h);
+        if (g.dist > (manual ? 5.8 : 2.55)) return false;
+        /* La entrada automática es una decisión de contención, no un
+           zarpazo en cada frame de contacto; la manual sigue siendo más
+           ágil porque el riesgo lo asume el míster. */
+        def.tackleCd = manual ? 1.25 : 2.4;
+        const tag = sideTag(def.side) === 'u' ? 'U' : 'R';
+        st.stats['tackles' + tag]++;
+        def.pressT = 0;
+        st.pendingTackle = { d: def, h, t: 0.14, manual: !!manual, g0: { frontal: g.frontal, behind: g.behind, timing: g.timing } };
+        st.lastTackle = {
+          result: 'lunge', t: 0.5, manual: !!manual,
+          offender: tacklePid(def), victim: tacklePid(h),
+          dist: Math.round(g.dist * 100) / 100,
+        };
+        trc(manual ? 'entrada-manual' : 'entrada');
+        return true;
+      };
+      const tryTackle = () => {
+        if (st.poss !== 'r' || !st.holder || !st.ctl) return false;
+        return startTackle(st.ctl, st.holder, true);
+      };
       const releaseShot = heldSec => {
         if (st.poss !== 'u' || st.holder !== st.ctl || st.shot || st.goalAnim) return;
         const pw = clamp(heldSec / 0.9, 0.25, 1);
@@ -810,7 +966,7 @@ PCF.matchviz = (() => {
         st.held[a] = true;
         if (a === 'pass') tryPass();
         else if (a === 'shoot') st.charge = performance.now();
-        else if (a === 'sprint') tryDribble();
+        else if (a === 'sprint') { tryDribble(); tryTackle(); }
         else if (a === 'change') {
           const list = mates().sort((x, y) => d2b(x) - d2b(y));
           if (list.length) {
@@ -844,12 +1000,24 @@ PCF.matchviz = (() => {
       /* Paso por frame: input, posesión, balón y especialistas. Los
          puntos con arcLock se mueven aquí y el vaivén los respeta. */
       st.step = dt => {
+        /* Velocidad viva del frame anterior — la entrada usa velocidad
+           relativa real sin acoplar la simulación al render. */
+        if (dt > 0) dots.forEach(d => {
+          if (typeof d._px === 'number') {
+            d.vx = (d.x - d._px) / dt; d.vy = (d.y - d._py) / dt;
+          } else { d.vx = 0; d.vy = 0; }
+          d._px = d.x; d._py = d.y;
+        });
         st.stealCd = Math.max(0, st.stealCd - dt);
         st.passGr = Math.max(0, st.passGr - dt);
         st.dribbleCd = Math.max(0, st.dribbleCd - dt);
         if (st.dribble) { st.dribble.t -= dt; if (st.dribble.t <= 0) st.dribble = null; }
         if (st.lastDribble) { st.lastDribble.t -= dt; if (st.lastDribble.t <= 0) st.lastDribble = null; }
-        dots.forEach(d => { if (d.beaten) d.beaten = Math.max(0, d.beaten - dt); });
+        if (st.lastTackle) { st.lastTackle.t -= dt; if (st.lastTackle.t <= 0) st.lastTackle = null; }
+        dots.forEach(d => {
+          if (d.beaten) d.beaten = Math.max(0, d.beaten - dt);
+          if (d.tackleCd) d.tackleCd = Math.max(0, d.tackleCd - dt);
+        });
         const aiMul = aiMulAt(min);
         st.ai = { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] };
         if (st.poss === 'u') st.stats.tU += dt;
@@ -867,6 +1035,20 @@ PCF.matchviz = (() => {
           ball.y = lerp(ball.y, g.y, clamp(dt * 8, 0, 1));
           if (g.t <= 0) { st.goalAnim = null; kickoff(g.side === userSide ? rivalSide : userSide); }
           return;
+        }
+        /* Falta: el partido se detiene un instante y el equipo perjudicado
+           reanuda en el punto. No hay teleporte de nadie: solo el balón se
+           coloca en la falta y el hombre más cercano saca. */
+        if (st.foul) {
+          st.foul.t -= dt;
+          ball.x = lerp(ball.x, st.foul.x, clamp(dt * 7, 0, 1));
+          ball.y = lerp(ball.y, st.foul.y, clamp(dt * 7, 0, 1));
+          if (st.foul.t <= 0) {
+            const side = st.foul.side;
+            const taker = nearest(side === 'u' ? mates() : rivalsOf(), ball.x, ball.y, st.foul.offender);
+            st.foul = null;
+            if (side === 'u') gainU(taker, true); else gainR(taker, true);
+          } else return;
         }
         const dir = inputDir();
         /* PI-4 — auto-selección viva calcada del PCF5 real: sin selección
@@ -960,6 +1142,20 @@ PCF.matchviz = (() => {
               moveTo(st.ctl, tx, ty, walkOf(st.ctl) * mul * dt);
               st.autoMode = mode;
             }
+          }
+        }
+        /* Entrada en curso: el defensor da el último zarpazo hacia el
+           portador y la resolución ocurre al contacto o al acabarse el
+           timing. La distancia final es la que cuenta — llegar tarde es
+           entrar peor. */
+        if (st.pendingTackle) {
+          const pt = st.pendingTackle;
+          if (!pt.d || !pt.h || st.holder !== pt.h || st.poss !== sideTag(pt.h.side)) st.pendingTackle = null;
+          else {
+            pt.t -= dt;
+            pt.d.arcLock = true;
+            moveTo(pt.d, pt.h.x, pt.h.y, sprintOf(pt.d) * 1.04 * dt);
+            if (Math.hypot(pt.d.x - pt.h.x, pt.d.y - pt.h.y) < 2.05 || pt.t <= 0) resolveTackle(pt.d, pt.h, pt.manual, pt.g0);
           }
         }
         /* Balón: pegado al portador o libre con velocidad y rozamiento.
@@ -1066,7 +1262,14 @@ PCF.matchviz = (() => {
             d.arcLock = true;
             if (!d.beaten) moveTo(d, st.holder.x, st.holder.y, ARC_SPD.rchase * veMul(d) * dt);
           });
-          if (st.stealCd <= 0) press.forEach(d => { if (!d.beaten && Math.hypot(d.x - ball.x, d.y - ball.y) < stealRadiusOf(d, st.holder)) gainR(d); });
+          if (st.stealCd <= 0) press.forEach(d => {
+            /* La entrada se juega contra el cuerpo del portador; medirla
+               contra el balón adelantado dejaba a los rivales sin llegar
+               nunca al umbral. */
+            const close = !d.beaten && Math.hypot(d.x - st.holder.x, d.y - st.holder.y) < stealRadiusOf(d, st.holder);
+            d.pressT = close ? (d.pressT || 0) + dt : 0;
+            if (close && d.pressT > 0.28) startTackle(d, st.holder, false);
+          });
           /* Desmarque de apoyo (PI-3): en campo rival un compañero
              adelantado rompe hacia el área — el pase direccional tiene
              a quién buscar y la defensa un frente más que cubrir. */
@@ -1107,9 +1310,25 @@ PCF.matchviz = (() => {
             (userSide === 'h' ? d.x < h.x - 4 : d.x > h.x + 4))
             .sort((a, b) => Math.hypot(ownGoalX - a.x, 31 - a.y) - Math.hypot(ownGoalX - b.x, 31 - b.y))[0];
           if (rs) { rs.arcLock = true; moveTo(rs, ownGoalX + mir * 10, 31 + (rs.slot % 2 ? -8 : 8), ARC_SPD.rcarry * veMul(rs) * dt); st.ai.rsupport = true; }
-          if (st.stealCd <= 0 && st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < stealRadiusOf(st.ctl, h)) gainU(st.ctl);
-          else if (st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 4 && rnd() < dt * 1.6) rivalPass(h);
-          else if (dd < 20 && rnd() < dt * 2.2) rivalShot();
+          if (st.stealCd <= 0) {
+            chasers.forEach(d => {
+              const close = !d.beaten && Math.hypot(d.x - h.x, d.y - h.y) < stealRadiusOf(d, h);
+              d.pressT = close ? (d.pressT || 0) + dt : 0;
+              if (close && d.pressT > 0.3) startTackle(d, h, false);
+            });
+            if (st.ctl) {
+              const closeCtl = !(st.ctl.beaten > 0) && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < stealRadiusOf(st.ctl, h);
+              st.ctl.pressT = closeCtl ? (st.ctl.pressT || 0) + dt : 0;
+              /* La entrada de contención llega si el míster solo pega el
+                 cuerpo; la C manual se adelanta y arriesga más. */
+              /* Si el míster está dirigiendo al defensor, la contención
+                 espera un poco más: la C manual tiene ventana real para
+                 adelantarse. Sin input, el partido sigue «jugando solo». */
+              if (closeCtl && st.ctl.pressT > (st.manualCtl > 0 ? 0.85 : 0.38)) startTackle(st.ctl, h, false);
+            }
+          }
+          if (!st.pendingTackle && st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 4 && rnd() < dt * 1.6) rivalPass(h);
+          else if (!st.pendingTackle && dd < 20 && rnd() < dt * 2.2) rivalShot();
         } else if (st.poss === 'free') {
           /* Balón suelto: el más cercano de cada equipo (y el receptor
              del pase) van a por él; el primero que lo toca se queda. */
@@ -1161,6 +1380,9 @@ PCF.matchviz = (() => {
           auto: st.autoMode, manualCtl: st.manualCtl > 0,
           dribble: st.dribble ? { t: Math.round(st.dribble.t * 100) / 100, boost: st.dribble.boost } : null,
           lastDribble: st.lastDribble ? { ...st.lastDribble } : null,
+          tackle: st.pendingTackle ? { offender: tacklePid(st.pendingTackle.d), victim: tacklePid(st.pendingTackle.h), manual: !!st.pendingTackle.manual } : null,
+          lastTackle: st.lastTackle ? { ...st.lastTackle } : null,
+          foul: st.foul ? { t: Math.round(st.foul.t * 100) / 100, side: st.foul.side } : null,
           attrs: st.ctl ? {
             VE: Math.round(attrOf(st.ctl, 'VE')), PA: Math.round(attrOf(st.ctl, 'PA')),
             TI: Math.round(attrOf(st.ctl, 'TI')), FE: Math.round(attrOf(st.ctl, 'FE')),
@@ -1180,6 +1402,12 @@ PCF.matchviz = (() => {
             autoSel: st.stats.autoSel,
             dribbles: st.stats.dribbles, dribbleWon: st.stats.dribbleWon,
             dribbleLost: st.stats.dribbleLost, dribbleFree: st.stats.dribbleFree,
+            tacklesU: st.stats.tacklesU, tacklesR: st.stats.tacklesR,
+            tackleWonU: st.stats.tackleWonU, tackleWonR: st.stats.tackleWonR,
+            tackleLostU: st.stats.tackleLostU, tackleLostR: st.stats.tackleLostR,
+            foulsU: st.stats.foulsU, foulsR: st.stats.foulsR,
+            yellowU: st.stats.yellowU, yellowR: st.stats.yellowR,
+            redU: st.stats.redU, redR: st.stats.redR,
           },
           trace: st.trace.slice(-12),
         };

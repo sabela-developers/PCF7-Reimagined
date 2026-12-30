@@ -728,7 +728,7 @@
   /* Nombres i18n de las nueve acciones redefinibles (spec PI-1). */
   const MCFG_ACT_LABEL = {
     up: 'Arriba', down: 'Abajo', left: 'Izquierda', right: 'Derecha',
-    pass: 'Pase', shoot: 'Tiro', sprint: 'Regate y rápido',
+    pass: 'Pase', shoot: 'Tiro', sprint: 'Regate, entrada y rápido',
     change: 'Cambio de jugador', pause: 'Pausa',
   };
   /* Botones de arranque de la previa (F-39/F-40): el modo por defecto de
@@ -9507,6 +9507,7 @@
         arcade: arcadeMode ? {
           keys: L.matchCfg().keys,
           onUserGoal: (pid, m) => L.liveArcadeGoal(pid, m),
+          onFoul: (f, m) => L.liveArcadeFoul(f, m),
           /* PI-3: la resistencia trabajada con el preparador sostiene a
              los compañeros movidos por IA en el tramo final. */
           fit: L.enduranceFormMul(),

@@ -250,7 +250,11 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(700);
 await page.click('#match-actions [data-action="interactive"]');
-await page.waitForTimeout(1400);
+await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+/* La comprobación de la posesión inicial es del saque, no de «lo que
+   quede tras medio minuto de presión». Se congela nada más montar para
+   verificar HUD y arranque sin que la IA pueda robar antes de tiempo. */
+await page.evaluate(() => { const mv = PCF.matchviz.active(); if (mv) mv.pause(); });
 check(await page.locator('.mviz').count() === 1, 'el interactivo no montó el visor');
 check(await page.locator('.mviz__ctlring').count() === 1, 'no hay anillo en el jugador controlado');
 check(await page.locator('.mviz__keys').count() === 1, 'falta la pista de teclas del interactivo');
@@ -302,18 +306,46 @@ check(hud0.meter && hud0.expected && Math.abs(hud0.meter.w / hud0.meter.total - 
   `el meter de forma no sigue la forma real: ${JSON.stringify({ meter: hud0.meter, form: hud0.expected && hud0.expected.form })}`);
 console.log('  pi5 hud inicial:', JSON.stringify({ num: hud0.num, name: hud0.name, qid: hud0.qid, src: hud0.src }));
 
+/* PI-7: colector pasivo de entradas. El harness no tiene que adivinar
+   el frame exacto: la propia página observa la observabilidad pública y
+   guarda cada resolución con el contador de entradas como identidad. */
+await page.evaluate(() => {
+  window.__pi7Tackles = [];
+  window.__pi7Seen = new Set();
+  clearInterval(window.__pi7Timer);
+  window.__pi7Timer = setInterval(() => {
+    const mv = PCF.matchviz && PCF.matchviz.active && PCF.matchviz.active();
+    const a = mv && mv.state && mv.state().arcade;
+    if (!a || !a.lastTackle || a.lastTackle.result === 'lunge') return;
+    const st = a.stats || {};
+    const key = [a.lastTackle.result, a.lastTackle.offender, a.lastTackle.victim, st.tacklesU || 0, st.tacklesR || 0].join('|');
+    if (window.__pi7Seen.has(key)) return;
+    window.__pi7Seen.add(key);
+    window.__pi7Tackles.push(JSON.parse(JSON.stringify({ ...a.lastTackle,
+      user: !!(a.lastTackle.offender && PCF.league.player(a.lastTackle.offender)),
+      stats: { tacklesU: st.tacklesU, tacklesR: st.tacklesR, foulsU: st.foulsU, foulsR: st.foulsR } })));
+  }, 70);
+});
+const pi7Tackles = () => page.evaluate(() => (window.__pi7Tackles || []).map(x => ({ ...x })));
+
 const a0 = await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state());
 check(a0 && a0.tickMs > 1000, `el reloj interactivo corre a velocidad de visor: ${a0 && a0.tickMs}`);
 check(a0.arcade && a0.arcade.poss === 'u' && a0.arcade.ctl != null,
   `sin posesión/control inicial del usuario: ${JSON.stringify(a0.arcade)}`);
 
-/* mover: la flecha desplaza al controlado hacia el ataque */
+/* mover: la flecha desplaza al controlado hacia el ataque. El primer
+   partido del fixture puede ser local o visitante, así que «adelante»
+   depende del lado real expuesto por la capa. */
+const moveK = a0.arcade.side === 'h' ? 'ArrowRight' : 'ArrowLeft';
+const moveSign = a0.arcade.side === 'h' ? 1 : -1;
 const x0 = a0.arcade.ctlXY[0];
-await page.keyboard.down('ArrowRight');
-await page.waitForTimeout(900);
-await page.keyboard.up('ArrowRight');
+await page.evaluate(() => { const mv = PCF.matchviz.active(); if (mv) mv.play(); });
+await page.keyboard.down(moveK);
+await page.waitForTimeout(700);
+await page.keyboard.up(moveK);
 const a1 = await page.evaluate(() => PCF.matchviz.active().state().arcade);
-check(a1.ctlXY[0] > x0 + 4, `el jugador controlado no avanzó con la flecha: ${x0}→${a1.ctlXY[0]}`);
+check((a1.ctlXY[0] - x0) * moveSign > 3.5,
+  `el jugador controlado no avanzó con la flecha: ${x0}→${a1.ctlXY[0]} (${a0.arcade.side})`);
 
 /* Helper: si el rival robó o el balón quedó suelto, dirige al
    controlado sobre el balón/portador hasta recuperar (robo por
@@ -336,6 +368,164 @@ const recover = async () => {
   }
   return arcState();
 };
+
+/* ---------- 9c. PI-7 — entradas, falta y reanudación (F-45) ----------
+   Primero se provoca una pérdida honesta llevando el balón a la presión;
+   después se juega la defensa de verdad: orientar al controlado,
+   temporizar la C antes del contacto y leer la resolución contextual.
+   La entrada automática de contención también existe — si el míster no
+   pulsa nada, el partido «juega solo» — así que el intento manual debe
+   quedar firmado como tal. */
+const pi7Steer = async (tx, ty, ms = 130) => {
+  const a = await arcState();
+  if (!a || !a.ctlXY) return;
+  const dx = tx - a.ctlXY[0], dy = ty - a.ctlXY[1];
+  const ks = [];
+  if (dx > 1.0) ks.push('ArrowRight'); else if (dx < -1.0) ks.push('ArrowLeft');
+  if (dy > 1.0) ks.push('ArrowDown'); else if (dy < -1.0) ks.push('ArrowUp');
+  for (const k of ks) await page.keyboard.down(k);
+  await page.waitForTimeout(ms);
+  for (const k of ks.reverse()) await page.keyboard.up(k);
+};
+const pi7WaitRival = async () => {
+  for (let i = 0; i < 90; i++) {
+    const a = await arcState();
+    if (a && a.poss === 'r' && a.holderXY) return a;
+    if (a && a.poss === 'dead') { await page.waitForTimeout(420); continue; }
+    /* Cedida honesta: si aún tenemos el balón, llevamos al portador
+       hacia el presionador real en vez de esperar una pérdida pasiva. */
+    if (a && a.poss === 'u' && a.ctl === a.holder && a.ai && (a.ai.pressXY || []).length) {
+      const pr = a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) }))
+        .sort((x, y) => x.d - y.d)[0];
+      await pi7Steer(pr.p[0], pr.p[1], 115);
+    } else await page.waitForTimeout(150);
+  }
+  return null;
+};
+const pi7Manual = async (hard, frontal) => {
+  let a = await pi7WaitRival();
+  if (!a) return null;
+  for (let step = 0; step < 42; step++) {
+    a = await arcState();
+    if (!a || a.poss !== 'r' || !a.holderXY || !a.ctlXY) return null;
+    const hx = a.holderXY[0], hy = a.holderXY[1];
+    const dd = Math.hypot(a.ctlXY[0] - hx, a.ctlXY[1] - hy);
+    const behindSign = a.side === 'h' ? 1 : -1;
+    const trailing = (a.ctlXY[0] - hx) * behindSign > 0.35;
+    if (dd < 5.25 && (!hard || trailing)) {
+      const offender = a.ctl, before = (a.stats && a.stats.tacklesU) || 0;
+      /* La dureza se fuerza por geometría y velocidad — entrar por
+         detrás en carrera. No se inyecta el resultado: el azar contextual
+         decide limpio/fallo/falta como en una entrada real. */
+      const seen0 = (await pi7Tackles()).length;
+      await page.keyboard.press('c');
+      await page.waitForTimeout(290);
+      const b = await arcState();
+      const mine = (await pi7Tackles()).slice(seen0)
+        .find(tk => tk.manual && tk.offender === offender && tk.result !== 'lunge');
+      if (mine) return { tackle: mine, arcade: b, offender, before };
+      if (b && b.lastTackle && b.lastTackle.manual && b.lastTackle.result !== 'lunge' &&
+          (b.stats.tacklesU || 0) > before) {
+        return { tackle: { ...b.lastTackle }, arcade: b, offender, before };
+      }
+      await page.waitForTimeout(320);
+      continue;
+    }
+    const tx = hard ? hx + behindSign * 2.4 : frontal ? hx - behindSign * 2.4 : hx;
+    await pi7Steer(tx, hy, 125);
+  }
+  return null;
+};
+
+let mt = null;
+for (let t = 0; t < 3 && !mt; t++) mt = await pi7Manual(false);
+check(mt, 'la defensa real no produjo una entrada manual observada con la C');
+if (mt) {
+  const lt = mt.tackle || mt.arcade.lastTackle;
+  check(['clean', 'fail', 'foul'].includes(lt.result), `resultado de entrada desconocido: ${JSON.stringify(lt)}`);
+  check(lt.offender === mt.offender, `la entrada manual no la firmó el controlado: ${mt.offender} vs ${lt.offender}`);
+  check(typeof lt.clean === 'number' && typeof lt.foul === 'number' && typeof lt.dist === 'number' &&
+    typeof lt.behind === 'number' && typeof lt.rel === 'number',
+    `la entrada no expone probabilidades y geometría: ${JSON.stringify(lt)}`);
+  check(lt.clean >= 0.16 && lt.clean <= 0.84 && lt.foul >= 0.03,
+    `probabilidades de entrada fuera de las cotas legibles: ${JSON.stringify(lt)}`);
+  check(mt.arcade.trace && mt.arcade.trace.some(tr => tr.s === 'entrada-manual'),
+    `la traza no firmó la entrada manual: ${JSON.stringify(mt.arcade.trace)}`);
+  console.log('  pi7 entrada manual:', JSON.stringify(lt), 'resultado', lt.result);
+}
+
+/* Entrada limpia: puede venir de la contención automática o de la C.
+   Si el primer duelo salió fallado/falta, el harness busca de verdad
+   una entrada frontal bien temporizada — no inyecta el resultado. */
+const findClean = async () => (await pi7Tackles()).find(tk => tk.result === 'clean' && tk.user) ||
+  (await pi7Tackles()).find(tk => tk.result === 'clean') ||
+  (mt && (mt.tackle || mt.arcade.lastTackle).result === 'clean' ? (mt.tackle || mt.arcade.lastTackle) : null);
+let cleanTk = await findClean();
+for (let extra = 0; !cleanTk && extra < 4; extra++) {
+  const ex = await pi7Manual(false, true);
+  if (ex && ex.tackle && ex.tackle.result !== 'clean') {
+    console.log('  pi7 intento frontal sin limpio:', JSON.stringify(ex.tackle));
+  }
+  cleanTk = await findClean();
+}
+check(cleanTk, 'no se observó ninguna entrada limpia en el partido');
+if (cleanTk) console.log('  pi7 entrada limpia:', JSON.stringify(cleanTk));
+
+/* Falta controlada: repetimos entradas duras buscando la espalda del
+   portador. La falta no está garantizada en una sola entrada — es riesgo,
+   no guion — pero entrar por detrás a velocidad debe hacerla aparecer en
+   pocos intentos. */
+let pi7CardPid = null;
+let foulTk = mt && (mt.tackle || mt.arcade.lastTackle).result === 'foul'
+  ? { arcade: mt.arcade, offender: mt.offender }
+  : null;
+for (let t = 0; t < 5 && !foulTk; t++) {
+  const hardTk = await pi7Manual(true);
+  if (hardTk && hardTk.tackle && hardTk.tackle.result === 'foul') foulTk = hardTk;
+  else if (hardTk) console.log('  pi7 intento duro sin falta:', JSON.stringify(hardTk.tackle || hardTk.arcade.lastTackle));
+  await page.waitForTimeout(450);
+}
+check(foulTk, 'cinco entradas duras controladas no producen una falta');
+let foulSide = null;
+if (foulTk) {
+  const lt = foulTk.tackle || foulTk.arcade.lastTackle;
+  foulSide = foulTk.arcade.foul && foulTk.arcade.foul.side;
+  check(lt.foul >= 0.2 && typeof lt.severity === 'number',
+    `la falta no quedó causada por riesgo/severidad observables: ${JSON.stringify(lt)}`);
+  check(foulSide === 'u' || foulSide === 'r', `la falta no dejó posesión de reinicio observable: ${JSON.stringify(foulTk.arcade.foul)}`);
+  check(foulTk.arcade.trace && foulTk.arcade.trace.some(tr => tr.s === 'falta'),
+    `la traza no firmó la falta: ${JSON.stringify(foulTk.arcade.trace)}`);
+  if (lt.card && foulTk.offender) pi7CardPid = foulTk.offender;
+  console.log('  pi7 falta:', JSON.stringify(lt), 'reinicio para', foulSide, 'tarjeta', lt.card || 'no');
+  /* La jugada se detiene un instante y reanuda el equipo perjudicado. */
+  let restarted = null;
+  for (let i = 0; i < 16 && !restarted; i++) {
+    await page.waitForTimeout(180);
+    const a = await arcState();
+    if (a && !a.foul && a.poss === foulSide) restarted = a;
+  }
+  check(restarted, `la falta no reanudó con posesión del equipo perjudicado (${foulSide})`);
+  /* Integración oficial: la infracción ya está en la crónica viva; si
+     hubo tarjeta, el evento disciplinario la acompaña. */
+  let official = [];
+  for (let i = 0; i < 16 && !official.length; i++) {
+    await page.waitForTimeout(220);
+    official = await page.evaluate(() => {
+      const lm = PCF.league.liveMatch();
+      return lm && lm.emitted ? lm.emitted.filter(e => e.key && e.key.indexOf('Falta de') === 0)
+        .map(e => ({ min: e.min, key: e.key, params: e.params })) : [];
+    });
+  }
+  check(official.length >= 1, 'la falta jugada no entró en la crónica oficial viva');
+  const cards = await page.evaluate(() => {
+    const lm = PCF.league.liveMatch();
+    return lm && lm.emitted ? lm.emitted.filter(e => e.type === 'card' || e.type === 'red')
+      .map(e => ({ min: e.min, type: e.type, key: e.key, pid: e.pid })) : [];
+  });
+  if (lt.card) check(cards.length >= 1, 'la tarjeta de la falta no entró en la crónica oficial viva');
+  console.log('  pi7 crónica:', JSON.stringify({ fouls: official.slice(-2), cards: cards.slice(-2) }));
+}
+
 await recover();
 
 /* PI-6: la tecla C dispara un arranque de regate real — no solo sprint.
@@ -539,14 +729,26 @@ if (ch0 && ch0.poss === 'u') {
   });
   check(hudCh.expected && hudCh.name === hudCh.expected.name && hudCh.num === hudCh.expected.num && hudCh.qid === hudCh.expected.qid,
     `la placa no siguió el cambio manual de jugador: ${JSON.stringify(hudCh)}`);
-  let back = null;
+  let back = null, backWhy = null, lastCh = null;
   for (let i = 0; i < 18 && !back; i++) {
     await page.waitForTimeout(250);
     const a = await arcState();
-    if (a && !a.manualCtl && a.stats && a.stats.autoSel > autoSel0) back = a;
+    lastCh = a;
+    if (!(a && !a.manualCtl && a.stats)) continue;
+    /* En un partido con entradas reales la posesión puede cambiar antes
+       de que caduque la memoria: si el jugador elegido a mano ya es el
+       útil, no debe existir un cambio extra solo para contentar al
+       contador. Lo exigido es que la memoria se apague y el anillo quede
+       en el portador/cazador correcto; cuando la auto-selección sí tiene
+       que moverse, el incremento lo firma. */
+    const useful = (a.poss === 'u' && a.ctl === a.holder)
+      || (a.poss === 'r' && a.holderXY && a.ctlXY && Math.hypot(a.ctlXY[0] - a.holderXY[0], a.ctlXY[1] - a.holderXY[1]) < 8)
+      || (a.poss === 'free' && a.ctlXY && Math.hypot(a.ctlXY[0] - a.ball[0], a.ctlXY[1] - a.ball[1]) < 8);
+    if (a.stats.autoSel > autoSel0) { back = a; backWhy = 'sel'; }
+    else if (useful) { back = a; backWhy = 'util'; }
   }
-  check(back, 'la auto-selección no retomó el control tras la memoria manual');
-  console.log('  pi4 cambio: anillo', ctl0, '→', ch1 && ch1.ctl, '→ auto', back && back.ctl, 'sel#' + (back && back.stats.autoSel));
+  check(back, `la auto-selección no retomó el control tras la memoria manual: ${JSON.stringify(lastCh)}`);
+  console.log('  pi4 cambio: anillo', ctl0, '→', ch1 && ch1.ctl, '→ auto', back && back.ctl, 'sel#' + (back && back.stats.autoSel), backWhy || '');
 }
 
 /* PI-5: la sustitución del PROPIO controlado es el caso duro — el punto
@@ -576,7 +778,7 @@ if (preSub && preSub.ctl != null) {
        estadística del harness. La cirugía es de fixture, no de juego. */
     await page.evaluate(id => {
       const p = PCF.league.player(id);
-      if (p) p.params = { ...(p.params || {}), AG: 35, CA: 35, VE: 90 };
+      if (p) p.params = { ...(p.params || {}), AG: 35, CA: 35, VE: 90, EN: 20 };
     }, subPick.inId);
     pi6Sub = subPick;
     await page.locator('[data-action="viz-changes"]').first().click();
@@ -640,11 +842,15 @@ if (pi6Sub) {
         ? a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) })).sort((x, y) => x.d - y.d)[0]
         : null;
       if (near && near.d < 4.8) break;
-      await page.waitForTimeout(180);
+      /* Esperar quieto deja caducar la memoria manual y la auto-selección
+         puede regar el experimento antes del duelo. Acercarse al
+         presionador es además lo que haría el míster para forzarlo. */
+      if (near) await pi7Steer(near.p[0], near.p[1], 115);
+      else await page.waitForTimeout(180);
       a = await arcState();
-      if (!a || a.poss !== 'u') break;
+      if (!a || a.poss !== 'u' || a.ctl !== pi6Sub.inId || a.holder !== pi6Sub.inId) break;
     }
-    if (!a || a.poss !== 'u' || !near || near.d > 5.1) continue;
+    if (!a || a.poss !== 'u' || a.ctl !== pi6Sub.inId || a.holder !== pi6Sub.inId || !near || near.d > 5.1) continue;
     const dx = near.p[0] - a.ctlXY[0], dy = near.p[1] - a.ctlXY[1];
     const dkey = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'ArrowRight' : 'ArrowLeft') : (dy >= 0 ? 'ArrowDown' : 'ArrowUp');
     const before = { won: a.stats.dribbleWon || 0, lost: a.stats.dribbleLost || 0 };
@@ -888,17 +1094,20 @@ const end = await page.evaluate(() => ({
   live: !!PCF.league.liveMatch(),
   m: PCF.league.state.lastMatch
     ? { hg: PCF.league.state.lastMatch.hg, ag: PCF.league.state.lastMatch.ag, comp: PCF.league.state.lastMatch.comp,
-        userGoal: PCF.league.state.lastMatch.events.some(e => e.type === 'goal' && e.user) }
+        userGoal: PCF.league.state.lastMatch.events.some(e => e.type === 'goal' && e.user),
+        userFoul: PCF.league.state.lastMatch.events.some(e => e.key && e.key.indexOf('Falta de') === 0),
+        cards: PCF.league.state.lastMatch.events.filter(e => e.type === 'card' || e.type === 'red').length }
     : null,
 }));
 check(end.m && !end.live, `el interactivo no comprometió el partido: ${JSON.stringify(end)}`);
 check(end.m && end.m.userGoal, `el gol jugado no quedó en la crónica oficial: ${JSON.stringify(end.m)}`);
+check(end.m && end.m.userFoul, `la falta jugada no quedó en la crónica oficial comprometida: ${JSON.stringify(end.m)}`);
 console.log('  final:', JSON.stringify(end.m));
 
 /* ---------- 10. PI-3 — integración en carrera (spec regla 3) ----------
    El resultado JUGADO alimenta la temporada como uno simulado:
    clasificación, estadísticas, moral, prensa — y sobrevive al save. */
-const integ = await page.evaluate(() => {
+const integ = await page.evaluate(cardPid => {
   const L = PCF.league, S = L.state, lm = S.lastMatch, U = PCF.DATA.userTeam;
   const played = lm ? S.played[lm.i] : null;
   const ms = lm ? (S.matchStats || {})[lm.i] : null;
@@ -914,21 +1123,23 @@ const integ = await page.evaluate(() => {
     row: row ? { pj: row.pj, pts: row.pts } : null,
     statsRows: ms && ms.rows ? Object.keys(ms.rows).length : 0,
     scorerG: scorer && ms && ms.rows && ms.rows[scorer.id] ? ms.rows[scorer.id].g : null,
+    cardTa: cardPid && ms && ms.rows && ms.rows[cardPid] ? ms.rows[cardPid].ta : null,
     pichG: pst ? pst.g : 0,
     news: !!(S.news && S.news.length && S.news[0].key),
     xiMoral: Object.fromEntries(S.xi.map(id => [id, (L.player(id) || {}).moral || 0])),
   };
-});
+}, pi7CardPid);
 check(integ.played && integ.played.same, `el resultado jugado no quedó como oficial: ${JSON.stringify(integ.played)}`);
 check(integ.row && integ.row.pj >= 1, `la clasificación no contó el partido jugado: ${JSON.stringify(integ.row)}`);
 check(integ.statsRows >= 11, `matchStats sin las filas del once: ${integ.statsRows}`);
 check(integ.scorerG >= 1, `el goleador del gol jugado no tiene su gol en matchStats: ${integ.scorerG}`);
 check(integ.pichG >= 1, `el gol jugado no entró en el Pichichi: ${integ.pichG}`);
+if (pi7CardPid) check(integ.cardTa >= 1, `la amarilla nacida jugando no quedó en matchStats: ${JSON.stringify({ pid: pi7CardPid, cardTa: integ.cardTa })}`);
 check(integ.news, 'sin noticia de la jornada tras el partido jugado');
 check(Object.keys(preMatch.moral).some(id =>
   integ.xiMoral[id] != null && Math.abs(integ.xiMoral[id] - preMatch.moral[id]) > 0.01),
   'la moral del once no se movió tras el partido jugado');
-console.log('  pi3 integración:', JSON.stringify({ row: integ.row, statsRows: integ.statsRows, scorerG: integ.scorerG, pichG: integ.pichG }));
+console.log('  pi3 integración:', JSON.stringify({ row: integ.row, statsRows: integ.statsRows, scorerG: integ.scorerG, pichG: integ.pichG, cardTa: integ.cardTa }));
 const pers = await page.evaluate(() => {
   const L = PCF.league;
   const h0 = L.state.lastMatch ? L.state.lastMatch.hg : null;

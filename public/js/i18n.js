@@ -767,6 +767,8 @@ PCF.i18n = (() => {
     // ----- Partido -----
     "¡Gol de {p}!": ["Gol di {p}!", "But de {p} !", "Tor durch {p}!", "Gol! {p}!", "Гол! {p}!", "ゴール！{p}！", "{p}进球！"],
     "Gol del {team}": ["Gol del {team}", "But de {team}", "Tor für {team}", "Gol dla {team}", "Гол: {team}", "{team}のゴール", "{team}进球"],
+    "Falta de {p} sobre {q}.": ["Fallo di {p} su {q}.", "Faute de {p} sur {q}.", "Foul von {p} an {q}.", "Faul {p} na {q}.", "Фол {p} против {q}.", "{p}が{q}にファウル", "{p}对{q}犯规"],
+    "Falta de {p}.": ["Fallo di {p}.", "Faute de {p}.", "Foul von {p}.", "Faul {p}.", "Фол {p}.", "{p}のファウル", "{p}犯规"],
     "Tarjeta amarilla para {p}": ["Cartellino giallo per {p}", "Carton jaune pour {p}", "Gelbe Karte für {p}", "Żółta kartka dla {p}", "Жёлтая карточка: {p}", "{p}にイエローカード", "{p}吃到黄牌"],
     "¡Tarjeta roja para {p}!": ["Cartellino rosso per {p}!", "Carton rouge pour {p} !", "Rote Karte für {p}!", "Czerwona kartka dla {p}!", "Красная карточка: {p}!", "{p}にレッドカード！", "{p}吃到红牌！"],
     "Segunda amarilla para {p}: ¡expulsado!": ["Secondo cartellino giallo per {p}: espulso!", "Second carton jaune pour {p} : expulsé !", "Zweite Gelbe Karte für {p}: Platzverweis!", "Druga żółta kartka dla {p}: wyrzucenie!", "Вторая жёлтая карточка: {p} — удаление!", "{p}に2枚目のイエローカードで退場！", "{p}两黄变一红被罚下！"],
@@ -3810,6 +3812,7 @@ PCF.i18n = (() => {
     "Arriba": ["Su", "Haut", "Hoch", "Góra", "Вверх", "上", "上"],
     "Abajo": ["Giù", "Bas", "Runter", "Dół", "Вниз", "下", "下"],
     "Regate y rápido": ["Dribbling e scatto", "Dribble et sprint", "Dribbling und Sprint", "Drybling i sprint", "Дриблинг и спринт", "ドリブル＆ダッシュ", "过人与加速"],
+    "Regate, entrada y rápido": ["Dribbling, contrasto e scatto", "Dribble, tacle et sprint", "Dribbling, Zweikampf und Sprint", "Drybling, odbiór i sprint", "Дриблинг, отбор и спринт", "ドリブル・タックル＆ダッシュ", "过人、铲抢与加速"],
     "Cambio de jugador": ["Cambio di giocatore", "Changement de joueur", "Spielerwechsel", "Zmiana zawodnika", "Смена игрока", "選手切替", "切换球员"],
     "Pulsa una acción para redefinir su tecla": ["Tocca un'azione per riassegnare il tasto", "Touche une action pour réassigner sa touche", "Tippe eine Aktion an, um ihre Taste neu zu belegen", "Dotknij akcję, aby zmienić jej klawisz", "Нажми на действие, чтобы переназначить клавишу", "アクションを押してキーを割り当て直す", "点按动作以重新指定按键"],
     "Pulsa una tecla…": ["Premi un tasto…", "Appuie sur une touche…", "Drücke eine Taste…", "Naciśnij klawisz…", "Нажми клавишу…", "キーを押して…", "请按一个键…"],

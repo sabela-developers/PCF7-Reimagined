@@ -7703,10 +7703,34 @@ PCF.league = (() => {
      al repintar pantallas ni depende del azar posterior. */
   function recordMatchStats(info, events, eventIndex) {
     if (!S.matchStats || typeof S.matchStats !== 'object') S.matchStats = {};
-    const xi = S.xi.map(player).filter(Boolean);
+    /* Participantes reales del partido, no solo el once que queda al
+       final: en el interactivo puede haber sustituciones y una tarjeta
+       o un gol del jugador retirado siguen siendo de ese partido. Se
+       reconstruye el once inicial desandando los cambios y se reparten
+       los minutos por intervalos de cada participante. */
+    const subs = (events || []).filter(e => e && e.type === 'sub' && e.pid && e.pidOut)
+      .slice().sort((x, y) => (x.min || 0) - (y.min || 0));
+    const xiIds = S.xi.filter(Boolean).slice();
+    subs.slice().reverse().forEach(e => {
+      const at = xiIds.indexOf(e.pid);
+      if (at >= 0) xiIds[at] = e.pidOut;
+    });
+    const startMin = new Map(xiIds.map(id => [id, 0]));
+    const endMin = new Map(xiIds.map(id => [id, 90]));
+    const partIds = xiIds.slice();
+    subs.forEach(e => {
+      const mm = clamp(Math.floor(e.min) || 1, 1, 89);
+      endMin.set(e.pidOut, mm);
+      startMin.set(e.pid, mm);
+      endMin.set(e.pid, 90);
+      if (!partIds.includes(e.pid)) partIds.push(e.pid);
+    });
+    const minsOf = id => clamp((endMin.get(id) || 0) - (startMin.get(id) || 0), 1, 90);
+    const xi = partIds.map(player).filter(Boolean);
     if (!xi.length) return;
-    const rows = new Map(xi.map(p => [p.id, { ...emptyStats(), pj: 1, mj: 90, perf: 0, pasesMal: 0, entradasMal: 0, paAtt: 0, enAtt: 0 }]));
+    const rows = new Map(xi.map(p => [p.id, { ...emptyStats(), pj: 1, mj: minsOf(p.id), perf: 0, pasesMal: 0, entradasMal: 0, paAtt: 0, enAtt: 0 }]));
     const line = id => rows.get(id) || null;
+    const minuteW = p => clamp(minsOf(p.id) / 90, 0.08, 1);
 
     /* Conteo real del guion: goles y disciplina narrados con jugador. */
     events.forEach(e => {
@@ -7717,7 +7741,7 @@ PCF.league = (() => {
       else if (e.type === 'card') r.ta++;
       else if (e.type === 'red') {
         r.exp++;
-        r.mj = clamp(Number(e.min) || 70, 1, 90);
+        r.mj = clamp((Number(e.min) || 70) - (startMin.get(e.pid) || 0), 1, 90);
       }
     });
 
@@ -7732,13 +7756,13 @@ PCF.league = (() => {
     const posW = p => ({ POR: 0.42, DEF: 0.82, MED: 1.42, DEL: 1 }[p.pos] || 1)
       * clamp(((statAttr(p, 'CA') + statAttr(p, 'PA') + statAttr(p, 'AG')) / 3) / 78, 0.72, 1.25)
       * rand(0.86, 1.14);
-    allocateWeighted(teamPos, xi.map(p => [p.id, posW(p)]), id => { line(id).poses++; });
+    allocateWeighted(teamPos, xi.map(p => [p.id, posW(p) * minuteW(p)]), id => { line(id).poses++; });
 
     /* Pases buenos: los intentos nacen de los minutos de posesión; el acierto
        sale de PA/CA/forma. Solo los buenos engordan la columna, igual que la
        lectura resumida del original (el desglose buenos/malos queda en el log). */
     const passTotal = Math.round(teamPos * rand(11.5, 14.5));
-    allocateWeighted(passTotal, xi.map(p => [p.id, posW(p) * (p.pos === 'POR' ? 0.55 : 1)]), id => { line(id).paAtt++; });
+    allocateWeighted(passTotal, xi.map(p => [p.id, posW(p) * (p.pos === 'POR' ? 0.55 : 1) * minuteW(p)]), id => { line(id).paAtt++; });
     rows.forEach((r, id) => {
       const p = player(id);
       const hit = clamp(0.66 + (statAttr(p, 'PA') - 70) / 110 + (statAttr(p, 'CA') - 70) / 190 + (p.form - 90) / 260, 0.55, 0.94);
@@ -7752,7 +7776,7 @@ PCF.league = (() => {
     const tackTotal = Math.round(oppPos * rand(0.42, 0.62));
     const tackW = p => ({ POR: 0.05, DEF: 1.35, MED: 1, DEL: 0.38 }[p.pos] || 1)
       * clamp(statAttr(p, 'EN') / 78, 0.65, 1.3) * rand(0.86, 1.14);
-    allocateWeighted(tackTotal, xi.map(p => [p.id, tackW(p)]), id => { line(id).enAtt++; });
+    allocateWeighted(tackTotal, xi.map(p => [p.id, tackW(p) * minuteW(p)]), id => { line(id).enAtt++; });
     rows.forEach((r, id) => {
       const p = player(id);
       const hit = clamp(0.48 + (statAttr(p, 'EN') - 70) / 125 + (p.form - 90) / 280, 0.35, 0.86);
@@ -7768,11 +7792,11 @@ PCF.league = (() => {
     shotTotal = Math.max(shotTotal, golesHechos);
     const shotW = p => ({ POR: 0, DEF: 0.48, MED: 1.22, DEL: 2.35 }[p.pos] || 0)
       * clamp(statAttr(p, 'TI') / 78, 0.65, 1.32) * clamp(statAttr(p, 'FE') / 78, 0.7, 1.25) * rand(0.86, 1.14);
-    allocateWeighted(shotTotal - golesHechos, xi.map(p => [p.id, shotW(p)]), id => { line(id).tiros++; });
+    allocateWeighted(shotTotal - golesHechos, xi.map(p => [p.id, shotW(p) * minuteW(p)]), id => { line(id).tiros++; });
 
     /* Paradas: solo porteros. Más fuerza rival y más goles encajados implican
        más trabajo; un buen PO reduce ligeramente el volumen que acaba en parada. */
-    const keeper = xi.find(p => p.pos === 'POR');
+    const keeper = xi.filter(p => p.pos === 'POR').sort((x, y) => minsOf(y.id) - minsOf(x.id))[0];
     if (keeper) {
       const po = statAttr(keeper, 'PO');
       const lambda = clamp(1.5 + (((info.rival && info.rival.strength) || 75) - 76) / 9 + info.rg * 0.45 - (po - 76) / 18 + rand(-0.3, 0.3), 0.2, 5.5);
@@ -9841,10 +9865,13 @@ PCF.league = (() => {
      al abrirse el partido — en el modo visual no se resortean cuando el
      míster toca el once o el plan (el sorteo disciplinario quedó cerrado
      en la previa). */
-  function fixedEvents() {
+  function fixedEvents(arcade) {
     const xi = S.xi.map(player).filter(Boolean);
     const ev = [{ min: 45, type: 'info', key: 'Descanso' }];
-    if (xi.length) {
+    /* PI-7: en el interactivo la disciplina no se sortea en la previa —
+       nace de las entradas jugadas en el campo (liveArcadeFoul). En los
+       modos no jugados sigue la capa fija de siempre. */
+    if (xi.length && !arcade) {
       /* Disciplina del equipo del usuario: las amarillas se sortean por jugador
          según contacto/EN y presión, y la roja directa o por segunda amarilla
          es el cisne negro. Los contadores de la pantalla de estadísticas son
@@ -11023,7 +11050,7 @@ PCF.league = (() => {
       strR: strength(h === U ? a : h),
       hg: 0, ag: 0,
       drawnEnd: 1,              // primer minuto del próximo tramo por sortear
-      buffer: fixedEvents(),    // sorteados y aún no narrados (fija + juego)
+      buffer: fixedEvents(!!(opts && opts.arcade)),    // sorteados y aún no narrados (fija + juego)
       emitted: [],
       subs: [],                 // {min, outId, inId, slot}
       subOut: new Set(),        // quien salió no reingresa
@@ -11238,6 +11265,39 @@ PCF.league = (() => {
     };
     L.buffer.push(ev);
     return ev;
+  }
+
+  /* Falta nacida JUGANDO (PI-7): la entrada del campo narra primero la
+     infracción y después, si la dureza la merece, la tarjeta. Para el
+     usuario pid es real y matchStats/sanción se aplican en liveCommit;
+     para el rival ligero el pid no alimenta estadísticas propias, pero la
+     crónica conserva el hecho con su nombre visible. Los eventos no llevan
+     flag live: ya ocurrieron y el resorteo de una pausa no puede borrarlos. */
+  function liveArcadeFoul(f, min) {
+    const L = LIVE;
+    if (!L || L.committed || !L.arcade || !f) return null;
+    const mm = clamp(Math.floor(min || 1), 1, 89);
+    const out = [];
+    const offender = f.offender || '';
+    const victim = f.victim || '';
+    if (offender) {
+      out.push({
+        min: mm, type: 'info', pid: f.pid != null ? f.pid : undefined,
+        key: victim ? 'Falta de {p} sobre {q}.' : 'Falta de {p}.',
+        params: { p: offender, q: victim }
+      });
+    }
+    if (f.card === 'yellow' || f.card === 'red') {
+      out.push({
+        min: mm, type: f.card === 'red' ? 'red' : 'card', pid: f.pid != null ? f.pid : undefined,
+        key: f.card === 'red'
+          ? (f.second ? 'Segunda amarilla para {p}: ¡expulsado!' : '¡Tarjeta roja para {p}!')
+          : 'Tarjeta amarilla para {p}',
+        params: { p: offender }
+      });
+    }
+    L.buffer.push(...out);
+    return out;
   }
 
   /* Pitido final: compromete el partido — el pulso diferido cierra con
@@ -12161,7 +12221,7 @@ PCF.league = (() => {
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, playOpen, liveFeed, livePeek, livePeekAll, liveSub, liveBench, livePlan, liveAdvice,
-    liveArcadeGoal, liveCommit, liveMaxSubs: MAX_SUBS,
+    liveArcadeGoal, liveArcadeFoul, liveCommit, liveMaxSubs: MAX_SUBS,
     liveMatch() { return LIVE; },
     gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
