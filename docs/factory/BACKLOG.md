@@ -5,6 +5,19 @@ Cada tarea nombra su spec, sus dependencias y criterios comprobables.
 Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 (pendiente de captura aceptada por el usuario).
 
+## Fase PI — partido interactivo con modelo PCF5 (PRIORIDAD ABSOLUTA, 2026-12-30)
+
+`PRIORIDAD-VISUAL.md` amplía el calco al partido: el modo interactivo debe
+JUGARSE de verdad contra la máquina. La referencia técnica es el PCF5 real
+documentado en `PCFutbol-preserve` — simulación viva con auto-selección,
+input solo sobre el jugador activo, IA moviendo al resto, física del balón
+y atributos con efecto. Cada entrega es un vertical slice jugable con su
+harness y captura.
+
+| # | Tarea | Spec | Dep | Criterios |
+|---|---|---|---|---|
+| F-42 | Partido interactivo PI-4 — SIMULACIÓN VIVA PCF5: el partido sigue jugando sin input como en el original (`PCF5-log` 2026-11-19: «juega solo», auto-selección; el input pilota solo al activo y la IA mueve al resto). Cambiar de jugador NO teleporta el balón; el controlado sin input presiona/se ofrece según posesión; auto-selección dinámica con memoria corta; atributos reales del pack en velocidad/pase/tiro/robo/parada | partido-interactivo §PI-4 + `PCFutbol-preserve/docs/PCF5-log.md` | F-41 | **POR APROBAR** (2026-12-30, sesión 82): params reales del pack al modelo del visor (`xiOf` lleva med/form/params); cambio de jugador honesto — mueve el anillo, nunca el balón (solo el portador controlado pasa/tira); auto-selección dinámica con memoria manual corta (2.6s) y enfriamiento anti-parpadeo — portador propio, receptor/balón suelto o mejor presionador, contador `stats.autoSel`; piloto automático del activo calcado del «juega solo» de PCF5 — carry con oficio hacia la meta, oferta sin balón, presión/cobertura en defensa, caza del suelto, vuelta al dibujo (`auto` observable); atributos reales con efecto acotado — VE en carrera/persecución, PA en velocidad de envío, TI/FE en error y potencia de remate, EN vs AG en radio de robo, PO en alcance del portero (`attrs` observable); física de envío corregida — asistencia al receptor vivo (homing progresivo), recogida dependiente de la velocidad del balón (un balón a 30 m/s no se mata al primer toque: solo el receptor lo atrapa), selección de receptor que prefiere compañero libre de marca; harness migrado a la Opciones PV-23 + sección PI-4 end-to-end (autopiloto mueve sin input, cambio no teleporta — balón pegado al mismo portador, auto-selección retoma tras memoria) y pase con clearance como juega un jugador; verdes smoke-partido-interactivo (0 fallos), `npm test` 171/171, build OK; capturas `capturas/f42-interactivo-{1920,1440}.png` |
+
 ## Fase PV — calco visual PCF5 (PRIORIDAD ABSOLUTA, 2026-12-29)
 
 `PRIORIDAD-VISUAL.md` manda sobre todo lo demás: la visual actual es muy

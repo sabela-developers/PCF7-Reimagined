@@ -1,4 +1,42 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 82 — **F-42/PI-4 POR APROBAR**:
+simulación viva del partido interactivo calcada a la evidencia PCF5,
+harness verde, tests 171/171, build OK).
+
+## Estado
+
+**F-42/PI-4 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f42-interactivo-{1920,1440}.png`). No queda nada a
+medias. Intentos: la verificación pasó dentro del límite — la iteración
+dejó tres correcciones de diseño documentadas en BACKLOG (pase con
+asistencia al receptor vivo, recogida dependiente de la velocidad del
+balón, selección de receptor libre de marca) más el disco de
+intercepción intacto en 1.15 tras comprobar que no era la causa.
+
+**Qué quedó implementado** (detalle en BACKLOG F-42):
+- `app.js vizTeams`: params/med/form reales del pack llegan al visor.
+- `matchviz.js`: cambio de jugador sin teleporte, auto-selección viva
+  con memoria manual corta, piloto automático del activo (carry/oferta/
+  presión/cobertura/caza/dibujo — modos observables en `state().arcade.auto`),
+  efectos de atributos VE/PA/TI/FE/EN/PO acotados, física de envío
+  arcade fiel al género.
+- `smoke-partido-interactivo.mjs`: migrado a las Opciones de panel único
+  PV-23 (el tabber viejo ya no existe — era podredumbre preexistente del
+  harness) + sección PI-4 (autopiloto, cambio honesto, atributos) +
+  pase jugado con clearance y encuesta del marcador.
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
+cola (las PV-01→PV-30 siguen POR APROBAR del usuario). Al abrir la
+próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el usuario no ha
+dictado nueva prioridad, la fase PI continúa con el siguiente slice del
+partido interactivo — candidatos naturales según la evidencia PCF5 ya
+inspeccionada: la placa/HUD del jugador controlado al estilo PCF5
+(`PCF5-log` item F), física de regate/regateo con la tecla C más allá
+del sprint, o las faltas/entradas. Materializar la tarea elegida en
+BACKLOG antes de ejecutarla (patrón de esta sesión).
+
+## Relevo anterior
+
 
 Actualizado: 2026-12-29 (sesión 81 — **STOP**: cola agotada por
 tercera vez; auditoría final corrida y ENTREGA.md al día. La

@@ -78,10 +78,12 @@ await page.evaluate(() => {
   document.body.appendChild(b); b.click(); b.remove();
 });
 await page.waitForTimeout(700);
-check(await page.locator('.opt-tab[data-arg="partido"]').count() === 1, 'no hay pestaña «Partido» en Opciones');
-await page.click('.opt-tab[data-arg="partido"]');
-await page.waitForTimeout(400);
-check(await page.locator('.opt-mcfg').count() === 1, 'la pestaña Partido no muestra el resumen de configuración');
+/* PV-23: Opciones ya no es un tabber — es el panel único PCF5. La sección
+   vive identificada y el clic del harness la alcanza con scroll propio. */
+check(await page.locator('[data-opc5="partido"]').count() === 1, 'no hay sección «Partido» en Opciones');
+await page.locator('[data-opc5="partido"]').scrollIntoViewIfNeeded();
+await page.waitForTimeout(250);
+check(await page.locator('.opt-mcfg').count() === 1, 'la sección Partido no muestra el resumen de configuración');
 await page.click('.opt-mcfg [data-open="partidocfg"]');
 await page.waitForTimeout(800);
 check(await page.locator('#screen:not([hidden]) .mcfg').count() === 1, 'la pantalla de configuración no se abrió desde Opciones');
@@ -287,24 +289,116 @@ const recover = async () => {
 await recover();
 
 /* pase: con la flecha arriba marcada, 'z' envía el balón a un compañero
-   de esa dirección — el anillo salta al receptor que lo recoge. */
-const p0 = await recover();
-const ctlBefore = p0.ctl;
-await page.keyboard.down('ArrowUp');
-await page.keyboard.press('z');
-await page.keyboard.up('ArrowUp');
-let a2 = null;
-for (let i = 0; i < 15; i++) {                       // el envío puede tardar ~1.5s
-  await page.waitForTimeout(120);
-  a2 = await arcState();
-  if (a2 && a2.poss === 'u' && a2.ctl !== ctlBefore) break;
-  if (a2 && a2.poss === 'r') break;                  // pase cortado
+   de esa dirección — el anillo salta al receptor que lo recoge. El
+   autopiloto de PI-4 conduce al portador hacia zona poblada: un envío
+   cortado es fútbol honesto, así que la jugada se reintenta como haría
+   un jugador. */
+/* El jugador no pasa a ciegas: elige la dirección con clearance — la
+   trayectoria cuya aproximación máxima a los presionantes sea más
+   holgada, con premio al avance. */
+const passDirKey = a => {
+  const fwdX = a.side === 'h' ? 1 : -1;
+  const cands = [
+    { key: 'ArrowUp', v: [0, -1] },
+    { key: 'ArrowDown', v: [0, 1] },
+    { key: fwdX > 0 ? 'ArrowRight' : 'ArrowLeft', v: [fwdX, 0] },
+    { key: fwdX > 0 ? 'ArrowLeft' : 'ArrowRight', v: [-fwdX, 0] },
+  ];
+  let best = cands[0], bestCa = -99;
+  for (const c of cands) {
+    let ca = 99;
+    for (const pr of (a.ai.pressXY || [])) {
+      const dx = pr[0] - a.ctlXY[0], dy = pr[1] - a.ctlXY[1];
+      const dd = Math.hypot(dx, dy) || 0.01;
+      const cos = (dx * c.v[0] + dy * c.v[1]) / dd;
+      if (cos > 0.2) ca = Math.min(ca, dd * Math.sqrt(Math.max(0, 1 - cos * cos)));
+    }
+    const bonus = c.v[0] === fwdX ? 1.5 : c.v[0] === 0 ? 0.7 : 0;
+    if (ca + bonus > bestCa) { bestCa = ca + bonus; best = c; }
+  }
+  return best.key;
+};
+let passOk = null, passTrc = null;
+for (let t = 0; t < 5 && !passOk; t++) {
+  await recover();
+  /* la memoria manual del robo puede dejar el anillo en otro hombre:
+     solo el portador controlado pasa — espera a que la auto-selección
+     lo alinee, como hace el jugador que suelta el teclado un instante. */
+  let p0 = null;
+  for (let i = 0; i < 12; i++) {
+    p0 = await arcState();
+    if (p0 && p0.poss === 'u' && p0.ctl && p0.ctl === p0.holder) break;
+    if (!p0 || p0.poss !== 'u') break;
+    await page.waitForTimeout(200);
+  }
+  if (!p0 || p0.poss !== 'u' || p0.ctl !== p0.holder) continue;
+  const ctlBefore = p0.ctl;
+  const pk = passDirKey(p0);
+  await page.keyboard.down(pk);
+  await page.keyboard.press('z');
+  await page.keyboard.up(pk);
+  let a2 = null;
+  for (let i = 0; i < 15; i++) {                     // el envío puede tardar ~1.5s
+    await page.waitForTimeout(120);
+    a2 = await arcState();
+    if (a2 && a2.poss === 'u' && a2.ctl !== ctlBefore) break;
+    if (a2 && a2.poss === 'r') break;                // pase cortado
+  }
+  if (a2 && a2.trace && a2.trace.some(tr => tr.s === 'pase')) passTrc = a2.trace;
+  if (a2 && a2.poss === 'u' && a2.ctl !== ctlBefore) passOk = a2;
 }
-console.log('  arcade pase:', JSON.stringify(a2));
-check(a2 && a2.trace && a2.trace.some(t => t.s === 'pase'),
-  `la tecla de pase no lanzó el envío: ${JSON.stringify(a2 && a2.trace)}`);
-check(a2 && a2.poss === 'u' && a2.ctl !== ctlBefore,
-  `el pase no llegó a un compañero con el anillo: ${JSON.stringify(a2)}`);
+console.log('  arcade pase:', JSON.stringify(passOk));
+check(passTrc, `la tecla de pase no lanzó el envío: ${JSON.stringify(passTrc)}`);
+check(passOk, 'el pase no llegó a un compañero con el anillo en 5 intentos');
+
+/* ---------- PI-4. Simulación viva PCF5: autopiloto, atributos y
+   selección honesta. Sin entrada del usuario el equipo «juega solo»:
+   el poseedor conduce, el resto vuelve al dibujo, sin balón se presiona. */
+const live0 = await arcState();
+check(live0 && live0.attrs && typeof live0.attrs.VE === 'number' && typeof live0.attrs.PA === 'number'
+  && typeof live0.attrs.TI === 'number' && typeof live0.attrs.FE === 'number' && typeof live0.attrs.EN === 'number',
+  `la simulación no expone los atributos del controlado: ${JSON.stringify(live0 && live0.attrs)}`);
+const xyLive0 = live0.ctlXY.slice();
+let liveProbe = null;
+for (let i = 0; i < 8 && !liveProbe; i++) {
+  await page.waitForTimeout(260);
+  const a = await arcState();
+  if (a && a.auto) liveProbe = a;
+}
+check(liveProbe, 'el autopiloto nunca tomó al jugador controlado sin entrada');
+if (liveProbe) {
+  const dLive = Math.hypot(liveProbe.ctlXY[0] - xyLive0[0], liveProbe.ctlXY[1] - xyLive0[1]);
+  check(dLive > 1.0, `el jugador controlado no se movió «jugando solo»: ${dLive.toFixed(2)}m`);
+  console.log('  pi4 autopiloto: modo', liveProbe.auto, 'desplazamiento', dLive.toFixed(1) + 'm');
+}
+
+/* cambio de jugador: mueve el anillo sin teleportar el balón, la memoria
+   manual es corta y la auto-selección vuelve a sola. */
+const ch0 = await recover();
+check(ch0 && ch0.poss === 'u', `sin posesión del usuario para probar el cambio: ${JSON.stringify(ch0)}`);
+if (ch0 && ch0.poss === 'u') {
+  const holder0 = ch0.holder, ctl0 = ch0.ctl, ball0 = ch0.ball.slice(), autoSel0 = (ch0.stats && ch0.stats.autoSel) || 0;
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(160);
+  const ch1 = await arcState();
+  check(ch1 && ch1.holder === holder0, `el cambio de jugador movió la posesión: ${holder0}→${ch1 && ch1.holder}`);
+  /* El invariante honesto no es balón congelado — el portador sigue
+     driblando y el balón le acompaña — sino que el balón NO saltó a los
+     pies del recién controlado: sigue pegado al mismo portador. */
+  const glue = ch1 && ch1.holderXY ? Math.hypot(ch1.ball[0] - ch1.holderXY[0], ch1.ball[1] - ch1.holderXY[1]) : 99;
+  check(glue < 2.5, `el cambio de jugador despegó el balón de su portador: ${glue.toFixed(2)}m`);
+  check(ch1 && ch1.ctl !== ctl0, `el cambio no movió el anillo: ${ctl0}→${ch1 && ch1.ctl}`);
+  check(ch1 && ch1.manualCtl === true, 'el cambio manual no levantó la memoria manual');
+  let back = null;
+  for (let i = 0; i < 18 && !back; i++) {
+    await page.waitForTimeout(250);
+    const a = await arcState();
+    if (a && !a.manualCtl && a.stats && a.stats.autoSel > autoSel0) back = a;
+  }
+  check(back, 'la auto-selección no retomó el control tras la memoria manual');
+  console.log('  pi4 cambio: anillo', ctl0, '→', ch1 && ch1.ctl, '→ auto', back && back.ctl, 'sel#' + (back && back.stats.autoSel));
+}
+
 
 /* ataque: conduce con sprint a campo rival y dispara cargado al palo —
    el gol NACE en el campo y entra al motor abierto. Reintenta la
@@ -345,6 +439,14 @@ for (let t = 0; t < 8 && !scored; t++) {
              !!(a && a.trace && a.trace.some(t2 => t2.s === 'gol'));
   }
   gBefore = await goalsFor();
+}
+/* el marcador del visor se pinta tras la animación del gol — encuesta. */
+if (scored) {
+  for (let i = 0; i < 20; i++) {
+    const sc = await page.evaluate(() => document.querySelector('#m-score') && document.querySelector('#m-score').textContent.trim());
+    if (sc && sc !== '0 - 0') break;
+    await page.waitForTimeout(200);
+  }
 }
 const after = await page.evaluate(() => ({
   score: document.querySelector('#m-score') && document.querySelector('#m-score').textContent.trim(),

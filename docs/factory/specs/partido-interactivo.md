@@ -48,3 +48,41 @@ etc». Esta spec responde a esa orden — no hay decisión pendiente.
   save/load, redefinición de teclas con conflicto detectado y restaurar
   defectos, el modo interactivo arranca/pausa/termina y su resultado
   entra en la clasificación y estadísticas como uno simulado.
+
+## PI-4 — simulación viva PCF5 (2026-12-30)
+
+Referencia obligatoria: `PCFutbol-preserve/docs/PCF5-log.md` (2026-11-19,
+«juega solo»; item F del 2026-11-11). En el PCF5 real el modo interactivo
+es una **simulación viva**: sin input el partido continúa, la IA mueve a
+los 21 jugadores no controlados, el indicador cambia de jugador por
+auto-selección y el teclado pilota únicamente al activo. El objetivo no es
+convertir el visor en un visor con teclas, sino jugar al fútbol contra la
+máquina.
+
+Reglas del slice:
+
+1. **Cambio de jugador honesto**: `change` solo mueve el control; nunca
+   teleporta ni reasigna el balón. Solo el portador controlado puede
+   pasar/tirar; un activo sin balón puede presionar, desmarcarse o ser
+   receptor.
+2. **Auto-selección**: sin selección manual reciente, el control salta al
+   jugador útil del momento — receptor al recoger un envío propio, el más
+   cercano al balón suelto o al portador rival al defender — con memoria
+   corta para no parpadear.
+3. **Piloto automático del activo**: si no hay dirección pulsada, el
+   jugador controlado sigue la jugada como en PCF5: presiona al portador
+   rival, corre al balón suelto si es el mejor hombre, se ofrece en ataque
+   o vuelve a su zona. Cualquier dirección pulsada toma el mando al
+   instante.
+4. **Atributos reales mínimos** (datos del pack, no decorados): VE gobierna
+   carrera; PA velocidad/precisión del pase; TI/FE remate; EN robo y
+   resistencia al regate; PO alcance del portero. Si faltan params se usa
+   la media del jugador o 70 neutro.
+5. **Observabilidad**: `state().arcade` expone `auto`, `manualCtl`,
+   `attrs` resumidos y contadores suficientes para que el harness juegue y
+   verifique la simulación viva.
+
+Criterio jugable: con cero input el partido sigue moviéndose y el activo
+presiona/persigue; con input el usuario siente control directo; cambiar de
+jugador no altera la posesión. `smoke-partido-interactivo.mjs` debe probar
+las tres cosas end-to-end.

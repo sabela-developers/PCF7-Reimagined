@@ -1,6 +1,43 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-42/PI-4 SIMULACIÓN VIVA PCF5 en el interactivo (sesión 82)
+
+**Hecho**: con la cola agotada y `STOP` borrado por el usuario, se abrió
+la fase PI con el primer slice del partido interactivo según la
+prioridad de PRIORIDAD-VISUAL.md: estudiar el motor real de PCF5
+(`PCFutbol-preserve`, solo lectura) y portar su modelo. La evidencia
+(`PCF5-log` 2026-11-19, «juega solo») manda: simulación viva con
+auto-selección, input solo sobre el activo, IA moviendo al resto.
+
+- **Cambio de jugador honesto**: `change` mueve el anillo, nunca el
+  balón — solo el portador controlado pasa/tira.
+- **Auto-selección viva** con memoria manual corta (2.6s) y enfriamiento
+  anti-parpadeo: portador propio, receptor/balón suelto, mejor
+  presionador. Contador `stats.autoSel` observable.
+- **Piloto automático del activo**: sin dirección pulsada el controlado
+  sigue la jugada — carry con oficio, oferta, presión/cobertura, caza
+  del suelto, vuelta al dibujo. Cualquier tecla toma el mando al
+  instante. Modo observable en `state().arcade.auto`.
+- **Atributos reales del pack con efecto**: `vizTeams` lleva ya
+  med/form/params al visor; VE gobierna carrera, PA velocidad de envío,
+  TI/FE error y potencia de remate, EN vs AG radio de robo, PO alcance
+  del portero — acotado y legible.
+- **Física de envío corregida** (la iteración del harness la descubrió):
+  asistencia al receptor vivo (homing progresivo), recogida dependiente
+  de la velocidad del balón — un balón a 30 m/s ya no se «controla» al
+  primer toque por cualquier rival cercano, solo el receptor lo atrapa —
+  y selección de receptor que prefiere compañero libre de marca.
+- **Harness**: migrado a las Opciones de panel único PV-23 (podredumbre
+  preexistente), sección PI-4 end-to-end, pase jugado con clearance,
+  encuesta del marcador tras gol.
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos · `npm test`
+171/171 · `npm run build` OK. Capturas
+`capturas/f42-interactivo-{1920,1440}.png`. Tarea **POR APROBAR** a
+espera del OK del usuario.
+
+
 ## 2026-12-29 — Auditoría final + STOP (sesión 81)
 
 **Hecho**: con la cola sin tareas PENDIENTE (toda la fase PV

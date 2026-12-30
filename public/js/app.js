@@ -9254,8 +9254,11 @@
      fija el dibujo del partido. */
   function vizTeams(h, a) {
     const xiOf = tid => {
-      if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({ id: p.id, pos: p.pos, name: p.short, num: p.num }));
-      return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s }));
+      if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({
+        id: p.id, pos: p.pos, name: p.short, num: p.num, med: p.med, form: p.form,
+        params: p.params ? { ...p.params } : null,
+      }));
+      return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s, med: p.med }));
     };
     const H = L.team(h), A = L.team(a);
     return {

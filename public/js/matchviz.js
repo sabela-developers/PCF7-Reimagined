@@ -533,12 +533,33 @@ PCF.matchviz = (() => {
         list.forEach(d => { if (d === excl) return; const dd = Math.hypot(d.x - x, d.y - y); if (dd < bd) { bd = dd; best = d; } });
         return best;
       };
+      /* PI-4 (simulación viva PCF5): los atributos reales del pack gobiernan
+         la capa arcade. Si el rival ligero no trae params se usa su media;
+         sin media, 70 neutro. Los factores están acotados: un crack se nota,
+         pero el partido sigue siendo arcade legible. */
+      const attrOf = (d, k) => {
+        const prm = d && d.p && d.p.params;
+        const v = prm && Number(prm[k]);
+        if (Number.isFinite(v) && v > 0) return clamp(v, 35, 99);
+        const med = d && d.p && Number(d.p.med);
+        return clamp(Number.isFinite(med) && med > 0 ? med : 70, 35, 99);
+      };
+      const veMul = d => clamp(0.84 + (attrOf(d, 'VE') - 70) / 115, 0.78, 1.18);
+      const walkOf = d => ARC_SPD.walk * veMul(d);
+      const sprintOf = d => ARC_SPD.sprint * veMul(d);
+      const chaseOf = d => ARC_SPD.chase * veMul(d);
+      const passSpeedOf = d => ARC_SPD.pass * clamp(0.86 + (attrOf(d, 'PA') - 70) / 115, 0.82, 1.16);
+      const shotSkillOf = d => (attrOf(d, 'TI') * 0.62 + attrOf(d, 'FE') * 0.38);
+      const shotErrOf = d => clamp(1.24 - (shotSkillOf(d) - 62) / 58, 0.58, 1.32);
+      const stealRadiusOf = (att, holder) => clamp(1.16 + (attrOf(att, 'EN') - 70) / 105 - (attrOf(holder, 'AG') - 70) / 150, 0.92, 1.62);
+      const keeperReachOf = gk => clamp((attrOf(gk, 'PO') - 70) / 85, -0.18, 0.34);
       const moveTo = (d, tx, ty, step) => {
         const dx = tx - d.x, dy = ty - d.y, dd = Math.hypot(dx, dy);
         if (dd < 0.01) return;
         const k = Math.min(1, step / dd);
         d.x += dx * k; d.y += dy * k;
       };
+      const homeX = d => d.side === 'h' ? d.bx : FW - d.bx;
       /* PV-21: marca del jugador activo calcada a PCF5 (IF5PAMIT) — el
          anillo lleva además una flecha bajo los pies orientada siempre
          hacia la portería rival. */
@@ -561,7 +582,8 @@ PCF.matchviz = (() => {
         ballV: null, passTo: null, passFrom: null, passGr: 0, shot: null,
         charge: null, stealCd: 0, goalAnim: null, trace: [],
         lastTouch: null, restart: null,
-        stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0 },
+        manualCtl: 0, selCd: 0, autoMode: null,
+        stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0 },
         ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
       /* Traza breve de la capa para el harness (jugada verificable). */
@@ -621,7 +643,11 @@ PCF.matchviz = (() => {
         mates().forEach(d => {
           if (d === st.ctl) return;
           const vx = d.x - st.ctl.x, vy = d.y - st.ctl.y, dd = Math.hypot(vx, vy) || 1;
-          const sc = (vx * dir.x + vy * dir.y) / dd * 2 - dd * 0.03;
+          /* PI-4: el pase busca al compañero alineado PERO libre de marca —
+             un envío al hombre vigilado es entregar el balón. */
+          let clear = 99;
+          rivalsOf().forEach(r => { clear = Math.min(clear, Math.hypot(r.x - d.x, r.y - d.y)); });
+          const sc = (vx * dir.x + vy * dir.y) / dd * 2 - dd * 0.03 + Math.min(clear, 9) * 0.14;
           if (sc > bs) { bs = sc; best = d; }
         });
         if (!best) return;
@@ -630,8 +656,9 @@ PCF.matchviz = (() => {
            metros (gracia 0.8s): un envío atrás le atravesaba y el mismo
            hombre lo recapturaba al instante. */
         st.passTo = best; st.passFrom = st.holder; st.passGr = 0.8;
+        const pv = passSpeedOf(st.holder);
         st.holder = null; st.poss = 'free'; st.lastTouch = 'u';
-        st.ballV = { x: (best.x - ball.x) / dd * ARC_SPD.pass, y: (best.y - ball.y) / dd * ARC_SPD.pass };
+        st.ballV = { x: (best.x - ball.x) / dd * pv, y: (best.y - ball.y) / dd * pv };
         trc('pase');
       };
       const releaseShot = heldSec => {
@@ -643,10 +670,11 @@ PCF.matchviz = (() => {
            tiro fuerte al palo alejado es gol, un toque flojo al centro
            lo atrapa si está colocado. La estirada es cosmética. */
         const aimed = st.held.up || st.held.down;
-        const aimY = aimed ? (st.held.up ? -3.6 : 3.6) + (rnd() - 0.5) * 1.6 : (rnd() - 0.5) * 4;
+        const err = shotErrOf(st.ctl);
+        const aimY = aimed ? (st.held.up ? -3.6 : 3.6) + (rnd() - 0.5) * 1.6 * err : (rnd() - 0.5) * 4 * err;
         const rk = keeperOf(rivalSide);
         const dx = atkGoalX - ball.x, dy = (31 + aimY) - ball.y, dd = Math.hypot(dx, dy) || 1;
-        const sp = ARC_SPD.shotMin + (ARC_SPD.shotMax - ARC_SPD.shotMin) * pw;
+        const sp = (ARC_SPD.shotMin + (ARC_SPD.shotMax - ARC_SPD.shotMin) * pw) * clamp(0.9 + (shotSkillOf(st.ctl) - 70) / 190, 0.86, 1.12);
         /* grace: el balón sale del pie — los cuerpos pegados al
            rematante no lo blocan en el primer tramo del vuelo. */
         st.shot = { pw, pid: st.ctl && st.ctl.p ? st.ctl.p.id : null, aimY, sy: 31 + aimY, kY: rk ? rk.y : 31, grace: 0.22 };
@@ -703,7 +731,7 @@ PCF.matchviz = (() => {
           ball.y = clamp(s.sy, 4, 58);
           return;
         }
-        const reach = 2.8 - (s.pw || 0.5) * 1.8 - Math.abs(s.aimY || 0) * 0.35;
+        const reach = 2.8 - (s.pw || 0.5) * 1.8 - Math.abs(s.aimY || 0) * 0.35 + keeperReachOf(keeperOf(rivalSide));
         if (onT && Math.abs((s.kY != null ? s.kY : 31) - s.sy) > reach) {
           trc('gol');
           if (opts.arcade.onUserGoal) opts.arcade.onUserGoal(s.pid, min);
@@ -731,7 +759,12 @@ PCF.matchviz = (() => {
           if (list.length) {
             const d = list[(list.indexOf(st.ctl) + 1) % list.length];
             setCtl(d);
-            if (st.poss === 'u' && st.holder) st.holder = d;
+            /* PI-4: cambiar de jugador mueve el control, nunca el balón.
+               La selección manual tiene memoria corta para que
+               la auto-selección no lo pise en el mismo instante. */
+            st.manualCtl = 2.6;
+            st.autoMode = null;
+            trc('cambia');
           }
         }
       };
@@ -775,13 +808,97 @@ PCF.matchviz = (() => {
           return;
         }
         const dir = inputDir();
-        /* Jugador controlado: respuesta directa al teclado. */
+        /* PI-4 — auto-selección viva calcada del PCF5 real: sin selección
+           manual reciente el anillo busca al jugador útil (portador propio,
+           receptor/balón suelto o mejor presionador). El control manual
+           tiene memoria corta para que no parpadee ni pise una carrera
+           empezada por el míster. */
+        st.manualCtl = Math.max(0, st.manualCtl - dt);
+        st.selCd = Math.max(0, st.selCd - dt);
+        if (dir) st.manualCtl = Math.max(st.manualCtl, 0.9);
+        if (st.manualCtl <= 0) {
+          let cand = null, fx = ball.x, fy = ball.y, force = false;
+          if (st.poss === 'u' && st.holder) {
+            cand = st.holder; fx = st.holder.x; fy = st.holder.y; force = true;
+          } else if (st.poss === 'free') {
+            cand = st.passTo && st.passTo.side === userSide ? st.passTo : nearest(mates(), ball.x, ball.y, st.passGr > 0 ? st.passFrom : null);
+          } else if (st.poss === 'r' && st.holder) {
+            cand = nearest(mates(), st.holder.x, st.holder.y, null);
+            fx = st.holder.x; fy = st.holder.y;
+          }
+          if (cand && cand !== st.ctl && st.selCd <= 0) {
+            const dc = st.ctl ? Math.hypot(st.ctl.x - fx, st.ctl.y - fy) : 99;
+            const dn = Math.hypot(cand.x - fx, cand.y - fy);
+            if (force || dn + 0.8 < dc || dc > 8) {
+              setCtl(cand);
+              st.selCd = 0.55;
+              st.stats.autoSel++;
+              trc('auto');
+            }
+          }
+        }
+        /* Jugador controlado: respuesta directa al teclado. Sin dirección
+           pulsada entra el piloto automático — la evidencia del PCF5 real
+           («juega solo»): el partido es una simulación viva y el activo
+           sigue la jugada en vez de quedarse clavado. */
         if (st.ctl) {
           st.ctl.arcLock = true;
+          st.autoMode = null;
           if (dir) {
-            const sp = st.held.sprint ? ARC_SPD.sprint : ARC_SPD.walk;
+            const sp = st.held.sprint ? sprintOf(st.ctl) : walkOf(st.ctl);
             st.ctl.x = clamp(st.ctl.x + dir.x * sp * dt, 2.5, 97.5);
             st.ctl.y = clamp(st.ctl.y + dir.y * sp * dt, 2.5, 59.5);
+          } else {
+            let tx = null, ty = null, mode = null;
+            if (st.poss === 'u' && st.holder) {
+              if (st.holder === st.ctl) {
+                /* Conducir con oficio hacia la meta que ataca el usuario:
+                   abre carril si está cerrado y endereza al centro cerca
+                   del área. No chuta ni pasa solo — las acciones son del
+                   míster — pero la jugada no muere por soltar el teclado. */
+                const close = userSide === 'h' ? st.ctl.x > 78 : st.ctl.x < 22;
+                tx = close ? atkGoalX - mir * 4 : st.ctl.x + mir * 11;
+                ty = close ? 31 : clamp(st.ctl.y + Math.sin(min * 1.7 + st.ctl.slot) * 4, 7, 55);
+                mode = 'carry';
+              } else {
+                /* Sin balón se ofrece por delante del portador, abierto
+                   según su carril natural; así la auto-selección no roba
+                   el sentido de la jugada ni todo el equipo persigue. */
+                tx = clamp(st.holder.x + mir * (st.ctl.line === 'DEL' ? 13 : 8), 5, FW - 5);
+                ty = clamp(st.ctl.by + (st.ctl.slot % 2 ? -7 : 7), 6, 56);
+                mode = 'offer';
+              }
+            } else if (st.poss === 'r' && st.holder) {
+              const h = st.holder;
+              const first = nearest(mates(), h.x, h.y, null);
+              if (st.ctl === first || Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 7) {
+                tx = h.x; ty = h.y; mode = 'press';
+              } else {
+                /* El resto retrasse golpeando la línea del pase: punto
+                   entre portador y centro de la propia meta. */
+                tx = h.x + (ownGoalX - h.x) * 0.34;
+                ty = h.y + (31 - h.y) * 0.42;
+                mode = 'cover';
+              }
+            } else if (st.poss === 'free') {
+              const first = nearest(mates(), ball.x, ball.y, st.passGr > 0 ? st.passFrom : null);
+              if (st.ctl === first || st.ctl === st.passTo || Math.hypot(st.ctl.x - ball.x, st.ctl.y - ball.y) < 6) {
+                tx = ball.x; ty = ball.y; mode = 'chase';
+              }
+            }
+            if (tx == null) {
+              /* Vuelta a la zona cuando la jugada no le pide otra cosa. */
+              const push = st.poss === 'u' ? mir * 4 : st.poss === 'r' ? -mir * 3 : 0;
+              tx = clamp(homeX(st.ctl) + push, 3, FW - 3);
+              ty = clamp(st.ctl.by, 5, 57);
+              mode = 'shape';
+            }
+            const dd0 = Math.hypot(tx - st.ctl.x, ty - st.ctl.y);
+            if (dd0 > 0.25) {
+              const mul = mode === 'press' || mode === 'chase' ? 0.92 : mode === 'carry' ? 0.72 : 0.62;
+              moveTo(st.ctl, tx, ty, walkOf(st.ctl) * mul * dt);
+              st.autoMode = mode;
+            }
           }
         }
         /* Balón: pegado al portador o libre con velocidad y rozamiento.
@@ -796,6 +913,21 @@ PCF.matchviz = (() => {
           else { ball.x = clamp(bx, 1.5, 98.5); ball.y = clamp(by, 2, 60); }
         } else {
           if (st.ballV) {
+            /* PI-4: asistencia de envío calcada al género (y al PCF5):
+               el balón corrige rumbo hacia la posición VIVA del receptor
+               — la simulación mueve a los compañeros y el punto de salida
+               queda obsoleto al instante. El corte por cuerpos en la
+               trayectoria sigue mandando: la corrección es progresiva. */
+            if (st.passTo && !st.shot) {
+              const sp0 = Math.hypot(st.ballV.x, st.ballV.y);
+              if (sp0 > 2) {
+                const hx = st.passTo.x - ball.x, hy = st.passTo.y - ball.y;
+                const hd = Math.hypot(hx, hy) || 1;
+                const bl = Math.min(1, dt * 3.4);
+                st.ballV.x += (hx / hd * sp0 - st.ballV.x) * bl;
+                st.ballV.y += (hy / hd * sp0 - st.ballV.y) * bl;
+              }
+            }
             ball.x += st.ballV.x * dt;
             ball.y += st.ballV.y * dt;
             const k = Math.pow(0.5, dt * (st.shot ? 0.3 : 1.5));
@@ -850,6 +982,17 @@ PCF.matchviz = (() => {
           moveTo(gk, gk.x, clamp(ty, 26, 36), (shotComing ? 30 : 8) * dt);
         });
         if (st.poss === 'u' && st.holder) {
+          /* Si el míster controla a otro hombre, el portador propio NO se
+             queda muerto: la IA lo conduce con oficio hacia la meta como
+             en la simulación viva del original. Las acciones de finalizar
+             siguen siendo del usuario; la IA solo mueve la jugada. */
+          if (st.holder !== st.ctl) {
+            const h0 = st.holder;
+            h0.arcLock = true;
+            moveTo(h0, atkGoalX - mir * 5,
+              clamp(31 + Math.sin(min * 1.6 + h0.slot) * 8, 8, 54),
+              ARC_SPD.rcarry * veMul(h0) * aiMul * dt);
+          }
           /* Los dos rivales más próximos presionan al portador y roban
              por contacto — con la misma nitidez que el usuario. */
           const press = rivalsOf()
@@ -857,8 +1000,8 @@ PCF.matchviz = (() => {
             .slice(0, 2);
           st.ai.pressers = press.length;
           st.ai.pressXY = press.map(d => [d.x, d.y]);
-          press.forEach(d => { d.arcLock = true; moveTo(d, st.holder.x, st.holder.y, ARC_SPD.rchase * dt); });
-          if (st.stealCd <= 0) press.forEach(d => { if (Math.hypot(d.x - ball.x, d.y - ball.y) < 1.4) gainR(d); });
+          press.forEach(d => { d.arcLock = true; moveTo(d, st.holder.x, st.holder.y, ARC_SPD.rchase * veMul(d) * dt); });
+          if (st.stealCd <= 0) press.forEach(d => { if (Math.hypot(d.x - ball.x, d.y - ball.y) < stealRadiusOf(d, st.holder)) gainR(d); });
           /* Desmarque de apoyo (PI-3): en campo rival un compañero
              adelantado rompe hacia el área — el pase direccional tiene
              a quién buscar y la defensa un frente más que cubrir. */
@@ -869,7 +1012,7 @@ PCF.matchviz = (() => {
               .sort((a, b) => (b.x - a.x) * mir)[0];
             if (run) {
               run.arcLock = true;
-              moveTo(run, atkGoalX - mir * 10, 31 + (run.slot % 2 ? -8 : 8), ARC_SPD.chase * aiMul * dt);
+              moveTo(run, atkGoalX - mir * 10, 31 + (run.slot % 2 ? -8 : 8), chaseOf(run) * aiMul * dt);
               st.ai.support = true;
             }
           }
@@ -888,18 +1031,18 @@ PCF.matchviz = (() => {
           moveTo(h, ownGoalX,
             pressed ? clamp(h.y + (h.y >= pr.y ? 7 : -7), 6, 56)
               : 31 + Math.sin(min * 2.1 + h.slot) * 9,
-            ARC_SPD.rcarry * dt);
+            ARC_SPD.rcarry * veMul(h) * dt);
           const ownHalf = userSide === 'h' ? h.x < 50 : h.x > 50;
           const chasers = mates().filter(d => d !== st.ctl)
             .sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))
             .slice(0, ownHalf ? 2 : 1);
           st.ai.chasers = chasers.length;
-          chasers.forEach((d, i) => { d.arcLock = true; moveTo(d, h.x, h.y, ARC_SPD.chase * (i ? 0.85 : 1) * aiMul * dt); });
+          chasers.forEach((d, i) => { d.arcLock = true; moveTo(d, h.x, h.y, chaseOf(d) * (i ? 0.85 : 1) * aiMul * dt); });
           const rs = rivalsOf().filter(d => d !== h &&
             (userSide === 'h' ? d.x < h.x - 4 : d.x > h.x + 4))
             .sort((a, b) => Math.hypot(ownGoalX - a.x, 31 - a.y) - Math.hypot(ownGoalX - b.x, 31 - b.y))[0];
-          if (rs) { rs.arcLock = true; moveTo(rs, ownGoalX + mir * 10, 31 + (rs.slot % 2 ? -8 : 8), ARC_SPD.rcarry * dt); st.ai.rsupport = true; }
-          if (st.stealCd <= 0 && st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 1.4) gainU(st.ctl);
+          if (rs) { rs.arcLock = true; moveTo(rs, ownGoalX + mir * 10, 31 + (rs.slot % 2 ? -8 : 8), ARC_SPD.rcarry * veMul(rs) * dt); st.ai.rsupport = true; }
+          if (st.stealCd <= 0 && st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < stealRadiusOf(st.ctl, h)) gainU(st.ctl);
           else if (st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 4 && rnd() < dt * 1.6) rivalPass(h);
           else if (dd < 20 && rnd() < dt * 2.2) rivalShot();
         } else if (st.poss === 'free') {
@@ -908,7 +1051,7 @@ PCF.matchviz = (() => {
           const excl = st.passGr > 0 ? st.passFrom : null;
           const u = nearest(mates(), ball.x, ball.y, excl);
           const r = nearest(rivalsOf(), ball.x, ball.y, excl);
-          [u, r, st.passTo].forEach(d => { if (d) { d.arcLock = true; moveTo(d, ball.x, ball.y, ARC_SPD.chase * (d.side === userSide ? aiMul : 1) * dt); } });
+          [u, r, st.passTo].forEach(d => { if (d) { d.arcLock = true; moveTo(d, ball.x, ball.y, chaseOf(d) * (d.side === userSide ? aiMul : 1) * dt); } });
           if (st.shot) {
             if (st.shot.rival) {
               /* Tiro rival cosmético: lo para el portero si lo toca, o si
@@ -926,8 +1069,17 @@ PCF.matchviz = (() => {
               if (crossed) shotAtLine();
             }
           } else {
-            if (u && d2b(u) < 1.9) gainU(u);
-            else if (r && d2b(r) < 1.9) gainR(r);
+            /* El receptor del envío atrapa con holgura — corre hacia el
+               balón y lo mata de un toque, como manda la asistencia.
+               Los demás NO controlan un balón rápido que les pasa
+               cerca: una pelota a 30 m/s no se mata al primer toque,
+               solo se bloquea (rebote) o se recoge ya mansa. */
+            const pt = st.passTo;
+            const spd = st.ballV ? Math.hypot(st.ballV.x, st.ballV.y) : 0;
+            const pick = spd > 14 ? 0.8 : 1.9;
+            if (pt && d2b(pt) < 2.6) { if (pt.side === userSide) gainU(pt); else gainR(pt); }
+            else if (u && d2b(u) < pick) gainU(u);
+            else if (r && d2b(r) < pick) gainR(r);
           }
         }
       };
@@ -937,8 +1089,16 @@ PCF.matchviz = (() => {
         return {
           ctl: st.ctl && st.ctl.p ? st.ctl.p.id : null,
           ctlXY: st.ctl ? [Math.round(st.ctl.x * 10) / 10, Math.round(st.ctl.y * 10) / 10] : null,
+          holder: st.holder && st.holder.p ? st.holder.p.id : null,
+          holderXY: st.holder ? [Math.round(st.holder.x * 10) / 10, Math.round(st.holder.y * 10) / 10] : null,
           poss: st.poss, charge: st.charge != null, side: userSide,
           shot: !!st.shot, restart: st.restart,
+          auto: st.autoMode, manualCtl: st.manualCtl > 0,
+          attrs: st.ctl ? {
+            VE: Math.round(attrOf(st.ctl, 'VE')), PA: Math.round(attrOf(st.ctl, 'PA')),
+            TI: Math.round(attrOf(st.ctl, 'TI')), FE: Math.round(attrOf(st.ctl, 'FE')),
+            EN: Math.round(attrOf(st.ctl, 'EN')),
+          } : null,
           ball: [Math.round(ball.x * 10) / 10, Math.round(ball.y * 10) / 10],
           /* PI-3: observabilidad del pulido — fatiga del preparador,
              banderas de IA y el marcador de sucesos de la capa. */
@@ -950,6 +1110,7 @@ PCF.matchviz = (() => {
             palo: st.stats.palo, lateral: st.stats.lateral, corner: st.stats.corner,
             saque: st.stats.saque, rebote: st.stats.rebote,
             stealsU: st.stats.stealsU, stealsR: st.stats.stealsR,
+            autoSel: st.stats.autoSel,
           },
           trace: st.trace.slice(-12),
         };
