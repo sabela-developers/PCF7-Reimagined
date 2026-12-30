@@ -1,6 +1,55 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-50/PI-12 saque de puerta/portero jugado (sesión 90)
+
+**Hecho**: el saque de puerta del partido interactivo deja de ser una
+posesión resucitada cerca del área. Ahora es una salida real del portero:
+escena de colocación, decisión corta/larga, atributos con efecto y balón
+vivo que puede recibirse, interceptarse o regalarse bajo presión.
+
+- Escena `setpiece` propia: cuando el último toque atacante manda el balón
+  por la línea de fondo, el partido se detiene en una salida legible. El
+  ejecutante es el portero real si sigue en campo, colocado junto al balón;
+  la zaga se abre en tres carriles, los delanteros rivales presionan y la
+  placa usa la gramática PCF5 ya establecida —banner «¡Saque de puerta!»,
+  carta del portero con foto real o `no_player.jpg` y silbato.
+- Dos salidas jugables: con el portero del usuario, la tecla de pase orienta
+  una salida corta hacia el compañero ofrecido y la tecla de tiro carga un
+  envío largo cuya potencia/dirección fijan la zona de caída. El rival
+  ligero elige corto o largo y ejecuta solo tras la pausa con la misma
+  geometría.
+- Atributos con efecto: PA gobierna colocación y velocidad del envío, CA
+  estabiliza la precisión bajo presión y PO ayuda al saque largo del portero
+  sin convertirlo en lanzador de campo. La calidad, potencia, precisión,
+  receptor/zona y resultado quedan expuestos en `state().arcade` junto a los
+  contadores cortos/largos por equipo.
+- Consecuencia real: no hay receptor decretado ni posesión instantánea. El
+  pase corto puede ser un regalo si la presión llega; el envío largo puede
+  ganar metros o devolver la iniciativa. Las líneas, cambios, expulsiones,
+  pausa y último toque siguen mandando.
+- Reparación causal necesaria: los remates rivales cosméticos ya no acaban
+  siempre en parada. Tienen error geométrico por TI/FE y los desviados se
+  convierten en saque de puerta del usuario; el penalti fallado fuera usa la
+  misma vía real. Así el saque nace de juego sin cirugía.
+- Verificación acotada del harness: la primera corrida compartida conserva
+  el calendario destructivo de PI-10/PI-7/PI-8 y PI-12 se evalúa en una
+  segunda corrida limpia del mismo fixture dentro del mismo smoke. En esa
+  arquitectura se corrigieron también varias mediciones legacy falsas o
+  frágiles: el cuerpo frágil rival se reaplica para el espejo PI-10, el
+  arranque de regate requiere posesión viva justo antes del keydown, el palo
+  cuenta tiros realmente lanzados y la persistencia de la sustitución de la
+  lesión mira el evento oficial aunque PI-5 gaste después otro cambio.
+
+**Verificación**: `node tools/visual/smoke-partido-interactivo.mjs
+http://127.0.0.1:5174/ 7` → **0 fallos / 0 errores de consola**
+(`logs/f50-smoke-final1.log`): salida corta manual de Contreras recibida por
+Q8962425 y saque largo automático rival con recepción honesta; `npm test`
+171/171; `npm run build` OK. Capturas revisadas en 1920/1440:
+`capturas/f50-interactivo-saquepuerta-{1920,1440}.png`. Tarea **POR
+APROBAR** a espera del OK del usuario.
+
+
 ## 2026-12-30 — F-49/PI-11 córners y saques de banda jugados (sesión 89)
 
 **Hecho**: lateral y córner dejan de ser «posesión instantánea» en el

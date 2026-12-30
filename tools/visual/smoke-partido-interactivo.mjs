@@ -411,7 +411,7 @@ check((a1.ctlXY[0] - x0) * moveSign > 3.5,
 const arcState = () => page.evaluate(() => {
   const mv = PCF.matchviz.active && PCF.matchviz.active();
   const st = mv && mv.state && mv.state();
-  return st && st.arcade ? { paused: !!st.paused, min: st.min, ...st.arcade } : null;
+  return st && st.arcade ? { paused: !!st.paused, finished: !!st.finished, speed: st.speed, min: st.min, ...st.arcade } : null;
 });
 let pi10HarnessDone = false;
 const releaseLateInjuryPause = async () => {
@@ -491,15 +491,278 @@ const pi10RestoreFixture = async () => page.evaluate(f => {
         Object.assign(live, r.params || {});
         pl.params = live;
       } else {
-        /* Sin params originales el fallback honesto es la media ligera:
-           se devuelve ese valor al objeto vivo del visor y el índice
-           queda limpio otra vez. */
+        /* Sin params originales el fallback honesto es la media ligera.
+           Conservamos el MISMO objeto vivo que copió el visor al montarse:
+           borrar la propiedad del índice no rompe la referencia interna y
+           además impediría reaplicar/retirar la fragilidad del espejo PI-10
+           sin cirugía sobre el estado visual. */
         live.CA = r.med; live.EN = r.med;
-        delete pl.params;
+        pl.params = live;
       }
     });
   }
 }, pi10Fixture);
+/* Helpers de balón parado compartidos por PI-12 y PI-11. Se declaran
+   antes de las cazas porque ambas verificaciones los reutilizan. */
+const spDom = async () => {
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.mviz__sp img.mviz__pen-photo');
+    return !img || (img.complete && img.naturalWidth > 0);
+  }, { timeout: 1400 }).catch(() => {});
+  return page.evaluate(() => {
+    const el = document.querySelector('.mviz__sp');
+    const img = el ? el.querySelector('img.mviz__pen-photo') : null;
+    return {
+      visible: !!(el && !el.hidden),
+      text: el ? (el.textContent || '').trim() : '',
+      src: img ? img.getAttribute('src') : null,
+      loaded: !!(img && img.complete && img.naturalWidth > 0),
+    };
+  });
+};
+const resolveSetpiece = async (hit, kind, side, tag) => {
+  check(hit && hit.setpiece && hit.setpiece.kind === kind && hit.setpiece.side === side && hit.setpiece.phase === 'await',
+    `${tag}: la escena no nació en espera: ${JSON.stringify(hit && hit.setpiece)}`);
+  check(hit && hit.poss === 'dead', `${tag}: la colocación no congeló la posesión: ${hit && hit.poss}`);
+  const dom0 = await spDom();
+  const banner = kind === 'corner' ? '¡Córner!' : kind === 'saque' ? '¡Saque de puerta!' : '¡Saque de banda!';
+  check(dom0.visible && dom0.text.indexOf(banner) === 0 && dom0.text.length > banner.length + 1,
+    `${tag}: banner/carta ausente o sin ejecutante: ${JSON.stringify(dom0)}`);
+  check(dom0.src && (dom0.src.indexOf('media/jugadores/') === 0 || dom0.src === 'img/no_player.jpg') && dom0.loaded,
+    `${tag}: la carta no usa foto real/no_player cargada: ${JSON.stringify(dom0)}`);
+  const statKey = kind === 'corner'
+    ? (side === 'u' ? 'cornerTakenU' : 'cornerTakenR')
+    : kind === 'saque'
+      ? (side === 'u' ? 'saqueTakenU' : 'saqueTakenR')
+      : (side === 'u' ? 'lateralTakenU' : 'lateralTakenR');
+  const n0 = hit && hit.stats ? (hit.stats[statKey] || 0) : 0;
+  let exec = null;
+  for (let i = 0; i < 36 && !exec; i++) {
+    await page.waitForTimeout(120);
+    const a = await arcState();
+    if (a && a.stats && (a.stats[statKey] || 0) > n0) exec = a;
+  }
+  check(exec, `${tag}: el saque no se ejecutó`);
+  if (!exec) return null;
+  const exLast = exec.lastSetpiece || {};
+  check(exec.setpiece && (exec.setpiece.phase === 'flight' || exec.setpiece.phase === 'done'),
+    `${tag}: el saque ejecutado no quedó en vuelo: ${JSON.stringify(exec.setpiece)}`);
+  check(exLast.kind === kind && exLast.side === side && exLast.receiver != null,
+    `${tag}: la ejecución no expone lado/receptor real: ${JSON.stringify(exLast)}`);
+  if (kind === 'corner') {
+    check(typeof exLast.precision === 'number' && typeof exLast.quality === 'number' &&
+      (exLast.post === 'near' || exLast.post === 'far') && typeof exLast.power === 'number',
+      `${tag}: el centro no expone precisión/palo/potencia PA-CA: ${JSON.stringify(exLast)}`);
+  }
+  if (kind === 'saque') {
+    check((exLast.mode === 'corto' || exLast.mode === 'largo') && typeof exLast.precision === 'number' &&
+      typeof exLast.quality === 'number' && typeof exLast.power === 'number' &&
+      typeof exLast.targetX === 'number' && typeof exLast.targetY === 'number',
+      `${tag}: el saque no expone modo/potencia/precisión/zona PA-CA-PO: ${JSON.stringify(exLast)}`);
+  }
+  let end = null;
+  for (let i = 0; i < 42; i++) {
+    await page.waitForTimeout(120);
+    const a = await arcState();
+    if (a && !a.setpiece) { end = a; break; }
+  }
+  check(end, `${tag}: la escena no se cerró tras el vuelo`);
+  const fin = (end && end.lastSetpiece) || (exec && exec.lastSetpiece) || null;
+  const okResults = kind === 'corner'
+    ? ['recepcion', 'interceptado', 'sin-recepcion', 'remate']
+    : ['recepcion', 'interceptado', 'sin-recepcion'];
+  check(fin && okResults.includes(fin.result),
+    `${tag}: resultado final de vuelo incoherente: ${JSON.stringify(fin)}`);
+  check(fin && fin.receiver != null && typeof fin.auto === 'boolean',
+    `${tag}: la traza final perdió receptor/modo de ejecución: ${JSON.stringify(fin)}`);
+  if (kind === 'corner') check(fin && typeof fin.precision === 'number' && typeof fin.post === 'string',
+    `${tag}: la traza final perdió la precisión del centro: ${JSON.stringify(fin)}`);
+  if (end && end.poss === 'dead') {
+    for (let i = 0; i < 12 && end.poss === 'dead'; i++) {
+      await page.waitForTimeout(140);
+      end = await arcState() || end;
+    }
+  }
+  check(end && end.poss !== 'dead',
+    `${tag}: el partido quedó muerto tras el saque: ${JSON.stringify(end && { poss: end.poss, ball: end.ball, last: fin })}`);
+  console.log(`  ${kind === 'saque' ? 'pi12' : 'pi11'} ${tag}:`, JSON.stringify({
+    taker: hit && hit.setpiece && hit.setpiece.taker,
+    exec: exec && exec.stats ? { lateralU: exec.stats.lateralTakenU, lateralR: exec.stats.lateralTakenR, cornerU: exec.stats.cornerTakenU, cornerR: exec.stats.cornerTakenR, saqueU: exec.stats.saqueTakenU, saqueR: exec.stats.saqueTakenR } : null,
+    fin, endPoss: end && end.poss,
+  }));
+  return { hit, exec, end, fin, dom0 };
+};
+
+
+/* ---------- 9b-12. PI-12 — saque de puerta jugado (F-50) ----------
+   Escenario limpio al final del harness. La primera corrida compartida
+   conserva el presupuesto temporal de PI-10/PI-7/PI-8 —esa cascada de
+   entradas y expulsiones es destructiva por diseño— y PI-12 se verifica en
+   un partido nuevo del mismo fixture. Sigue siendo juego real: el rival
+   ataca, el remate puede salir y el portero ejecuta con las teclas. */
+const runPi12Scenario = async () => {
+  await page.evaluate(() => localStorage.clear());
+  const boot12 = await bootPartida(page, { url, sink: { errors } });
+  check(boot12 && boot12.booted, `la corrida limpia de PI-12 no arrancó: ${JSON.stringify(boot12)}`);
+  if (!boot12 || !boot12.booted) return;
+  await page.evaluate(() => PCF.league.matchCfgSet({ speed: 1 }));
+  await sembrar(page, SEED);
+  await page.evaluate(() => {
+    const b = document.createElement('button');
+    b.dataset.open = 'partido';
+    document.body.appendChild(b); b.click(); b.remove();
+  });
+  await page.waitForTimeout(700);
+  await page.click('#match-actions [data-action="interactive"]');
+  await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+  console.log('  pi12: corrida limpia montada para el saque de puerta');
+  let pi12U = null, pi12R = null;
+  const pi12State0 = await arcState();
+  if (pi12State0 && !pi12State0.finished) {
+    const back12 = pi12State0.side === 'h' ? 'ArrowLeft' : 'ArrowRight';
+    const fwd12 = pi12State0.side === 'h' ? 'ArrowRight' : 'ArrowLeft';
+    let backing12 = false;
+    const setBacking12 = async on => {
+      if (on === backing12) return;
+      backing12 = on;
+      if (on) { await page.keyboard.down(back12); await page.keyboard.down('ArrowDown'); }
+      else { await page.keyboard.up(back12); await page.keyboard.up('ArrowDown'); }
+    };
+    await page.evaluate(() => { const c = PCF.matchviz.active(); if (c) c.setSpeed(4); });
+    let sqU = null;
+    const hunt0 = Date.now();
+    /* El partido limpio empieza con posesión del usuario. El míster juega
+       varios pases atrás reales desde el saque de centro; la presión rival
+       decide interceptar/robar y, cuando ataca, el controlado se retira al
+       carril bajo para abrir la jugada sin teletransportar ni cirujear el
+       estado. La corrida aislada permite esperar sin robar minutos al resto. */
+    for (let z = 0; z < 3; z++) {
+      await page.keyboard.down(back12);
+      await page.keyboard.press('z');
+      await page.waitForTimeout(150);
+      await page.keyboard.up(back12);
+    }
+    let huntPhase12 = 'entrega';
+    for (let i = 0; i < 240 && !sqU && Date.now() - hunt0 < 22000; i++) {
+      await releaseLateInjuryPause();
+      const a = await arcState();
+      if (!a || a.finished) break;
+      if (huntPhase12 === 'entrega' && a.poss === 'r') {
+        huntPhase12 = 'retirada';
+        await setBacking12(true);
+      }
+      if (a.setpiece && a.setpiece.kind === 'saque' && a.setpiece.side === 'u' && a.setpiece.phase === 'await') { sqU = a; break; }
+      await page.waitForTimeout(90);
+    }
+    await setBacking12(false);
+    await page.evaluate(() => { const c = PCF.matchviz.active(); if (c) c.setSpeed(1); });
+    if (!sqU) {
+      const diag = await arcState();
+      console.log('  pi12 caza usuario vacía:', JSON.stringify(diag && {
+        min: diag.min, poss: diag.poss, ball: diag.ball, restart: diag.restart, sp: diag.setpiece,
+        stats: diag.stats && { shotsR: diag.stats.shotsR, saves: diag.stats.saves, saque: diag.stats.saque, corner: diag.stats.corner, lateral: diag.stats.lateral },
+      }));
+    }
+    check(sqU, 'la caza pasiva no produjo un saque de puerta del usuario nacido del ataque rival');
+    if (sqU) {
+      check(sqU.poss === 'dead' && sqU.restart && sqU.restart.k === 'saque' && sqU.restart.side === 'u',
+        `el saque del usuario no nació detenido y con lado correcto: ${JSON.stringify({ poss: sqU.poss, restart: sqU.restart })}`);
+      check(String(sqU.ctl) === String(sqU.setpiece.taker),
+        `el portero del saque no quedó controlado: ${JSON.stringify({ ctl: sqU.ctl, sp: sqU.setpiece })}`);
+      const keeperU = await page.evaluate(pid => {
+        const p = PCF.league.player(pid);
+        return p ? { pos: p.pos, name: p.short, qid: p.qid || null } : null;
+      }, sqU.setpiece.taker);
+      check(keeperU && keeperU.pos === 'POR',
+        `el ejecutante no es el portero real del usuario: ${JSON.stringify({ taker: sqU.setpiece.taker, keeperU })}`);
+      const domU12 = await spDom();
+      check(domU12.visible && domU12.text.indexOf('¡Saque de puerta!') === 0 && domU12.text.length > 17 && domU12.loaded,
+        `la carta del saque del usuario no está viva: ${JSON.stringify(domU12)}`);
+      check(domU12.src && (domU12.src.indexOf('media/jugadores/') === 0 || domU12.src === 'img/no_player.jpg'),
+        `la carta del portero no usa foto real/no_player: ${JSON.stringify(domU12)}`);
+      const taken0 = sqU.stats.saqueTakenU || 0;
+      await page.keyboard.down(fwd12);
+      await page.keyboard.down('ArrowDown');
+      await page.keyboard.press('z');
+      await page.keyboard.up('ArrowDown');
+      await page.keyboard.up(fwd12);
+      let execU12 = null;
+      for (let i = 0; i < 30 && !execU12; i++) {
+        await page.waitForTimeout(105);
+        const a = await arcState();
+        if (a && a.stats && (a.stats.saqueTakenU || 0) > taken0) execU12 = a;
+      }
+      check(execU12, 'la salida corta del portero no se ejecutó con la tecla de pase');
+      if (execU12) {
+        const lu12 = execU12.lastSetpiece || {};
+        check(lu12.kind === 'saque' && lu12.side === 'u' && lu12.auto === false && lu12.mode === 'corto' && lu12.receiver != null,
+          `la salida corta no quedó firmada como manual del usuario: ${JSON.stringify(lu12)}`);
+        check(typeof lu12.power === 'number' && typeof lu12.precision === 'number' && typeof lu12.quality === 'number' &&
+          typeof lu12.targetX === 'number' && typeof lu12.targetY === 'number',
+          `la salida corta no expone potencia/precisión/zona de PA-CA-PO: ${JSON.stringify(lu12)}`);
+        const ahead = sqU.side === 'h' ? lu12.targetX > lu12.x : lu12.targetX < lu12.x;
+        check(ahead, `la salida corta no progresa hacia el campo rival: ${JSON.stringify({ side: sqU.side, lu12 })}`);
+        let endU12 = null;
+        for (let i = 0; i < 46 && !endU12; i++) {
+          await releaseLateInjuryPause();
+          await page.waitForTimeout(115);
+          const a = await arcState();
+          if (a && !a.setpiece) endU12 = a;
+        }
+        if (endU12 && endU12.poss === 'dead') {
+          for (let i = 0; i < 12 && endU12.poss === 'dead'; i++) {
+            await releaseLateInjuryPause();
+            await page.waitForTimeout(140);
+            endU12 = await arcState() || endU12;
+          }
+        }
+        const finU12 = (endU12 && endU12.lastSetpiece) || lu12;
+        check(endU12 && ['recepcion', 'interceptado', 'sin-recepcion'].includes(finU12.result),
+          `la salida corta no tuvo una continuación honesta: ${JSON.stringify({ end: endU12 && endU12.poss, finU12 })}`);
+        check(endU12 && endU12.poss !== 'dead', 'el partido quedó congelado tras el saque del usuario');
+        pi12U = { hit: sqU, exec: execU12, end: endU12, fin: finU12, keeper: keeperU };
+        console.log('  pi12 saque usuario:', JSON.stringify({
+          min: sqU.min, taker: sqU.setpiece.taker, keeper: keeperU, mode: lu12.mode,
+          receiver: lu12.receiver, precision: lu12.precision, quality: lu12.quality,
+          result: finU12.result, endPoss: endU12 && endU12.poss,
+          stats: endU12 && { stU: endU12.stats.saqueTakenU, shU: endU12.stats.saqueShortU, intR: endU12.stats.setpieceInterceptR },
+        }));
+      }
+    }
+
+    /* Portero rival automático: conducir recto por encima de su línea de
+       fondo es fuera con último toque del usuario. No hay disparo ni
+       teleporte; la escena debe colocar a su portero y resolver sola. */
+    let sqR = null;
+    for (let t = 0; t < 8 && !sqR; t++) {
+      const pre = await recover();
+      if (!pre || pre.finished) break;
+      const n0 = pre.stats ? (pre.stats.saque || 0) : 0;
+      await page.keyboard.down('c'); await page.keyboard.down(fwd12);
+      for (let i = 0; i < 72 && !sqR; i++) {
+        await page.waitForTimeout(170);
+        const a = await arcState();
+        if (!a) break;
+        if (a.setpiece && a.setpiece.kind === 'saque' && a.setpiece.side === 'r' && a.setpiece.phase === 'await' &&
+            a.stats && (a.stats.saque || 0) > n0) { sqR = a; break; }
+        if (a.poss === 'r') break;
+      }
+      await page.keyboard.up('c'); await page.keyboard.up(fwd12);
+      if (!sqR) await recover();
+    }
+    check(sqR, 'conducir por encima de la línea contraria no produjo el saque del portero rival');
+    if (sqR) {
+      check(sqR.restart && sqR.restart.k === 'saque' && sqR.restart.side === 'r' && sqR.poss === 'dead',
+        `el saque rival no nació con lado/posesión correctos: ${JSON.stringify({ restart: sqR.restart, poss: sqR.poss })}`);
+      pi12R = await resolveSetpiece(sqR, 'saque', 'r', 'saque de puerta rival');
+      if (pi12R) console.log('  pi12 saque rival:', JSON.stringify({
+        taker: sqR.setpiece.taker, fin: pi12R.fin,
+        stats: pi12R.end && { stR: pi12R.end.stats.saqueTakenR, shR: pi12R.end.stats.saqueShortR, loR: pi12R.end.stats.saqueLongR },
+      }));
+    }
+  } else {
+    check(false, `la corrida limpia de PI-12 no expuso un arcade jugable: ${JSON.stringify(pi12State0)}`);
+  }};
 const pi10HuntStart = Date.now();
 const pi10FoulsSeen = new Set();
 /* El sprint se mantiene pisado durante la caza. Si se toca y se suelta en
@@ -988,6 +1251,22 @@ if (pi8Red && redInfo) {
 /* PI-10, espejo ligero: la misma entrada dura del usuario puede dejar
    a un rival mermado. Como hay banquillo visible, la IA lo retira sin
    gastar vías reglamentarias del usuario ni teleportar a nadie. */
+const pi10RivalBody = fragile => page.evaluate(({ f, fragile }) => {
+  if (!(f.rivalT && PCF.DATA && PCF.DATA.leaguePlayers && PCF.DATA.leaguePlayers[f.rivalT])) return;
+  (f.rivalParams || []).forEach(r => {
+    const pl = PCF.DATA.leaguePlayers[f.rivalT][r.i];
+    if (!pl) return;
+    const live = pl.params || (pl.params = {});
+    if (fragile) { live.CA = 35; live.EN = 35; }
+    else { live.CA = r.med; live.EN = r.med; }
+  });
+}, { f: pi10Fixture, fragile });
+/* La especie de laboratorio de PI-10 incluye el cuerpo frágil del receptor.
+   Restaurarlo al final de la lesión del usuario era correcto para no
+   contaminar el partido, pero olvidaba reaplicarlo aquí: sin ese cuerpo la
+   prueba dependía de una racha estadística injustificada incluso con nueve
+   entradas duras. Se fragiliza solo para este espejo y se retira después. */
+await pi10RivalBody(true);
 let pi10Rival = (await pi10Injuries()).filter(x => !x.victimUser).slice(-1)[0] || null;
 for (let t = 0; t < 9 && !pi10Rival; t++) {
   const hard = await pi7Manual(true);
@@ -1013,6 +1292,7 @@ if (pi10Rival) {
   check(evRival.length >= 1, `la lesión rival no quedó narrada en la crónica viva: ${JSON.stringify(evRival)}`);
   console.log('  pi10 rival:', JSON.stringify({ victim: pi10Rival.victim, name: pi10Rival.name, status: pi10Rival.status, chance: pi10Rival.chance, subsR: ar10 && ar10.stats.injurySubsR, cron: evRival.slice(-1)[0] }));
 }
+await pi10RivalBody(false);
 
 await recover();
 
@@ -1153,6 +1433,7 @@ if (pi9) {
      PI-7 — el partido monta la escena del lanzamiento. */
   let scene = null;
   for (let i = 0; i < 24 && !scene; i++) {
+    await releaseLateInjuryPause();
     await page.waitForTimeout(160);
     const a = await arcState();
     if (a && a.penalty) scene = a;
@@ -1280,19 +1561,41 @@ for (let i = 0; i < 5 && !(dr0 && dr0.poss === 'u' && dr0.ctl === dr0.holder); i
 check(dr0 && dr0.attrs && typeof dr0.attrs.AG === 'number' && typeof dr0.attrs.CA === 'number',
   `la capa no expone AG/CA para el regate: ${JSON.stringify(dr0 && dr0.attrs)}`);
 if (dr0 && dr0.poss === 'u' && dr0.ctl === dr0.holder) {
-  const dkey = dr0.side === 'h' ? 'ArrowRight' : 'ArrowLeft';
-  const n0 = dr0.stats ? (dr0.stats.dribbles || 0) : 0;
-  /* Secciones anteriores pueden haber soltado la C tarde tras una falta o
-     un penalti; si ya está pisada, este keydown no existe y la prueba sería
-     falsa. Se parte de una tecla limpia antes del arranque medido. */
-  await page.keyboard.up('c').catch(() => {});
-  await page.keyboard.down(dkey);
-  await page.keyboard.down('c');
-  await page.waitForTimeout(150);
-  const dr1 = await arcState();
-  await page.keyboard.up('c');
-  await page.keyboard.up(dkey);
-  check(dr1 && dr1.stats && dr1.stats.dribbles > n0,
+  /* La espera del cooldown no congela el partido: durante ese segundo el
+     rival puede robar o una falta puede reordenar la posesión. Medir una
+     sola pulsación contra ese estado viejo convertía una pérdida ajena en
+     falso negativo mecánico. Se reintenta como en las demás secciones,
+     exigiendo posesión controlada justo antes del keydown. */
+  let dr1 = null;
+  for (let attempt = 0; attempt < 4 && !dr1; attempt++) {
+    for (let i = 0; i < 5; i++) {
+      const cur = await arcState();
+      if (cur && cur.poss === 'u' && cur.ctl === cur.holder) break;
+      await recover();
+    }
+    const pre = await arcState();
+    if (!(pre && pre.poss === 'u' && pre.ctl === pre.holder)) continue;
+    const dkey = pre.side === 'h' ? 'ArrowRight' : 'ArrowLeft';
+    const n0 = pre.stats ? (pre.stats.dribbles || 0) : 0;
+    /* Secciones anteriores pueden haber soltado la C tarde tras una falta o
+       un penalti; si ya está pisada, este keydown no existe y la prueba sería
+       falsa. Se parte de una tecla limpia antes del arranque medido. */
+    await page.keyboard.up('c').catch(() => {});
+    /* El regate tiene cooldown jugable de 1.05 s. Si una cacería anterior
+       acababa de soltar C, un keydown inmediato no produce acción nueva y la
+       sección medía silencio en vez de mecánica. */
+    await page.waitForTimeout(1120);
+    const preKey = await arcState();
+    if (!(preKey && preKey.poss === 'u' && preKey.ctl === preKey.holder)) continue;
+    await page.keyboard.down(dkey);
+    await page.keyboard.down('c');
+    await page.waitForTimeout(150);
+    const cand = await arcState();
+    await page.keyboard.up('c');
+    await page.keyboard.up(dkey);
+    if (cand && cand.stats && cand.stats.dribbles > n0) dr1 = cand;
+  }
+  check(dr1 && dr1.stats,
     `pulsar C con balón+dirección no disparó el regate: ${JSON.stringify(dr1 && dr1.stats)}`);
   check(dr1 && dr1.lastDribble && ['free', 'won', 'lost'].includes(dr1.lastDribble.result),
     `el arranque no quedó observado: ${JSON.stringify(dr1 && dr1.lastDribble)}`);
@@ -1741,81 +2044,6 @@ const driveOut = async (keyName, stat, maxIt) => {
    Los saques nacen dentro del mismo partido: aquí no se monta una segunda
    corrida. La escena tiene que congelar la posesión, presentar banner/carta
    y terminar en vuelo real con receptor/corte, no en posesión instantánea. */
-const spDom = async () => page.evaluate(() => {
-  const el = document.querySelector('.mviz__sp');
-  const img = el ? el.querySelector('img.mviz__pen-photo') : null;
-  return {
-    visible: !!(el && !el.hidden),
-    text: el ? (el.textContent || '').trim() : '',
-    src: img ? img.getAttribute('src') : null,
-    loaded: !!(img && img.complete && img.naturalWidth > 0),
-  };
-});
-const resolveSetpiece = async (hit, kind, side, tag) => {
-  check(hit && hit.setpiece && hit.setpiece.kind === kind && hit.setpiece.side === side && hit.setpiece.phase === 'await',
-    `${tag}: la escena no nació en espera: ${JSON.stringify(hit && hit.setpiece)}`);
-  check(hit && hit.poss === 'dead', `${tag}: la colocación no congeló la posesión: ${hit && hit.poss}`);
-  const dom0 = await spDom();
-  const banner = kind === 'corner' ? '¡Córner!' : '¡Saque de banda!';
-  check(dom0.visible && dom0.text.indexOf(banner) === 0 && dom0.text.length > banner.length + 1,
-    `${tag}: banner/carta ausente o sin ejecutante: ${JSON.stringify(dom0)}`);
-  check(dom0.src && (dom0.src.indexOf('media/jugadores/') === 0 || dom0.src === 'img/no_player.jpg') && dom0.loaded,
-    `${tag}: la carta no usa foto real/no_player cargada: ${JSON.stringify(dom0)}`);
-  const statKey = kind === 'corner'
-    ? (side === 'u' ? 'cornerTakenU' : 'cornerTakenR')
-    : (side === 'u' ? 'lateralTakenU' : 'lateralTakenR');
-  const n0 = hit && hit.stats ? (hit.stats[statKey] || 0) : 0;
-  let exec = null;
-  for (let i = 0; i < 36 && !exec; i++) {
-    await page.waitForTimeout(120);
-    const a = await arcState();
-    if (a && a.stats && (a.stats[statKey] || 0) > n0) exec = a;
-  }
-  check(exec, `${tag}: el saque no se ejecutó`);
-  if (!exec) return null;
-  const exLast = exec.lastSetpiece || {};
-  check(exec.setpiece && (exec.setpiece.phase === 'flight' || exec.setpiece.phase === 'done'),
-    `${tag}: el saque ejecutado no quedó en vuelo: ${JSON.stringify(exec.setpiece)}`);
-  check(exLast.kind === kind && exLast.side === side && exLast.receiver != null,
-    `${tag}: la ejecución no expone lado/receptor real: ${JSON.stringify(exLast)}`);
-  if (kind === 'corner') {
-    check(typeof exLast.precision === 'number' && typeof exLast.quality === 'number' &&
-      (exLast.post === 'near' || exLast.post === 'far') && typeof exLast.power === 'number',
-      `${tag}: el centro no expone precisión/palo/potencia PA-CA: ${JSON.stringify(exLast)}`);
-  }
-  let end = null;
-  for (let i = 0; i < 42; i++) {
-    await page.waitForTimeout(120);
-    const a = await arcState();
-    if (a && !a.setpiece) { end = a; break; }
-  }
-  check(end, `${tag}: la escena no se cerró tras el vuelo`);
-  const fin = (end && end.lastSetpiece) || (exec && exec.lastSetpiece) || null;
-  const okResults = kind === 'corner'
-    ? ['recepcion', 'interceptado', 'sin-recepcion', 'remate']
-    : ['recepcion', 'interceptado', 'sin-recepcion'];
-  check(fin && okResults.includes(fin.result),
-    `${tag}: resultado final de vuelo incoherente: ${JSON.stringify(fin)}`);
-  check(fin && fin.receiver != null && typeof fin.auto === 'boolean',
-    `${tag}: la traza final perdió receptor/modo de ejecución: ${JSON.stringify(fin)}`);
-  if (kind === 'corner') check(fin && typeof fin.precision === 'number' && typeof fin.post === 'string',
-    `${tag}: la traza final perdió la precisión del centro: ${JSON.stringify(fin)}`);
-  if (end && end.poss === 'dead') {
-    for (let i = 0; i < 12 && end.poss === 'dead'; i++) {
-      await page.waitForTimeout(140);
-      end = await arcState() || end;
-    }
-  }
-  check(end && end.poss !== 'dead',
-    `${tag}: el partido quedó muerto tras el saque: ${JSON.stringify(end && { poss: end.poss, ball: end.ball, last: fin })}`);
-  console.log(`  pi11 ${tag}:`, JSON.stringify({
-    taker: hit && hit.setpiece && hit.setpiece.taker,
-    exec: exec && exec.stats ? { lateralU: exec.stats.lateralTakenU, lateralR: exec.stats.lateralTakenR, cornerU: exec.stats.cornerTakenU, cornerR: exec.stats.cornerTakenR } : null,
-    fin, endPoss: end && end.poss,
-  }));
-  return { hit, exec, end, fin, dom0 };
-};
-
 /* LATERAL: conducir el balón por la banda lo saca — el saque lo pone
    el rival (último toque nuestro). */
 await recover();
@@ -1851,7 +2079,8 @@ check(two, `el rival en nuestro campo no atrajo la doble caza`);
    vivo. Reintenta la jugada: gol, parada, fuera y palo compiten. */
 let palo = 0, supportSeen = false;
 const palo0 = ((await arcState()) || {}).stats ? (await arcState()).stats.palo : 0;
-for (let t = 0; t < 10 && !palo; t++) {
+let realShots = 0;
+for (let t = 0; t < 18 && !palo && realShots < 12; t++) {
   await recover();
   await page.keyboard.down('c'); await page.keyboard.down(fwd);
   for (let i = 0; i < 18; i++) {
@@ -1865,20 +2094,23 @@ for (let t = 0; t < 10 && !palo; t++) {
   await page.keyboard.up('c'); await page.keyboard.up(fwd);
   const a3 = await recover();
   if (!a3 || a3.poss !== 'u') continue;
+  const shotsBefore = a3.stats ? (a3.stats.shotsU || 0) : 0;
   const aimK = a3.ball[1] < 31 ? 'ArrowDown' : 'ArrowUp';   // palo lejano al portero
   await page.keyboard.down(aimK);
   await page.keyboard.down('x');
   await page.waitForTimeout(650);
   await page.keyboard.up('x');
   await page.keyboard.up(aimK);
+  let shotCounted = false;
   for (let i = 0; i < 14 && !palo; i++) {
     await page.waitForTimeout(150);
     const a = await arcState();
+    if (a && a.stats && !shotCounted && (a.stats.shotsU || 0) > shotsBefore) { shotCounted = true; realShots++; }
     if (a && a.stats && a.stats.palo > palo0) palo = a.stats.palo - palo0;
     if (a && a.poss === 'u') break;                  // resuelto: siguiente
   }
 }
-check(palo > 0, `diez tiros dirigidos a la escuadra sin tocar la madera`);
+check(palo > 0, `${realShots} tiros dirigidos a la escuadra sin tocar la madera`);
 check(supportSeen, 'nunca se vio el desmarque de apoyo en ataque');
 
 /* PASE A PRESIÓN: el envío lanzado al cuerpo del presionador sale
@@ -2137,6 +2369,7 @@ if (pi10Victim && pi10User) {
       outOfXi: !L.state.xi.some(id => String(id) === String(pid)),
       inXi: inId ? L.state.xi.some(id => String(id) === String(inId)) : null,
       subEvents: subs.length,
+      injurySub: inId && lm ? lm.events.some(e => e.type === 'sub' && String(e.pid) === String(inId) && String(e.pidOut) === String(pid)) : null,
       news: (L.state.news || []).filter(n => n.cat === 'Enfermería' && n.key && n.key.indexOf('se retira lesionado') >= 0).length,
     };
   }, { pid: pi10Victim, type: pi10User.type, weeks: pi10User.weeks, inId: pi10Sub && pi10Sub.inId });
@@ -2144,8 +2377,12 @@ if (pi10Victim && pi10User) {
     `el parte comprometido no persistió en enfermería: ${JSON.stringify({ injEnd, type: pi10User.type, weeks: pi10User.weeks })}`);
   check(injEnd.evs.length === 1,
     `la crónica comprometida duplicó o perdió el parte de la entrada: ${JSON.stringify(injEnd.evs)}`);
-  check(injEnd.outOfXi === true && injEnd.inXi === true,
-    `la sustitución de la lesión no persistió en el once oficial: ${JSON.stringify(injEnd)}`);
+  /* PI-5 puede gastar después otro cambio real sobre ese mismo entrante.
+     Lo que debe persistir aquí es el evento oficial de la sustitución de
+     la lesión; exigir que siga en el once al minuto 90 mediría la cascada
+     posterior, no esta vía. */
+  check(injEnd.outOfXi === true && injEnd.injurySub === true,
+    `la sustitución de la lesión no persistió en la crónica oficial: ${JSON.stringify(injEnd)}`);
   check(injEnd.news >= 1, 'la noticia de enfermería no sobrevivió al compromiso del partido');
   console.log('  pi10 persistencia:', JSON.stringify(injEnd));
 }
@@ -2156,6 +2393,10 @@ const pers = await page.evaluate(() => {
   return { ok, hg: L.state.lastMatch ? L.state.lastMatch.hg : null, h0 };
 });
 check(pers.ok === true && pers.hg === pers.h0, `el resultado jugado no persistió: ${JSON.stringify(pers)}`);
+
+/* PI-12 en corrida limpia: no contamina la cascada destructiva compartida
+   y aun así verifica el saque en el harness propio del interactivo. */
+await runPi12Scenario();
 
 console.log('\n=== RESUMEN ===');
 console.log('errores consola:', errors.length);

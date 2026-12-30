@@ -147,6 +147,10 @@
          concede la esquina conduciendo por su propia línea y la captura
          congela el tableau — banner «Córner», carta del ejecutante,
            cargas de área y balón en el arco (F-49).
+         'pi12' = saque de puerta real del usuario dentro del interactivo:
+         la caza pasiva deja atacar al rival y la captura congela la
+         salida de portería — banner «Saque de puerta», carta del portero,
+         zaga abierta y presión rival (F-50).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -1336,6 +1340,57 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     else {
       await page.waitForTimeout(650);
       console.log(`[${tag}] lesión capturada: ${inj.name || inj.victim} (${inj.typeName || 'lesión'})`);
+    }
+  }
+
+  if (prep === 'pi12') {
+    /* F-50: la escena se caza jugando, no por cirugía. El controlado se
+       retira cuando el rival posee para no apagar el ataque; al nacer el
+       saque se pausa en la espera, con el portero ya controlado y la
+       composición de salida visible. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    await page.evaluate(() => { const c = PCF.matchviz.active(); if (c) c.setSpeed(4); });
+    const arc = () => page.evaluate(() => {
+      const mv = PCF.matchviz.active && PCF.matchviz.active();
+      const st = mv && mv.state && mv.state();
+      return st && st.arcade ? { finished: !!st.finished, min: st.min, ...st.arcade } : null;
+    });
+    const a0 = await arc();
+    const back = a0 && a0.side === 'h' ? 'ArrowLeft' : 'ArrowRight';
+    let backing = false;
+    const setBacking = async on => {
+      if (on === backing) return;
+      backing = on;
+      if (on) { await page.keyboard.down(back); await page.keyboard.down('ArrowDown'); }
+      else { await page.keyboard.up(back); await page.keyboard.up('ArrowDown'); }
+    };
+    let hit = null, phase = 'entrega';
+    for (let z = 0; z < 3; z++) {
+      await page.keyboard.down(back);
+      await page.keyboard.press('z');
+      await page.waitForTimeout(150);
+      await page.keyboard.up(back);
+    }
+    for (let i = 0; i < 240 && !hit; i++) {
+      await page.waitForTimeout(80);
+      const a = await arc();
+      if (!a || a.finished) break;
+      if (phase === 'entrega' && a.poss === 'r') { phase = 'retirada'; await setBacking(true); }
+      if (a.setpiece && a.setpiece.kind === 'saque' && a.setpiece.side === 'u' && a.setpiece.phase === 'await') { hit = a; break; }
+    }
+    await setBacking(false);
+    if (!hit) console.log(`[${tag}] aviso: no nació saque de puerta del usuario en la ventana de captura`);
+    else {
+      await page.evaluate(() => { const mv = PCF.matchviz.active(); if (mv) { mv.setSpeed(1); mv.pause(); } });
+      await page.waitForFunction(() => {
+        const img = document.querySelector('.mviz__sp img.mviz__pen-photo');
+        return !img || (img.complete && img.naturalWidth > 0);
+      }, { timeout: 1800 }).catch(() => {});
+      await page.waitForTimeout(240);
+      console.log(`[${tag}] saque capturado: ${JSON.stringify(hit.setpiece || {})}`);
     }
   }
 

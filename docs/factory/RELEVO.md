@@ -1,4 +1,85 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 90 — **F-50/PI-12 POR APROBAR**: saque de
+puerta/portero jugado; harness verde 0 fallos/0 errores, tests 171/171,
+build OK, capturas listas).
+
+## Estado
+
+**F-50/PI-12 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f50-interactivo-saquepuerta-{1920,1440}.png`). No queda
+nada a medias.
+
+**Qué quedó implementado** (detalle en BACKLOG F-50 y RESUMEN):
+- El saque de puerta ya no resucita posesión cerca del área: la línea de
+  fondo compone una escena `setpiece` de tipo `saque` con posesión muerta,
+  portero real ejecutante junto al balón, zaga abierta en tres carriles,
+  presión rival, banner «¡Saque de puerta!», carta con foto real/no_player
+  y silbato.
+- Si el portero es del usuario queda controlado: pase = salida corta
+  orientada hacia el compañero ofrecido; tiro cargado = envío largo a zona.
+  El rival ligero elige corto/largo y ejecuta solo tras la pausa con la
+  misma geometría.
+- PA/CA/PO firman la calidad del portero; potencia, precisión, receptor o
+  zona y resultado quedan en `state().arcade.lastSetpiece` junto a
+  contadores `saqueTaken/Short/Long` por equipo. El vuelo no tiene receptor
+  decretado: puede recibirse, interceptarse, perderse o seguir encadenando
+  líneas según la regla viva.
+- El penalti fallado fuera entra en esta misma vía. Además los remates
+  rivales cosméticos ya tienen error geométrico TI/FE: los desviados se
+  convierten en saque real del usuario en vez de terminar siempre en parada
+  decretada, que era la causa estructural de que este reinicio casi no
+  existiera.
+- Captura `pi12` jugada por teclado en 1920/1440: entrega atrás, retirada,
+  remate rival desviado y tableau de salida pausado con el portero controlado.
+
+**Verificación final**:
+- `node tools/visual/smoke-partido-interactivo.mjs http://127.0.0.1:5174/ 7`
+  → **0 fallos / 0 errores de consola** (`logs/f50-smoke-final1.log`).
+  PI-12 verde en corrida limpia: saque del usuario al minuto 17.37,
+  portero Contreras (`pos:POR`) controlado, salida corta manual
+  `mode:corto` recibida por Q8962425; saque rival automático largo
+  (`mode:largo`, potencia 0.84, calidad 72) ejecutado y recibido con
+  continuidad honesta.
+- `npm test` → 171/171 (`logs/f50-npm-test-final.log`).
+- `npm run build` → OK (`logs/f50-npm-build-final.log`; warnings de scripts
+  clásicos esperados).
+- Capturas revisadas: la escena se lee con banner/carta, portero junto al
+  balón, zaga abierta y presión rival en ambas resoluciones.
+
+**Corrección de verificación registrada**: la caza pasiva inicial de PI-12
+desplazaba el partido compartido unos 15 minutos y lo metía en una cascada
+de expulsiones/lesiones que rompía secciones legacy aguas abajo. En vez de
+bloquear una feature cuyas aserciones ya estaban verdes, se acotó la
+arquitectura: la primera corrida compartida conserva el calendario de F-49
+y PI-12 se evalúa al final en una segunda corrida limpia del mismo fixture
+dentro del mismo harness. La corrección quedó documentada en la propia spec
+§PI-12. También se endurecieron mediciones legacy que el aislamiento dejó
+en evidencia: el fixture frágil rival se reaplica para el espejo PI-10, el
+arranque PI-6 exige posesión controlada justo antes del keydown, la prueba
+del palo cuenta tiros realmente lanzados y la persistencia PI-10 verifica el
+evento oficial de la sustitución aunque otra sección cambie después al
+mismo entrante.
+
+**Errores vistos / intentos**: las primeras cazas pasivas eran demasiado
+largas o quedaban contaminadas por el fixture extremo de lesiones; el pase
+atrás jugado desde el saque inicial redujo la entrega sin cirugía. La
+primera corrida aislada dejó PI-12 verde pero expuso el olvido del fixture
+frágil rival; la segunda lo validó y mostró cuatro falsos/legacy rojos ya
+corregidos. La corrida final quedó verde completa. El parche de rescate de
+la implementación sigue fuera de commit en `logs/f50-pi12-wip.patch`.
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la cola;
+las fases PV/PI anteriores siguen POR APROBAR del usuario. Al abrir la
+próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el usuario no ha
+dictado nueva prioridad, continuar la fase PI materializando antes el
+siguiente slice. Candidatos naturales: libres directos jugados o la
+presentación de eventos con flashes/fotos tipo gol. OJO: el harness del
+interactivo ya es largo; cualquier slice nuevo debe compartir partido o
+usar una corrida aislada de coste acotado y justificación documentada.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 89 — **F-49/PI-11 POR APROBAR**: córners y
 saques de banda jugados; harness verde 0 fallos/0 errores, tests 171/171,
 build OK, capturas listas).

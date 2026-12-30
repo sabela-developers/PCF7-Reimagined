@@ -1678,6 +1678,7 @@ PCF.i18n = (() => {
     "¡Penalti!": ["Rigore!", "Penalty !", "Elfmeter!", "Rzut karny!", "Пенальти!", "PK！", "点球！"],
     "¡Córner!": ["Corner!", "Corner !", "Eckball!", "Rzut rożny!", "Угловой!", "コーナーキック！", "角球！"],
     "¡Saque de banda!": ["Rimessa laterale!", "Touche !", "Einwurf!", "Rzut z autu!", "Аут!", "スローイン！", "界外球！"],
+    "¡Saque de puerta!": ["Rinvio da terra!", "Dégagement !", "Abstoß!", "Wykop bramkarza!", "Удар от ворот!", "ゴールキック！", "球门球！"],
     "¡Gol de penalti de {p}!": ["Gol su rigore di {p}!", "But sur penalty de {p} !", "Elfmeter-Tor von {p}!", "Gol z rzutu karnego — {p}!", "Гол с пенальти — {p}!", "{p}がPKを決めた！", "{p}点球命中！"],
     "Gol de penalti del {team}": ["Gol su rigore del {team}", "But sur penalty de {team}", "Elfmeter-Tor für {team}", "Gol z karnego dla {team}", "Гол с пенальти: {team}", "{team}がPKで得点", "{team}点球破门"],
     "¡{p} falla un penalti!": ["{p} sbaglia un rigore!", "{p} rate un penalty !", "{p} verschießt einen Elfmeter!", "{p} marnuje rzut karny!", "{p} не реализует пенальти!", "{p}がPKを外した！", "{p}罚失点球！"],

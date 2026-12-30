@@ -389,3 +389,53 @@ tiene que llegar de verdad; el rival hace lo mismo. `smoke-partido-interactivo.m
 debe probar una banda jugada, un córner jugado, la presentación y la
 persistencia del resto del flujo interactivo sin alargar el partido con una
 segunda corrida.
+
+## PI-12 — saque de puerta/portero con consecuencia real (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+El original distingue balón en juego, detenido, fuera y reinicio
+(`docs/simulador propio/ArcadeFootballEngine_Documentacion/02_REQUIREMENTS.md`,
+SIM-006) y trata las paradas como escenas jugadas, no como teletransporte de
+posesión; el propio PCF5 tiene comentario/silbato de saques y pausa de
+colocación en balón parado (`PCF5-log` 2026-11-24). En nuestro PI-3/PI-11 la
+línea ya distingue córner y saque de puerta, pero el saque de puerta sigue
+materializando la posesión cerca del área: este slice lo convierte en una
+salida real del portero.
+
+Reglas del slice:
+
+1. **El portero saca de verdad**: cuando el último toque atacante manda el
+   balón por la línea de fondo, el partido compone una escena de saque de
+   puerta. El ejecutante es el portero real del equipo defensor si sigue en
+   campo; el balón queda en el área pequeña/frontal corta y los jugadores se
+   colocan en una salida legible (centrales/carrileros ofrecidos, delanteros
+   rivales presionando). Placa calcada a la gramática PCF5 —banner «Saque de
+   puerta» y carta del portero con foto real o `no_player.jpg`.
+2. **Dos salidas jugables**: si el portero es del usuario queda controlado.
+   La tecla de pase orienta una salida corta hacia el compañero ofrecido; la
+   tecla de tiro carga un envío largo cuya potencia y dirección deciden la
+   zona de caída. El rival ligero elige y ejecuta solo tras la pausa, con la
+   misma geometría.
+3. **Atributos con efecto**: PA gobierna velocidad/colocación del envío, CA
+   estabiliza la precisión bajo presión y PO ayuda al saque largo del portero
+   sin convertirlo en lanzador de campo. El error queda acotado y observable;
+   no hay receptor decretado ni posesión instantánea.
+4. **Consecuencia real**: el balón vuela y puede ser interceptado, bloqueado
+   o recogido por quien llega. Un mal saque corto bajo presión puede ser un
+   regalo; un envío largo puede ganar metros o devolver la iniciativa al
+   rival. Las líneas, la continuidad, expulsiones/cambios/pausa y la regla de
+   último toque siguen intactas.
+5. **Observabilidad**: `state().arcade` expone el `setpiece`/`lastSetpiece`
+   de tipo `saque` (portero, receptor/zona, potencia, precisión, resultado,
+   si fue corto/largo y manual/auto) y contadores suficientes para que el
+   harness lo juegue end-to-end.
+
+Criterio jugable: un tiro desviado ya no equivale a «posesión instantánea del
+defensor»: el usuario ve al portero colocado, decide salir corta o larga con
+sus teclas y sufre/disfruta la consecuencia del balón vivo; el rival hace lo
+mismo. `smoke-partido-interactivo.mjs` debe probar una salida manual corta o
+larga, una salida rival automática, la intercepción/recepción honesta y la
+persistencia del resto del flujo interactivo. La verificación vive en el mismo
+harness; cuando la cascada destructiva de PI-10/PI-7/PI-8 acopla el resultado,
+PI-12 puede usar una segunda corrida limpia del mismo fixture para no convertir
+la prueba en una lotería de expulsiones ajenas.

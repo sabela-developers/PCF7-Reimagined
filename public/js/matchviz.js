@@ -655,6 +655,7 @@ PCF.matchviz = (() => {
           foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0,
           pensU: 0, pensR: 0, penGoalsU: 0, penGoalsR: 0, penFailsU: 0, penFailsR: 0,
           lateralTakenU: 0, lateralTakenR: 0, cornerTakenU: 0, cornerTakenR: 0,
+          saqueTakenU: 0, saqueTakenR: 0, saqueShortU: 0, saqueShortR: 0, saqueLongU: 0, saqueLongR: 0,
           setpieceReceivedU: 0, setpieceReceivedR: 0, setpieceInterceptU: 0, setpieceInterceptR: 0,
           cornerHeadersU: 0, cornerHeadersR: 0,
           injuriesU: 0, injuriesR: 0, injurySubsR: 0, maxInjurySubsR: 0 },
@@ -728,9 +729,9 @@ PCF.matchviz = (() => {
         const list = possSide === userSide ? mates() : rivalsOf();
         let px, py;
         if (defTouched) { st.stats.corner++; trc('córner'); px = atLeft ? 3.5 : FW - 3.5; py = ball.y < 31 ? 3.2 : 58.8; }
-        else { st.stats.saque++; trc('saque'); px = atLeft ? 10 : FW - 10; py = 31; }
+        else { st.stats.saque++; trc('saque'); px = atLeft ? 7.1 : FW - 7.1; py = 31; }
         st.restart = { k: defTouched ? 'corner' : 'saque', side: possSide === userSide ? 'u' : 'r' };
-        if (defTouched && setupSetpiece('corner', possSide, px, py)) return;
+        if (setupSetpiece(defTouched ? 'corner' : 'saque', possSide, px, py)) return;
         const d = nearest(list, px, py);
         ball.x = px; ball.y = py;
         if (possSide === userSide) gainU(d); else gainR(d);
@@ -1055,9 +1056,13 @@ PCF.matchviz = (() => {
           toFree({ x: -dir * (8 + rnd() * 5), y: (rnd() - 0.5) * 8 });
           return;
         }
-        /* Fuera: saque del defensor desde la frontal, sin teleportar a todo
-           el equipo — la continuidad vale más que la escenografía. */
+        /* Fuera: es un saque de puerta real del defensor. La escena usa
+           la misma vía que cualquier línea de fondo; el fallback conserva
+           la continuidad antigua si no queda ejecutante materializado. */
         const side = pen.side === 'u' ? 'r' : 'u';
+        const kickSide = side === 'u' ? userSide : rivalSide;
+        const kx = clamp(gx - dir * 5.9, 4, FW - 4);
+        if (setupSetpiece('saque', kickSide, kx, 31)) return;
         const list = side === 'u' ? mates() : rivalsOf();
         ball.x = clamp(gx - dir * 12.5, 4, FW - 4); ball.y = 31;
         const d = nearest(list, ball.x, ball.y, null);
@@ -1105,7 +1110,7 @@ PCF.matchviz = (() => {
         spEl.className = 'mviz__pen mviz__sp' + (side === 'u' ? ' is-user' : ' is-rival');
         const banner = document.createElement('b');
         banner.className = 'mviz__pen-banner';
-        banner.textContent = ti(kind === 'corner' ? '¡Córner!' : '¡Saque de banda!');
+        banner.textContent = ti(kind === 'corner' ? '¡Córner!' : kind === 'saque' ? '¡Saque de puerta!' : '¡Saque de banda!');
         const card = document.createElement('span');
         card.className = 'mviz__pen-card';
         const img = document.createElement('img');
@@ -1126,11 +1131,13 @@ PCF.matchviz = (() => {
       const attackDirOf = side => side === 'h' ? 1 : -1;
       const outfieldOf = side => dots.filter(d => d.side === side && d.line !== 'POR');
       const setpieceSkillOf = d => attrOf(d, 'PA') * 0.64 + attrOf(d, 'CA') * 0.36;
+      const goalKickSkillOf = d => attrOf(d, 'PA') * 0.52 + attrOf(d, 'CA') * 0.28 + attrOf(d, 'PO') * 0.2;
       const headerSkillOf = d => attrOf(d, 'TI') * 0.48 + attrOf(d, 'CA') * 0.3 + attrOf(d, 'FE') * 0.22;
       const cornerKeyFor = (side, y) => ((side === 'h' && y < 31) || (side === 'a' && y > 31)) ? 'left' : 'right';
       const pickSetpieceTaker = (kind, side, x, y) => {
         const list = outfieldOf(side);
         if (!list.length) return null;
+        if (kind === 'saque') return keeperOf(side) || nearest(list, x, y, null);
         if (kind === 'lateral') return nearest(list, x, y, null);
         const ui = sideTag(side);
         if (ui === 'u') {
@@ -1191,6 +1198,50 @@ PCF.matchviz = (() => {
           });
           sp.taker.x = clamp(sp.x - dir * 0.45, 2.5, FW - 2.5);
           sp.taker.y = clamp(sp.y + inward * 0.9, 1.8, 60.2);
+        } else if (sp.kind === 'saque') {
+          /* Salida de portería compuesta: el portero es el ejecutante, la
+             zaga se abre en tres carriles cortos y los delanteros rivales
+             quedan a distancia de presión. La portería defendida por el
+             lado que saca es la que atacaría el equipo contrario. */
+          const gx = goalX(sp.defSide);
+          const out = attackDirOf(sp.kickSide);
+          const spots = [
+            { x: gx + out * 12.4, y: 23.6 },
+            { x: gx + out * 12.4, y: 38.4 },
+            { x: gx + out * 20.5, y: 31 },
+          ];
+          const pool = kickList.slice();
+          spots.forEach((pt, i) => {
+            let bi = -1, bs = 1e9;
+            pool.forEach((d, pi) => {
+              const lineBias = d.line === 'DEF' ? 0 : d.line === 'MED' ? 2.6 : 5.2;
+              const sc = Math.hypot(d.x - pt.x, d.y - pt.y) + lineBias;
+              if (sc < bs) { bs = sc; bi = pi; }
+            });
+            if (bi < 0) return;
+            const d = pool.splice(bi, 1)[0];
+            d.x = clamp(pt.x, 2.5, FW - 2.5); d.y = clamp(pt.y, 3.2, 58.8);
+            receivers.push(d);
+            const mark = nearest(defList.filter(x => !x._spMark), d.x, d.y, null);
+            if (mark) {
+              mark._spMark = true;
+              mark.x = clamp(d.x - out * (1.7 + i * 0.25), 2.5, FW - 2.5);
+              mark.y = clamp(d.y + (i === 1 ? 0.9 : i === 2 ? -0.4 : -0.9), 2.5, 59.5);
+            }
+          });
+          const press = nearest(defList.filter(x => !x._spMark), gx + out * 25, 31, null);
+          if (press) {
+            press._spMark = true;
+            press.x = clamp(gx + out * 23.5, 2.5, FW - 2.5);
+            press.y = 31 + (press.slot % 2 ? -2.2 : 2.2);
+          }
+          /* El ejecutante se coloca pegado al balón, no esperando en la
+             línea: la carta dice que saca él y la escena tiene que leerse
+             como un golpeo real desde el área pequeña. */
+          sp.taker.x = clamp(sp.x - out * 0.72, 1.8, FW - 1.8);
+          sp.taker.y = 31;
+          ball.x = sp.x; ball.y = sp.y;
+          sp.goalX = gx; sp.goalDir = out;
         } else {
           const gx = goalX(sp.kickSide);
           const gd = gx > FW / 2 ? 1 : -1;
@@ -1251,7 +1302,7 @@ PCF.matchviz = (() => {
         showSetpieceCard(kind, taker, ui);
         spawnFx(x, y, '#f8fafc', 0.75, 5.4, 0.9);
         if (window.PCF && PCF.audio && PCF.audio.fx && PCF.audio.fx.whistle) PCF.audio.fx.whistle();
-        trc(kind === 'corner' ? 'corner-coloca' : 'lateral-coloca');
+        trc(kind === 'corner' ? 'corner-coloca' : kind === 'saque' ? 'saque-coloca' : 'lateral-coloca');
         return true;
       };
       const launchLateral = (dir, auto) => {
@@ -1326,6 +1377,83 @@ PCF.matchviz = (() => {
         trc('corner-centra');
         return true;
       };
+      const launchGoalkick = (dir, auto, long, heldSec) => {
+        const sp = st.setpiece;
+        if (!sp || sp.kind !== 'saque' || sp.phase !== 'await') return false;
+        const quality = goalKickSkillOf(sp.taker);
+        const err = clamp(1.3 - (quality - 62) / 70, 0.5, 1.38);
+        const out = attackDirOf(sp.kickSide);
+        const pw = long ? (auto ? 0.74 + rnd() * 0.18 : clamp((heldSec || 0) / 0.9, 0.25, 1)) : 0.42;
+        let best = null, tx = null, ty = null, precision = 0;
+        if (!long) {
+          let want = dir;
+          if (!want) {
+            /* La IA busca el carril más limpio; el portero con oficio no
+               regala el balón al primer central vigilado. */
+            let bc = -1e9;
+            (sp.receivers || []).forEach(d => {
+              let clear = 99;
+              outfieldOf(sp.defSide).forEach(r => { clear = Math.min(clear, Math.hypot(r.x - d.x, r.y - d.y)); });
+              const sc = clear - Math.abs(d.y - 31) * 0.035;
+              if (sc > bc) { bc = sc; best = d; }
+            });
+          }
+          if (want) {
+            const wl = Math.hypot(want.x, want.y) || 1;
+            want = { x: want.x / wl, y: want.y / wl };
+            let bs = -1e9;
+            (sp.receivers || []).forEach(d => {
+              const vx = d.x - ball.x, vy = d.y - ball.y, dd = Math.hypot(vx, vy) || 1;
+              let clear = 99;
+              outfieldOf(sp.defSide).forEach(r => { clear = Math.min(clear, Math.hypot(r.x - d.x, r.y - d.y)); });
+              const noise = (rnd() - 0.5) * (1.15 - quality / 110);
+              const sc = (vx * want.x + vy * want.y) / dd * 2.25 - dd * 0.03 + Math.min(clear, 8) * 0.12 + noise;
+              if (sc > bs) { bs = sc; best = d; }
+            });
+          }
+          if (!best) return false;
+          tx = best.x; ty = best.y;
+          const nearestPress = nearest(outfieldOf(sp.defSide), best.x, best.y, null);
+          const clear = nearestPress ? Math.hypot(nearestPress.x - best.x, nearestPress.y - best.y) : 9;
+          precision = clamp((quality / 100) * 0.62 + clamp(clear / 8, 0, 1) * 0.38, 0, 1);
+        } else {
+          let aimY = dir ? dir.y : 0;
+          if (auto || Math.abs(aimY) < 0.2) aimY = (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.65);
+          const len = 31 + pw * 23 + (quality - 70) / 9;
+          tx = clamp(sp.x + out * len, 10, FW - 10);
+          ty = clamp(31 + aimY * 16 + (rnd() - 0.5) * 8.8 * err, 5, 57);
+          /* El envío largo se juega a una zona: se firma al compañero más
+             cercano como referencia, pero no lleva imán de receptor. Quien
+             llega lo disputa de verdad. */
+          best = nearest(outfieldOf(sp.kickSide), tx, ty, null);
+          const distRef = best ? Math.hypot(best.x - tx, best.y - ty) : 12;
+          precision = clamp(1 - distRef / 18 - (err - 0.5) * 0.16 + pw * 0.08, 0, 1);
+        }
+        const dx = tx - ball.x, dy = ty - ball.y, dd = Math.hypot(dx, dy) || 1;
+        const speed = long
+          ? clamp(39 + pw * 7 + (quality - 70) / 22, 39, 49)
+          : clamp(25 + quality / 14, 27, 34);
+        st.passTo = long ? null : best;
+        st.passFrom = sp.taker; st.passGr = long ? 0.2 : 0.55;
+        st.holder = null; st.poss = 'free'; st.lastTouch = sp.side;
+        st.ballV = { x: dx / dd * speed, y: dy / dd * speed };
+        sp.phase = 'flight'; sp.flightT = 0; sp.receiver = best;
+        sp.target = { x: Math.round(tx * 10) / 10, y: Math.round(ty * 10) / 10 };
+        const tag = sp.side === 'u' ? 'U' : 'R';
+        st.stats['saqueTaken' + tag]++;
+        st.stats[(long ? 'saqueLong' : 'saqueShort') + tag]++;
+        finishSetpiece('sacado', {
+          receiver: best ? tacklePid(best) : null,
+          mode: long ? 'largo' : 'corto', power: Math.round(pw * 100) / 100,
+          precision: Math.round(precision * 100) / 100,
+          quality: Math.round(quality), auto: !!auto,
+          targetX: Math.round(tx * 10) / 10, targetY: Math.round(ty * 10) / 10,
+        });
+        sp.exec = { ...st.lastSetpiece }; delete sp.exec.t;
+        sp.phase = 'flight'; sp.doneT = 0;
+        trc(long ? 'saque-largo' : 'saque-corto');
+        return true;
+      };
       const tryCornerHeader = d => {
         const sp = st.setpiece;
         if (!sp || sp.kind !== 'corner' || d !== sp.receiver) return false;
@@ -1377,7 +1505,9 @@ PCF.matchviz = (() => {
           dots.forEach(d => { d.arcLock = true; });
           sp.autoT -= dt;
           if (sp.autoT <= 0) {
-            const ok = sp.kind === 'lateral' ? launchLateral(null, true) : launchCorner(0.78, true);
+            const ok = sp.kind === 'lateral' ? launchLateral(null, true)
+              : sp.kind === 'saque' ? launchGoalkick(null, true, rnd() < 0.52, 0.78)
+              : launchCorner(0.78, true);
             if (!ok) finishSetpiece('cancelado', {});
           }
           return;
@@ -1680,6 +1810,7 @@ PCF.matchviz = (() => {
       const releaseShot = heldSec => {
         if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u') {
           if (st.setpiece.kind === 'corner') launchCorner(heldSec, false);
+          else if (st.setpiece.kind === 'saque') launchGoalkick(inputDir(), false, true, heldSec);
           return;
         }
         if (st.penalty) {
@@ -1726,10 +1857,17 @@ PCF.matchviz = (() => {
         st.ballV = { x: (best.x - ball.x) / dd * 30, y: (best.y - ball.y) / dd * 30 };
       };
       const rivalShot = () => {
-        const k = keeperOf(userSide);
-        const ty = k ? clamp(k.y + (rnd() < 0.5 ? -4.5 : 4.5), 27, 35) : 31;
+        const h = st.holder;
+        const err = h ? shotErrOf(h) : 1;
+        /* El remate rival también tiene verdad geométrica: TI/FE mueven el
+           error y una parte honesta se marcha fuera. Antes todo acababa en
+           parada por construcción y el saque de puerta del usuario casi no
+           podía nacer de la jugada más habitual. */
+        const base = (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 3.1);
+        const ty = clamp(31 + base + (rnd() - 0.5) * 5.4 * err, 23, 39);
         const dx = ownGoalX - ball.x, dy = ty - ball.y, dd = Math.hypot(dx, dy) || 1;
-        st.shot = { pw: 0.7, rival: true, grace: 0.22 }; st.holder = null; st.poss = 'free'; st.lastTouch = 'r';
+        st.shot = { pw: 0.7, rival: true, grace: 0.22, sy: ty, onT: Math.abs(ty - 31) <= 4.4 };
+        st.holder = null; st.poss = 'free'; st.lastTouch = 'r';
         st.stats.shotsR++;
         st.ballV = { x: dx / dd * 46, y: dy / dd * 46 };
         trc('tiro-riv');
@@ -1816,6 +1954,7 @@ PCF.matchviz = (() => {
         st.held[a] = true;
         if (a === 'pass') {
           if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u' && st.setpiece.kind === 'lateral') launchLateral(inputDir(), false);
+          else if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u' && st.setpiece.kind === 'saque') launchGoalkick(inputDir(), false, false, 0);
           else tryPass();
         }
         else if (a === 'shoot') st.charge = performance.now();
@@ -2227,7 +2366,11 @@ PCF.matchviz = (() => {
                  que cuentan del rival los narra el motor, no la capa. */
               const gk = keeperOf(userSide);
               const rCross = userSide === 'h' ? ball.x <= ownGoalX + 0.4 : ball.x >= ownGoalX - 0.4;
-              if ((gk && Math.hypot(gk.x - ball.x, gk.y - ball.y) < 2.2) || rCross) {
+              const onT = st.shot.onT !== false && Math.abs(ball.y - 31) <= 4.7;
+              if (rCross && !onT) {
+                trc('fuera-riv');
+                goalLineOut(userSide === 'h');
+              } else if ((gk && Math.hypot(gk.x - ball.x, gk.y - ball.y) < 2.2) || rCross) {
                 st.stats.saves++; trc('parada');
                 toFree({ x: mir * (16 + rnd() * 8), y: (rnd() - 0.5) * 20 });
                 ball.x = clamp(ball.x, 4, FW - 4); ball.y = clamp(ball.y, 4, 58);
@@ -2324,6 +2467,9 @@ PCF.matchviz = (() => {
             penFailsU: st.stats.penFailsU, penFailsR: st.stats.penFailsR,
             lateralTakenU: st.stats.lateralTakenU, lateralTakenR: st.stats.lateralTakenR,
             cornerTakenU: st.stats.cornerTakenU, cornerTakenR: st.stats.cornerTakenR,
+            saqueTakenU: st.stats.saqueTakenU, saqueTakenR: st.stats.saqueTakenR,
+            saqueShortU: st.stats.saqueShortU, saqueShortR: st.stats.saqueShortR,
+            saqueLongU: st.stats.saqueLongU, saqueLongR: st.stats.saqueLongR,
             setpieceReceivedU: st.stats.setpieceReceivedU, setpieceReceivedR: st.stats.setpieceReceivedR,
             setpieceInterceptU: st.stats.setpieceInterceptU, setpieceInterceptR: st.stats.setpieceInterceptR,
             cornerHeadersU: st.stats.cornerHeadersU, cornerHeadersR: st.stats.cornerHeadersR,
