@@ -338,3 +338,54 @@ por la vía real y el parte aparece en enfermería/crónica; un jugador que
 sigue golpeado corre peor. `smoke-partido-interactivo.mjs` debe probar la
 probabilidad causal, la presentación, la sustitución real y la persistencia
 oficial.
+
+
+## PI-11 — córners y saques de banda jugados (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+El original trata las paradas de balón parado como escenas de colocación —la
+pausa de colocación de un córner quedó documentada en el propio partido— y su
+comentario sonoro tiene familia de SAQUES junto a faltas, penaltis y goles
+(`PCF5-log` 2026-11-24: silbato en saque/parada y pausa de colocación del
+córner; 2026-11-11/13: `SFX\COMENT` con saques y goles). En nuestro PI-3 ya
+existe la regla honesta de líneas y contadores, pero el saque resucita la
+posesión en el mismo frame: este slice convierte lateral y córner en jugadas
+reales.
+
+Reglas del slice:
+
+1. **Escena de colocación**: lateral y córner detienen el partido un instante
+   y componen el tableau sobre el campo lógico: ejecutante en la línea/esquina,
+   compañeros ofreciéndose o cargando el área, defensores y portero colocados.
+   Aparece una placa calcada a la gramática PCF5 del penalti —banner del saque
+   y carta del ejecutante con foto real o `no_player.jpg`; nunca muñeco ni
+   formulario.
+2. **Lateral jugado**: si saca el usuario, el ejecutante queda controlado y el
+   míster orienta con las teclas; el pase lanza el saque hacia el compañero
+   ofrecido en esa dirección. El rival ligero ejecuta solo tras la pausa. El
+   balón no se materializa controlado: vuela, puede ser interceptado y lo
+   recoge de verdad quien llega.
+3. **Córner jugado**: el lanzador real por oficio de balón parado (PA/CA, con
+   degradación honesta) saca desde el arco. El usuario carga y orienta al
+   primer/segundo palo; PA/CA gobiernan la precisión. El centro busca a un
+   rematador real cargando el área y queda vivo —recepción, despeje, rebote o
+   continuación; si después nace un gol del usuario entra por la vía oficial
+   ya existente. El rival ligero centra y remata con la misma geometría, sin
+   goles decretados. Para que el córner del usuario exista de verdad en la
+   simulación, los guantes del portero cuentan como último toque: una parada
+   puede rebotar al área o desviarse por la línea según potencia, palo y PO.
+4. **Continuidad y reglas**: el sello del reinicio no cambia por un robo de
+   proximidad durante la colocación. No hay scroll general, la pausa médica o
+   de cambios no puede dejar un saque fantasma y las líneas siguen resolviendo
+   si el centro se marcha.
+5. **Observabilidad**: `state().arcade` expone `setpiece` vivo/último resultado
+   (tipo, lado, ejecutante, receptor/rematador, precisión, resultado y fase) y
+   contadores de saques ejecutados/interceptados suficientes para que el
+   harness lo juegue end-to-end.
+
+Criterio jugable: sacar una banda o un córner ya no equivale a «posesión
+instantánea»: el usuario ve la colocación, ejecuta con sus teclas y el balón
+tiene que llegar de verdad; el rival hace lo mismo. `smoke-partido-interactivo.mjs`
+debe probar una banda jugada, un córner jugado, la presentación y la
+persistencia del resto del flujo interactivo sin alargar el partido con una
+segunda corrida.

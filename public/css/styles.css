@@ -10928,6 +10928,12 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  color:#fff;text-transform:uppercase;text-shadow:1px 2px 0 rgba(0,0,0,.8)}
 .mviz__pen.is-goal .mviz__pen-banner{color:#ffe95c}
 .mviz__pen.is-fail .mviz__pen-banner{color:#ff8a5c}
+/* PI-11: lateral/córner comparten la placa suelta PCF5; el filete azul
+   balón parado la separa de la tarjeta roja/naranja de la asistencia. */
+.mviz__sp{top:10.5%}
+.mviz__sp .mviz__pen-banner{color:#e8f4ff}
+.mviz__sp .mviz__pen-card{border-color:#35527a;border-top-color:#82b4e8;border-left-color:#82b4e8;
+ background:linear-gradient(180deg,#273e63,#0b1830 58%,#02060e)}
 /* PI-10: la tarjeta médica comparte la gramática del rótulo PCF5, pero
    habla en naranja clínico y no pisa la escena del penalti si ambas se
    encadenan (la falta dentro del área también puede dejar parte). */

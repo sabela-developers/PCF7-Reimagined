@@ -143,6 +143,10 @@
          la presión con el once físicamente frágil del fixture, y la
          captura cae en la parada médica — carta Lesión, jugador golpeado
          y panel de cambios abierto por la vía real (F-48).
+         'pi11' = córner real jugado dentro del interactivo: el script
+         concede la esquina conduciendo por su propia línea y la captura
+         congela el tableau — banner «Córner», carta del ejecutante,
+           cargas de área y balón en el arco (F-49).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -1332,6 +1336,36 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     else {
       await page.waitForTimeout(650);
       console.log(`[${tag}] lesión capturada: ${inj.name || inj.victim} (${inj.typeName || 'lesión'})`);
+    }
+  }
+
+  if (prep === 'pi11') {
+    /* F-49: la colocación del córner se provoca jugando, no por cirugía:
+       conducir sobre la propia línea respeta la regla del último toque.
+       Al montarse la escena se pausa el partido — la foto conserva el
+       tableau en vez de depender del segundo escaso del saque automático. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    const arc = () => page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().arcade);
+    const a0 = await arc();
+    const back = a0 && a0.side === 'h' ? 'ArrowLeft' : 'ArrowRight';
+    await page.keyboard.down('c');
+    await page.keyboard.down(back);
+    let hit = null;
+    for (let i = 0; i < 90 && !hit; i++) {
+      await page.waitForTimeout(150);
+      const a = await arc();
+      if (a && a.stats && a.stats.corner > 0 && a.setpiece && a.setpiece.kind === 'corner') hit = a;
+    }
+    await page.keyboard.up(back);
+    await page.keyboard.up('c');
+    if (!hit) console.log(`[${tag}] aviso: no se concedió córner en la ventana de captura`);
+    else {
+      await page.evaluate(() => { const mv = PCF.matchviz.active(); if (mv) mv.pause(); });
+      await page.waitForTimeout(220);
+      console.log(`[${tag}] córner capturado: ${JSON.stringify(hit.setpiece || {})}`);
     }
   }
 

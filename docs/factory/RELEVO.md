@@ -1,4 +1,65 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 89 — **F-49/PI-11 POR APROBAR**: córners y
+saques de banda jugados; harness verde 0 fallos/0 errores, tests 171/171,
+build OK, capturas listas).
+
+## Estado
+
+**F-49/PI-11 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f49-interactivo-saques-{1920,1440}.png`). No queda
+nada a medias.
+
+**Qué quedó implementado** (detalle en BACKLOG F-49 y RESUMEN):
+- Lateral y córner dejan de resucitar posesión instantánea: la escena
+  `setpiece` compuesta congela el tableau —ejecutante en línea/arco,
+  compañeros ofreciéndose o cargando el área, marcas defensivas y portero—
+  con banner del saque, carta con foto real/no_player y silbato.
+- El lateral del usuario se orienta con las teclas y se ejecuta con la
+  tecla de pase hacia el compañero ofrecido; el rival ligero saca solo.
+  El balón vuela y lo recoge/intercepta de verdad quien llega.
+- El córner usa los designados reales de la pizarra (`takersInXI('cki'/
+  'ckd')`) con degradación por oficio PA/CA; el usuario carga potencia y
+  orienta primer/segundo palo. PA/CA firman precisión, receptor y error;
+  el rematador real cabecea con TI/CA/FE contra marca/PO y la jugada sigue
+  viva por la vía oficial.
+- Continuidad: vuelo interceptable, sello del reinicio preservado, reglas
+  de líneas intactas, saques encadenados posibles, ningún fantasma tras
+  expulsión/cambio/pausa y `state().arcade` con `setpiece`, `lastSetpiece`
+  y contadores de ejecución/recepción/intercepción/remate.
+- Las paradas del portero ya cuentan como último toque: el rechace puede
+  quedar en el área o desviarse por la línea según potencia/palo/PO. Esa
+  estirada es la vía jugada por la que el harness hace nacer el córner del
+  usuario, sin cirugía ni posesión regalada.
+- Harness PI-11 integrado en el mismo partido compartido: banda rival
+  jugada y recibida, córner rival jugado e interceptado, córner del
+  usuario ejecutado manualmente por Rufete y rematado por Q1333238.
+  La espera final acepta la cadena real de un nuevo saque en vez de
+  confundirla con congelación. Captura `pi11` jugada por teclado en las
+  dos resoluciones.
+
+**Verificación**: `node tools/visual/smoke-partido-interactivo.mjs
+http://127.0.0.1:5194/` → 0 fallos / 0 errores de consola en el intento
+3/3 · `npm test` 171/171 · `npm run build` OK · capturas revisadas
+(tableau, banner/carta, ejecutante y área cargada en 1920/1440).
+
+**Errores vistos / intentos**: intento 1 cayó solo en una caza aleatoria
+preexistente de PI-8; intento 2 validó las escenas pero la espera del
+harness confundió un córner encadenado real con una congelación; intento 3
+verde completo. Los logs untracked de `logs/` quedan fuera de la tarea.
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
+cola; las fases PV/PI anteriores siguen POR APROBAR del usuario. Al abrir
+la próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el usuario no
+ha dictado nueva prioridad, continuar la fase PI materializando antes el
+siguiente slice. Candidatos naturales: libres directos jugados, saque de
+puerta/portero con consecuencia real, o presentación de eventos con
+flashes/fotos tipo gol. OJO: el harness del interactivo ya dura ~10
+minutos de partido real; los slices nuevos deben compartir partido en vez
+de alargarlo sin control.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 88 — **F-48/PI-10 POR APROBAR**: lesiones
 nacidas de entradas; harness verde 0 fallos/0 errores, tests 171/171,
 build OK, capturas listas).

@@ -9297,6 +9297,13 @@
        los que siguen en el campo; los ausentes/expulsados quedan fuera por
        la propia lista de puntos vivos. */
     model.penTakers = L.takersInXI('pen').map(p => p.id);
+    /* PI-11: designación real de córneres de la pizarra. El visor elige
+       solo entre puntos vivos; si el designado salió/expulsado, degrada
+       al mejor oficio PA/CA sin inventar una lista universal. */
+    model.cornerTakers = {
+      left: L.takersInXI('cki').map(p => p.id),
+      right: L.takersInXI('ckd').map(p => p.id),
+    };
     /* V3 (spec partido-visual regla 4): las flechas del plan activo
        viajan con el modelo — el visor las pinta pegadas a los puntos y
        les hace recorrer su vector. proAdvancedView las agrega rotadas a

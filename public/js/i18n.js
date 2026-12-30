@@ -1676,6 +1676,8 @@ PCF.i18n = (() => {
     "La aseguradora cubre tratamientos {tag}": ["L'assicurazione copre i trattamenti {tag}", "L'assureur couvre les traitements {tag}", "Die Versicherung übernimmt Behandlungen {tag}", "Ubezpieczyciel pokrywa leczenie {tag}", "Страховая покрывает лечение {tag}", "保険会社が治療費を負担 {tag}", "保险公司承担治疗费用 {tag}"],
     "La aseguradora cubre nóminas de lesionados {tag}": ["L'assicurazione copre gli stipendi degli infortunati {tag}", "L'assureur couvre les salaires des blessés {tag}", "Die Versicherung übernimmt Gehälter der Verletzten {tag}", "Ubezpieczyciel pokrywa pensje kontuzjowanych {tag}", "Страховая покрывает зарплату травмированных {tag}", "保険会社が負傷者の給与を負担 {tag}", "保险公司承担伤员薪资 {tag}"],
     "¡Penalti!": ["Rigore!", "Penalty !", "Elfmeter!", "Rzut karny!", "Пенальти!", "PK！", "点球！"],
+    "¡Córner!": ["Corner!", "Corner !", "Eckball!", "Rzut rożny!", "Угловой!", "コーナーキック！", "角球！"],
+    "¡Saque de banda!": ["Rimessa laterale!", "Touche !", "Einwurf!", "Rzut z autu!", "Аут!", "スローイン！", "界外球！"],
     "¡Gol de penalti de {p}!": ["Gol su rigore di {p}!", "But sur penalty de {p} !", "Elfmeter-Tor von {p}!", "Gol z rzutu karnego — {p}!", "Гол с пенальти — {p}!", "{p}がPKを決めた！", "{p}点球命中！"],
     "Gol de penalti del {team}": ["Gol su rigore del {team}", "But sur penalty de {team}", "Elfmeter-Tor für {team}", "Gol z karnego dla {team}", "Гол с пенальти: {team}", "{team}がPKで得点", "{team}点球破门"],
     "¡{p} falla un penalti!": ["{p} sbaglia un rigore!", "{p} rate un penalty !", "{p} verschießt einen Elfmeter!", "{p} marnuje rzut karny!", "{p} не реализует пенальти!", "{p}がPKを外した！", "{p}罚失点球！"],

@@ -1737,6 +1737,85 @@ const driveOut = async (keyName, stat, maxIt) => {
   return hit;
 };
 
+/* ---------- PI-11 — escena y resolución de balón parado ----------
+   Los saques nacen dentro del mismo partido: aquí no se monta una segunda
+   corrida. La escena tiene que congelar la posesión, presentar banner/carta
+   y terminar en vuelo real con receptor/corte, no en posesión instantánea. */
+const spDom = async () => page.evaluate(() => {
+  const el = document.querySelector('.mviz__sp');
+  const img = el ? el.querySelector('img.mviz__pen-photo') : null;
+  return {
+    visible: !!(el && !el.hidden),
+    text: el ? (el.textContent || '').trim() : '',
+    src: img ? img.getAttribute('src') : null,
+    loaded: !!(img && img.complete && img.naturalWidth > 0),
+  };
+});
+const resolveSetpiece = async (hit, kind, side, tag) => {
+  check(hit && hit.setpiece && hit.setpiece.kind === kind && hit.setpiece.side === side && hit.setpiece.phase === 'await',
+    `${tag}: la escena no nació en espera: ${JSON.stringify(hit && hit.setpiece)}`);
+  check(hit && hit.poss === 'dead', `${tag}: la colocación no congeló la posesión: ${hit && hit.poss}`);
+  const dom0 = await spDom();
+  const banner = kind === 'corner' ? '¡Córner!' : '¡Saque de banda!';
+  check(dom0.visible && dom0.text.indexOf(banner) === 0 && dom0.text.length > banner.length + 1,
+    `${tag}: banner/carta ausente o sin ejecutante: ${JSON.stringify(dom0)}`);
+  check(dom0.src && (dom0.src.indexOf('media/jugadores/') === 0 || dom0.src === 'img/no_player.jpg') && dom0.loaded,
+    `${tag}: la carta no usa foto real/no_player cargada: ${JSON.stringify(dom0)}`);
+  const statKey = kind === 'corner'
+    ? (side === 'u' ? 'cornerTakenU' : 'cornerTakenR')
+    : (side === 'u' ? 'lateralTakenU' : 'lateralTakenR');
+  const n0 = hit && hit.stats ? (hit.stats[statKey] || 0) : 0;
+  let exec = null;
+  for (let i = 0; i < 36 && !exec; i++) {
+    await page.waitForTimeout(120);
+    const a = await arcState();
+    if (a && a.stats && (a.stats[statKey] || 0) > n0) exec = a;
+  }
+  check(exec, `${tag}: el saque no se ejecutó`);
+  if (!exec) return null;
+  const exLast = exec.lastSetpiece || {};
+  check(exec.setpiece && (exec.setpiece.phase === 'flight' || exec.setpiece.phase === 'done'),
+    `${tag}: el saque ejecutado no quedó en vuelo: ${JSON.stringify(exec.setpiece)}`);
+  check(exLast.kind === kind && exLast.side === side && exLast.receiver != null,
+    `${tag}: la ejecución no expone lado/receptor real: ${JSON.stringify(exLast)}`);
+  if (kind === 'corner') {
+    check(typeof exLast.precision === 'number' && typeof exLast.quality === 'number' &&
+      (exLast.post === 'near' || exLast.post === 'far') && typeof exLast.power === 'number',
+      `${tag}: el centro no expone precisión/palo/potencia PA-CA: ${JSON.stringify(exLast)}`);
+  }
+  let end = null;
+  for (let i = 0; i < 42; i++) {
+    await page.waitForTimeout(120);
+    const a = await arcState();
+    if (a && !a.setpiece) { end = a; break; }
+  }
+  check(end, `${tag}: la escena no se cerró tras el vuelo`);
+  const fin = (end && end.lastSetpiece) || (exec && exec.lastSetpiece) || null;
+  const okResults = kind === 'corner'
+    ? ['recepcion', 'interceptado', 'sin-recepcion', 'remate']
+    : ['recepcion', 'interceptado', 'sin-recepcion'];
+  check(fin && okResults.includes(fin.result),
+    `${tag}: resultado final de vuelo incoherente: ${JSON.stringify(fin)}`);
+  check(fin && fin.receiver != null && typeof fin.auto === 'boolean',
+    `${tag}: la traza final perdió receptor/modo de ejecución: ${JSON.stringify(fin)}`);
+  if (kind === 'corner') check(fin && typeof fin.precision === 'number' && typeof fin.post === 'string',
+    `${tag}: la traza final perdió la precisión del centro: ${JSON.stringify(fin)}`);
+  if (end && end.poss === 'dead') {
+    for (let i = 0; i < 12 && end.poss === 'dead'; i++) {
+      await page.waitForTimeout(140);
+      end = await arcState() || end;
+    }
+  }
+  check(end && end.poss !== 'dead',
+    `${tag}: el partido quedó muerto tras el saque: ${JSON.stringify(end && { poss: end.poss, ball: end.ball, last: fin })}`);
+  console.log(`  pi11 ${tag}:`, JSON.stringify({
+    taker: hit && hit.setpiece && hit.setpiece.taker,
+    exec: exec && exec.stats ? { lateralU: exec.stats.lateralTakenU, lateralR: exec.stats.lateralTakenR, cornerU: exec.stats.cornerTakenU, cornerR: exec.stats.cornerTakenR } : null,
+    fin, endPoss: end && end.poss,
+  }));
+  return { hit, exec, end, fin, dom0 };
+};
+
 /* LATERAL: conducir el balón por la banda lo saca — el saque lo pone
    el rival (último toque nuestro). */
 await recover();
@@ -1745,6 +1824,7 @@ check(lat, 'conducir por la banda no sacó el lateral');
 check(lat && lat.restart && lat.restart.k === 'lateral' && lat.restart.side === 'r',
   `el lateral no lo reanudó el rival: ${JSON.stringify(lat && lat.restart)}`);
 console.log('  pi3 lateral:', JSON.stringify(lat && { restart: lat.restart, ball: lat.ball }));
+const pi11Lat = lat ? await resolveSetpiece(lat, 'lateral', 'r', 'lateral rival') : null;
 
 /* CÓRNER: conducir por encima de la propia línea de fondo regala el
    córner al rival — la regla del último toque. */
@@ -1755,6 +1835,7 @@ check(cor, 'conducir por la línea propia no regaló el córner');
 check(cor && cor.restart && cor.restart.k === 'corner' && cor.restart.side === 'r',
   `el córner no lo sacó el rival: ${JSON.stringify(cor && cor.restart)}`);
 console.log('  pi3 córner:', JSON.stringify(cor && { restart: cor.restart, ball: cor.ball }));
+const pi11CorR = cor ? await resolveSetpiece(cor, 'corner', 'r', 'córner rival') : null;
 
 /* DOBLE CAZA: con el rival poseyendo en nuestro campo (el córner lo
    acaba de dejar ahí) la IA suma un segundo defensor a la presión. */
@@ -1827,6 +1908,150 @@ for (let t = 0; t < 12 && !reb; t++) {
   }
 }
 check(reb, 'pases lanzados a la presión sin corte (rebote ni robo)');
+
+/* PI-11 — CÓRNER DEL USUARIO jugado con las teclas. La jugada sigue
+   naciendo en el campo: remate real, estirada del portero y desvío por la
+   línea. El fixture físico es coyuntural y se restaura antes de cerrar el
+   partido; PA/CA del lanzador NO se tocan, porque son quienes firman el centro. */
+const pi11CFixture = await page.evaluate(() => {
+  const L = PCF.league;
+  const attrs = {};
+  L.state.xi.forEach(id => {
+    const pl = L.player(id);
+    if (pl && pl.params) {
+      attrs[id] = { VE: pl.params.VE, AG: pl.params.AG, TI: pl.params.TI, FE: pl.params.FE };
+      pl.params.VE = 96; pl.params.AG = 96; pl.params.TI = 92; pl.params.FE = 92;
+    }
+  });
+  const fx = L.fixtureAt(L.state.ev);
+  const userT = PCF.DATA && PCF.DATA.userTeam;
+  const rivalT = fx ? (fx.h === userT ? fx.a : fx.h) : null;
+  const rivalParams = [];
+  if (rivalT && PCF.DATA && PCF.DATA.leaguePlayers && PCF.DATA.leaguePlayers[rivalT]) {
+    PCF.DATA.leaguePlayers[rivalT].slice(0, 11).forEach((pl, i) => {
+      rivalParams.push({ i, had: !!pl.params, params: pl.params ? { ...pl.params } : null, med: pl.med || 70 });
+      pl.params = { ...(pl.params || {}), VE: 35, EN: 35, PO: 99, CA: 45 };
+    });
+  }
+  return { attrs, rivalT, rivalParams };
+});
+const pi11CRestore = () => page.evaluate(f => {
+  const L = PCF.league;
+  Object.entries(f.attrs || {}).forEach(([id, a]) => {
+    const pl = L.player(id);
+    if (pl && pl.params) { pl.params.VE = a.VE; pl.params.AG = a.AG; pl.params.TI = a.TI; pl.params.FE = a.FE; }
+  });
+  if (f.rivalT && PCF.DATA && PCF.DATA.leaguePlayers && PCF.DATA.leaguePlayers[f.rivalT]) {
+    (f.rivalParams || []).forEach(r => {
+      const pl = PCF.DATA.leaguePlayers[f.rivalT][r.i];
+      if (!pl) return;
+      if (r.had) pl.params = { ...(r.params || {}) };
+      else { delete pl.params; }
+    });
+  }
+}, pi11CFixture);
+await sembrar(page, 113);
+let corU = null;
+const corU0 = ((await arcState()) || {}).stats || {};
+for (let t = 0; t < 12 && !corU; t++) {
+  await recover();
+  await page.keyboard.down('c'); await page.keyboard.down(fwd);
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(210);
+    const a = await arcState();
+    if (!a || a.poss !== 'u') break;
+    const gl = a.side === 'h' ? 99 - a.ball[0] : a.ball[0];
+    if (gl < 13) break;
+  }
+  await page.keyboard.up('c'); await page.keyboard.up(fwd);
+  const a3 = await recover();
+  if (!a3 || a3.poss !== 'u') continue;
+  /* Remate al palo cercano: si entra es gol legítimo; si el portero llega,
+     su estirada puede mandarlo fuera y regalarnos el córner que se juega. */
+  const aimK = a3.ball[1] < 31 ? 'ArrowUp' : 'ArrowDown';
+  await page.keyboard.down(aimK);
+  await page.keyboard.down('x');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('x');
+  await page.keyboard.up(aimK);
+  for (let i = 0; i < 28; i++) {
+    await page.waitForTimeout(115);
+    const a = await arcState();
+    if (a && a.restart && a.restart.k === 'corner' && a.restart.side === 'u' &&
+        a.setpiece && a.setpiece.kind === 'corner' && a.setpiece.side === 'u') { corU = a; break; }
+    if (a && a.poss === 'u' && i > 7) break;
+  }
+  if (!corU && t % 3 === 2) {
+    const q = await arcState();
+    console.log('  pi11 caza córner usuario:', JSON.stringify({ t, ball: q && q.ball, poss: q && q.poss,
+      stats: q && { shots: q.stats.shotsU, saves: q.stats.saves, palo: q.stats.palo, corner: q.stats.corner, rebote: q.stats.rebote } }));
+  }
+}
+check(corU, 'la caza jugada no produjo un córner del usuario nacido de una parada/desvío real');
+let pi11CorU = null;
+if (corU) {
+  check(corU.poss === 'dead' && corU.setpiece.phase === 'await' && corU.setpiece.receiver == null,
+    `la escena del córner usuario no quedó colocada: ${JSON.stringify({ poss: corU.poss, sp: corU.setpiece })}`);
+  check(String(corU.ctl) === String(corU.setpiece.taker),
+    `el ejecutante del córner no quedó controlado: ${JSON.stringify({ ctl: corU.ctl, sp: corU.setpiece })}`);
+  const domU = await spDom();
+  check(domU.visible && domU.text.indexOf('¡Córner!') === 0 && domU.text.length > 9 && domU.loaded,
+    `la carta del córner usuario no está viva: ${JSON.stringify(domU)}`);
+  const expectPost = corU.setpiece.y < 31 ? 'near' : 'near';   // arriba se orienta arriba; abajo, abajo — ambas son el palo cercano
+  const aimCorner = corU.setpiece.y < 31 ? 'ArrowUp' : 'ArrowDown';
+  const taken0 = corU.stats.cornerTakenU || 0;
+  await page.keyboard.down(aimCorner);
+  await page.keyboard.down('x');
+  await page.waitForTimeout(560);
+  await page.keyboard.up('x');
+  await page.keyboard.up(aimCorner);
+  let execU = null;
+  for (let i = 0; i < 28 && !execU; i++) {
+    await page.waitForTimeout(110);
+    const a = await arcState();
+    if (a && a.stats && (a.stats.cornerTakenU || 0) > taken0) execU = a;
+  }
+  check(execU, 'el córner del usuario no se ejecutó con la carga de teclas');
+  if (execU) {
+    const lu = execU.lastSetpiece || {};
+    check(lu.kind === 'corner' && lu.side === 'u' && lu.auto === false && lu.receiver != null,
+      `el centro manual no quedó firmado como ejecución del usuario: ${JSON.stringify(lu)}`);
+    check(lu.post === expectPost && typeof lu.precision === 'number' && typeof lu.quality === 'number' &&
+      lu.power > 0.35 && lu.power < 0.9,
+      `el centro manual no respeta palo/potencia/precisión: ${JSON.stringify(lu)}`);
+    let endU = null;
+    let lastU = null;
+    /* El remate de un córner puede encadenar otro córner real (parada al
+       palo y línea). Esa cadena es continuidad buena, no una congelación:
+       esperamos más que el auto-saque y guardamos la traza del centro
+       original antes de que la nueva escena la sustituya. */
+    for (let i = 0; i < 78; i++) {
+      await releaseLateInjuryPause();
+      await page.waitForTimeout(120);
+      const a = await arcState();
+      if (a && a.lastSetpiece && a.lastSetpiece.kind === 'corner' && a.lastSetpiece.side === 'u') lastU = a.lastSetpiece;
+      if (a && !a.setpiece) { endU = a; break; }
+    }
+    if (endU && endU.poss === 'dead') {
+      for (let i = 0; i < 12 && endU.poss === 'dead'; i++) {
+        await releaseLateInjuryPause();
+        await page.waitForTimeout(140);
+        endU = await arcState() || endU;
+      }
+    }
+    const finU = (endU && endU.lastSetpiece) || lastU;
+    check(endU && finU && ['recepcion', 'interceptado', 'sin-recepcion', 'remate'].includes(finU.result),
+      `el centro manual no tuvo continuación honesta: ${JSON.stringify({ end: endU && endU.poss, finU })}`);
+    check(endU && endU.poss !== 'dead', 'el partido quedó congelado tras el córner del usuario');
+    pi11CorU = { hit: corU, exec: execU, end: endU, fin: finU };
+    console.log('  pi11 córner usuario:', JSON.stringify({
+      taker: corU.setpiece.taker, ctl: corU.ctl, power: lu.power, post: lu.post,
+      precision: lu.precision, receiver: lu.receiver, fin: finU,
+      stats: endU && { ctU: endU.stats.cornerTakenU, recU: endU.stats.setpieceReceivedU, intR: endU.stats.setpieceInterceptR, headsU: endU.stats.cornerHeadersU },
+    }));
+  }
+}
+await pi11CRestore();
 const stEnd = await arcState();
 console.log('  pi3 stats:', JSON.stringify(stEnd && stEnd.stats));
 check(stEnd && stEnd.stats.lateral >= 1 && stEnd.stats.corner >= 1 && stEnd.stats.palo >= 1 && stEnd.stats.rebote >= 1,

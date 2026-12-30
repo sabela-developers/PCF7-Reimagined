@@ -632,6 +632,12 @@ PCF.matchviz = (() => {
       injEl.className = 'mviz__pen mviz__inj';
       injEl.hidden = true;
       host.appendChild(injEl);
+      /* PI-11: carta del balón parado lateral/córner — la misma pieza
+         suelta PCF5 del penalti, sin convertir el campo en formulario. */
+      const spEl = document.createElement('div');
+      spEl.className = 'mviz__pen mviz__sp';
+      spEl.hidden = true;
+      host.appendChild(spEl);
       const ti = (key, params) => window.PCF && PCF.i18n ? PCF.i18n.t(key, params || {}) : key;
       const st = {
         held: {}, ctl: null, holder: null, poss: 'free',
@@ -642,11 +648,15 @@ PCF.matchviz = (() => {
         dribbleCd: 0, dribble: null, lastDribble: null,
         pendingTackle: null, lastTackle: null, foul: null, books: new Map(), sentOff: [],
         penalty: null, lastPenalty: null,
+        setpiece: null, lastSetpiece: null,
         injury: null, lastInjury: null,
         stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0,
           tacklesU: 0, tacklesR: 0, tackleWonU: 0, tackleWonR: 0, tackleLostU: 0, tackleLostR: 0,
           foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0,
           pensU: 0, pensR: 0, penGoalsU: 0, penGoalsR: 0, penFailsU: 0, penFailsR: 0,
+          lateralTakenU: 0, lateralTakenR: 0, cornerTakenU: 0, cornerTakenR: 0,
+          setpieceReceivedU: 0, setpieceReceivedR: 0, setpieceInterceptU: 0, setpieceInterceptR: 0,
+          cornerHeadersU: 0, cornerHeadersR: 0,
           injuriesU: 0, injuriesR: 0, injurySubsR: 0, maxInjurySubsR: 0 },
         ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
@@ -665,6 +675,7 @@ PCF.matchviz = (() => {
         if (st.pendingTackle && (st.pendingTackle.d === d || st.pendingTackle.h === d)) st.pendingTackle = null;
         if (st.passTo === d) st.passTo = null;
         if (st.passFrom === d) st.passFrom = null;
+        clearSetpieceRefs(d);
         if (st.holder === d) {
           st.holder = null;
           st.poss = 'free';
@@ -702,9 +713,13 @@ PCF.matchviz = (() => {
         /* El sello del reinicio queda — un robo instantáneo sobre el
            ejecutante no puede reescribir a quién era el saque. */
         st.restart = { k: 'lateral', side: side === userSide ? 'u' : 'r' };
-        const d = nearest(side === userSide ? mates() : rivalsOf(), ball.x, 31);
-        ball.x = clamp(ball.x, 2, FW - 2); ball.y = clamp(ball.y, 3, 59);
-        if (side === userSide) gainU(d); else gainR(d);
+        const sx = clamp(ball.x, 2.5, FW - 2.5);
+        const sy = ball.y < 31 ? 1.35 : 60.65;
+        if (!setupSetpiece('lateral', side, sx, sy)) {
+          const d = nearest(side === userSide ? mates() : rivalsOf(), sx, 31);
+          ball.x = sx; ball.y = clamp(sy, 3, 59);
+          if (side === userSide) gainU(d); else gainR(d);
+        }
       };
       const goalLineOut = atLeft => {
         const defSide = atLeft ? 'h' : 'a';
@@ -712,9 +727,10 @@ PCF.matchviz = (() => {
         const possSide = defTouched ? (defSide === 'h' ? 'a' : 'h') : defSide;
         const list = possSide === userSide ? mates() : rivalsOf();
         let px, py;
-        if (defTouched) { st.stats.corner++; trc('córner'); px = atLeft ? 3.5 : FW - 3.5; py = ball.y < 31 ? 4 : 58; }
+        if (defTouched) { st.stats.corner++; trc('córner'); px = atLeft ? 3.5 : FW - 3.5; py = ball.y < 31 ? 3.2 : 58.8; }
         else { st.stats.saque++; trc('saque'); px = atLeft ? 10 : FW - 10; py = 31; }
         st.restart = { k: defTouched ? 'corner' : 'saque', side: possSide === userSide ? 'u' : 'r' };
+        if (defTouched && setupSetpiece('corner', possSide, px, py)) return;
         const d = nearest(list, px, py);
         ball.x = px; ball.y = py;
         if (possSide === userSide) gainU(d); else gainR(d);
@@ -1078,6 +1094,314 @@ PCF.matchviz = (() => {
           if (pen.doneT <= 0) closePenalty();
         }
       };
+      /* ---------- PI-11: córner y saque de banda jugados ----------
+         PCF5 trata estas paradas como colocación viva (pausa de córner,
+         silbato y comentario de saques). Aquí el saque ya no resucita la
+         posesión en el mismo frame: se coloca la escena, el ejecutante
+         lanza con las teclas y el balón tiene que llegar de verdad. */
+      const hideSetpieceCard = () => { spEl.hidden = true; spEl.className = 'mviz__pen mviz__sp'; spEl.innerHTML = ''; };
+      const showSetpieceCard = (kind, taker, side) => {
+        spEl.innerHTML = '';
+        spEl.className = 'mviz__pen mviz__sp' + (side === 'u' ? ' is-user' : ' is-rival');
+        const banner = document.createElement('b');
+        banner.className = 'mviz__pen-banner';
+        banner.textContent = ti(kind === 'corner' ? '¡Córner!' : '¡Saque de banda!');
+        const card = document.createElement('span');
+        card.className = 'mviz__pen-card';
+        const img = document.createElement('img');
+        img.className = 'mviz__pen-photo';
+        const qid = taker && taker.p && taker.p.qid;
+        img.src = qid ? `media/jugadores/${qid}.webp` : 'img/no_player.jpg';
+        img.alt = '';
+        img.onerror = () => { img.onerror = null; img.src = 'img/no_player.jpg'; };
+        const name = document.createElement('span');
+        name.className = 'mviz__pen-name';
+        name.textContent = taker && taker.p && taker.p.name ? taker.p.name : '';
+        card.appendChild(img);
+        card.appendChild(name);
+        spEl.appendChild(banner);
+        spEl.appendChild(card);
+        spEl.hidden = false;
+      };
+      const attackDirOf = side => side === 'h' ? 1 : -1;
+      const outfieldOf = side => dots.filter(d => d.side === side && d.line !== 'POR');
+      const setpieceSkillOf = d => attrOf(d, 'PA') * 0.64 + attrOf(d, 'CA') * 0.36;
+      const headerSkillOf = d => attrOf(d, 'TI') * 0.48 + attrOf(d, 'CA') * 0.3 + attrOf(d, 'FE') * 0.22;
+      const cornerKeyFor = (side, y) => ((side === 'h' && y < 31) || (side === 'a' && y > 31)) ? 'left' : 'right';
+      const pickSetpieceTaker = (kind, side, x, y) => {
+        const list = outfieldOf(side);
+        if (!list.length) return null;
+        if (kind === 'lateral') return nearest(list, x, y, null);
+        const ui = sideTag(side);
+        if (ui === 'u') {
+          const key = cornerKeyFor(side, y);
+          const order = model.cornerTakers && model.cornerTakers[key] ? model.cornerTakers[key] : [];
+          for (const id of order) {
+            const hit = list.find(d => d.p && String(d.p.id) === String(id));
+            if (hit) return hit;
+          }
+        }
+        return list.slice().sort((a, b) => setpieceSkillOf(b) - setpieceSkillOf(a))[0];
+      };
+      const finishSetpiece = (result, extra) => {
+        const sp = st.setpiece;
+        if (!sp) return;
+        const base = {
+          kind: sp.kind, side: sp.side, result,
+          taker: tacklePid(sp.taker), x: Math.round(sp.x * 10) / 10, y: Math.round(sp.y * 10) / 10,
+          min: Math.round(min * 10) / 10,
+        };
+        st.lastSetpiece = { ...(sp.exec || {}), ...base, ...(extra || {}), t: 5.5 };
+        sp.phase = 'done';
+        sp.doneT = 0.72;
+      };
+      const clearSetpieceRefs = d => {
+        const sp = st.setpiece;
+        if (!sp || !d) return;
+        /* Si el centro ya voló, la salida del lanzador no invalida un
+           balón vivo; en la colocación sí hace falta reanudar sin fantasma. */
+        if (sp.taker === d && sp.phase === 'await') finishSetpiece('cancelado', {});
+        if (sp.receivers) sp.receivers = sp.receivers.filter(x => x !== d);
+        if (sp.receiver === d) sp.receiver = null;
+      };
+      const arrangeSetpiece = sp => {
+        const kickList = outfieldOf(sp.kickSide).filter(d => d !== sp.taker);
+        const defList = outfieldOf(sp.defSide);
+        const inward = sp.y < 31 ? 1 : -1;
+        const dir = attackDirOf(sp.kickSide);
+        const receivers = [];
+        if (sp.kind === 'lateral') {
+          const spots = [
+            { x: sp.x + dir * 6.6, y: sp.y + inward * 5.4 },
+            { x: sp.x + dir * 11.2, y: sp.y + inward * 1.6 },
+            { x: sp.x - dir * 5.3, y: sp.y + inward * 6.3 },
+          ];
+          const ordered = kickList.slice().sort((a, b) => Math.hypot(a.x - sp.x, a.y - sp.y) - Math.hypot(b.x - sp.x, b.y - sp.y));
+          spots.forEach((pt, i) => {
+            const d = ordered[i];
+            if (!d) return;
+            d.x = clamp(pt.x, 2.5, FW - 2.5); d.y = clamp(pt.y, 2.5, 59.5);
+            receivers.push(d);
+            const mark = nearest(defList.filter(x => !x._spMark), d.x, d.y, null);
+            if (mark) {
+              mark._spMark = true;
+              mark.x = clamp(d.x - dir * 1.35, 2.5, FW - 2.5);
+              mark.y = clamp(d.y - inward * 0.75, 2.5, 59.5);
+            }
+          });
+          sp.taker.x = clamp(sp.x - dir * 0.45, 2.5, FW - 2.5);
+          sp.taker.y = clamp(sp.y + inward * 0.9, 1.8, 60.2);
+        } else {
+          const gx = goalX(sp.kickSide);
+          const gd = gx > FW / 2 ? 1 : -1;
+          const nearY = sp.y < 31 ? 25.8 : 36.2;
+          const farY = sp.y < 31 ? 36.2 : 25.8;
+          const spots = [
+            { x: gx - gd * 5.4, y: nearY + inward * 0.6 },
+            { x: gx - gd * 8.8, y: 31 },
+            { x: gx - gd * 6.2, y: farY - inward * 0.5 },
+            { x: gx - gd * 12.7, y: 31 + inward * 4.6 },
+          ];
+          const ordered = kickList.slice().sort((a, b) => headerSkillOf(b) - headerSkillOf(a));
+          spots.forEach((pt, i) => {
+            const d = ordered[i];
+            if (!d) return;
+            d.x = clamp(pt.x, 2.5, FW - 2.5); d.y = clamp(pt.y, 3.2, 58.8);
+            receivers.push(d);
+            const mark = nearest(defList.filter(x => !x._spMark), d.x, d.y, null);
+            if (mark) {
+              mark._spMark = true;
+              mark.x = clamp(d.x - gd * 1.15, 2.5, FW - 2.5);
+              mark.y = clamp(d.y + (i % 2 ? -0.9 : 0.9), 2.5, 59.5);
+            }
+          });
+          sp.taker.x = clamp(sp.x - gd * 0.85, 2.2, FW - 2.2);
+          sp.taker.y = clamp(sp.y + inward * 0.35, 2.2, 59.8);
+          const gk = keeperOf(sp.defSide);
+          if (gk) { gk.x = clamp(gx - gd * 1.6, 1.8, FW - 1.8); gk.y = 31; }
+          sp.goalX = gx; sp.goalDir = gd; sp.nearY = nearY; sp.farY = farY;
+        }
+        dots.forEach(d => {
+          delete d._spMark;
+          d.vx = 0; d.vy = 0; d._px = d.x; d._py = d.y;
+          d.arcLock = true;
+        });
+        sp.receivers = receivers;
+      };
+      const setupSetpiece = (kind, kickSide, x, y) => {
+        const ui = sideTag(kickSide);
+        const defSide = kickSide === 'h' ? 'a' : 'h';
+        const taker = pickSetpieceTaker(kind, kickSide, x, y);
+        if (!taker) return false;
+        ball.x = x; ball.y = y;
+        st.ballV = null; st.holder = null; st.passTo = null; st.passFrom = null; st.shot = null; st.charge = null;
+        st.poss = 'dead';
+        const sp = {
+          kind, side: ui, kickSide, defSide, taker,
+          phase: 'await', autoT: ui === 'u' ? 5.4 : 1.05,
+          x, y, receivers: [], receiver: null,
+          flightT: 0, doneT: 0,
+        };
+        st.setpiece = sp;
+        arrangeSetpiece(sp);
+        if (ui === 'u') {
+          setCtl(taker);
+          st.manualCtl = 2.8;
+        }
+        showSetpieceCard(kind, taker, ui);
+        spawnFx(x, y, '#f8fafc', 0.75, 5.4, 0.9);
+        if (window.PCF && PCF.audio && PCF.audio.fx && PCF.audio.fx.whistle) PCF.audio.fx.whistle();
+        trc(kind === 'corner' ? 'corner-coloca' : 'lateral-coloca');
+        return true;
+      };
+      const launchLateral = (dir, auto) => {
+        const sp = st.setpiece;
+        if (!sp || sp.kind !== 'lateral' || sp.phase !== 'await') return false;
+        const ad = attackDirOf(sp.kickSide);
+        let want = dir || { x: ad, y: (sp.y < 31 ? 0.42 : -0.42) };
+        const wl = Math.hypot(want.x, want.y) || 1;
+        want = { x: want.x / wl, y: want.y / wl };
+        let best = null, bs = -1e9;
+        (sp.receivers || []).forEach(d => {
+          const vx = d.x - ball.x, vy = d.y - ball.y, dd = Math.hypot(vx, vy) || 1;
+          let clear = 99;
+          outfieldOf(sp.defSide).forEach(r => { clear = Math.min(clear, Math.hypot(r.x - d.x, r.y - d.y)); });
+          const sc = (vx * want.x + vy * want.y) / dd * 2.4 - dd * 0.035 + Math.min(clear, 8) * 0.13;
+          if (sc > bs) { bs = sc; best = d; }
+        });
+        if (!best) return false;
+        const dd = Math.hypot(best.x - ball.x, best.y - ball.y) || 1;
+        const spped = clamp(24 + setpieceSkillOf(sp.taker) / 13, 27, 33);
+        st.passTo = best; st.passFrom = sp.taker; st.passGr = 0.55;
+        st.holder = null; st.poss = 'free'; st.lastTouch = sp.side;
+        st.ballV = { x: (best.x - ball.x) / dd * spped, y: (best.y - ball.y) / dd * spped };
+        sp.phase = 'flight'; sp.flightT = 0; sp.receiver = best;
+        st.stats[sp.side === 'u' ? 'lateralTakenU' : 'lateralTakenR']++;
+        finishSetpiece('lanzado', { receiver: tacklePid(best), auto: !!auto });
+        sp.exec = { ...st.lastSetpiece }; delete sp.exec.t;
+        /* «lanzado» es solo la crónica de la ejecución: la jugada sigue
+           en vuelo hasta recepción, corte o agotamiento. */
+        sp.phase = 'flight'; sp.doneT = 0;
+        trc('lateral-saca');
+        return true;
+      };
+      const launchCorner = (heldSec, auto) => {
+        const sp = st.setpiece;
+        if (!sp || sp.kind !== 'corner' || sp.phase !== 'await') return false;
+        const pw = auto ? 0.72 + rnd() * 0.18 : clamp(heldSec / 0.9, 0.25, 1);
+        let aim = 0;
+        if (!auto) aim = st.held.up ? -1 : st.held.down ? 1 : 0;
+        if (auto || !aim) aim = rnd() < 0.5 ? -1 : 1;
+        const cornerHigh = sp.y < 31;
+        const near = cornerHigh ? aim < 0 : aim > 0;
+        const quality = setpieceSkillOf(sp.taker);
+        const err = clamp(1.32 - (quality - 62) / 64, 0.52, 1.38);
+        const gx = sp.goalX != null ? sp.goalX : goalX(sp.kickSide);
+        const gd = sp.goalDir || (gx > FW / 2 ? 1 : -1);
+        const tx = clamp(gx - gd * (5.4 + pw * 6.3 + (rnd() - 0.5) * 1.7 * err), 3, FW - 3);
+        const ty = clamp((near ? sp.nearY : sp.farY) + (rnd() - 0.5) * 4.6 * err, 4, 58);
+        let best = null, bd = 1e9;
+        (sp.receivers || []).forEach(d => {
+          const dd = Math.hypot(d.x - tx, d.y - ty) - headerSkillOf(d) * 0.025;
+          if (dd < bd) { bd = dd; best = d; }
+        });
+        if (!best) return false;
+        const ddx = best.x - ball.x, ddy = best.y - ball.y, dd = Math.hypot(ddx, ddy) || 1;
+        const speed = clamp(29 + pw * 10 + (quality - 70) / 18, 29, 42);
+        st.passTo = best; st.passFrom = sp.taker; st.passGr = 0.42;
+        st.holder = null; st.poss = 'free'; st.lastTouch = sp.side;
+        st.ballV = { x: ddx / dd * speed, y: ddy / dd * speed };
+        sp.phase = 'flight'; sp.flightT = 0; sp.receiver = best;
+        st.stats[sp.side === 'u' ? 'cornerTakenU' : 'cornerTakenR']++;
+        const precision = clamp(1 - bd / 12, 0, 1);
+        finishSetpiece('centrado', {
+          receiver: tacklePid(best), power: Math.round(pw * 100) / 100,
+          post: near ? 'near' : 'far', precision: Math.round(precision * 100) / 100,
+          quality: Math.round(quality), auto: !!auto,
+        });
+        sp.exec = { ...st.lastSetpiece }; delete sp.exec.t;
+        /* Igual que el lateral: el centro ya salió, pero el balón sigue
+           disputándose en vuelo hasta que alguien lo toca. */
+        sp.phase = 'flight'; sp.doneT = 0;
+        trc('corner-centra');
+        return true;
+      };
+      const tryCornerHeader = d => {
+        const sp = st.setpiece;
+        if (!sp || sp.kind !== 'corner' || d !== sp.receiver) return false;
+        const gx = goalX(d.side);
+        const distGoal = Math.hypot(gx - d.x, 31 - d.y);
+        if (distGoal > 16.5) return false;
+        const gd = gx > FW / 2 ? 1 : -1;
+        const gk = keeperOf(d.side === 'h' ? 'a' : 'h');
+        const marker = nearest(outfieldOf(d.side === 'h' ? 'a' : 'h'), d.x, d.y, null);
+        const atk = headerSkillOf(d);
+        const def = marker ? attrOf(marker, 'EN') * 0.68 + attrOf(marker, 'CA') * 0.32 : 58;
+        const po = gk ? attrOf(gk, 'PO') : 70;
+        const precision = st.lastSetpiece && Number.isFinite(st.lastSetpiece.precision) ? st.lastSetpiece.precision : 0.55;
+        const err = clamp(1.25 - (atk - def) / 95 - precision * 0.28 + (po - 70) / 240, 0.48, 1.45);
+        const sy = clamp(31 + (rnd() - 0.5) * 7.2 * err, 25.4, 36.6);
+        const dx = gx + gd * 0.7 - ball.x, dy = sy - ball.y, dd = Math.hypot(dx, dy) || 1;
+        const pw = clamp(0.56 + (atk - 62) / 150 + precision * 0.18, 0.55, 0.92);
+        const speed = 43 + pw * 13;
+        st.passTo = null; st.passFrom = null;
+        st.holder = null; st.poss = 'free'; st.lastTouch = sideTag(d.side);
+        st.shot = { pw, pid: d.p && d.p.id != null ? d.p.id : null, aimY: sy - 31, sy, kY: gk ? gk.y : 31, grace: 0.08, rival: sideTag(d.side) === 'r', corner: true };
+        st.ballV = { x: dx / dd * speed, y: dy / dd * speed };
+        st.stats[sideTag(d.side) === 'u' ? 'shotsU' : 'shotsR']++;
+        st.stats[sideTag(d.side) === 'u' ? 'cornerHeadersU' : 'cornerHeadersR']++;
+        finishSetpiece('remate', {
+          receiver: tacklePid(d), header: Math.round(atk), marker: tacklePid(marker),
+          sy: Math.round(sy * 100) / 100, power: Math.round(pw * 100) / 100,
+        });
+        spawnFx(d.x, d.y, '#fde047', 0.9, 5.4, 0.75);
+        trc('corner-remate');
+        return true;
+      };
+      const noteSetpieceCatch = d => {
+        const sp = st.setpiece;
+        if (!sp || sp.phase !== 'flight' || !d) return;
+        const tag = sideTag(d.side);
+        if (d === sp.receiver) {
+          st.stats[tag === 'u' ? 'setpieceReceivedU' : 'setpieceReceivedR']++;
+          if (!tryCornerHeader(d)) finishSetpiece('recepcion', { receiver: tacklePid(d) });
+        } else if (tag !== sp.side) {
+          st.stats[tag === 'u' ? 'setpieceInterceptU' : 'setpieceInterceptR']++;
+          finishSetpiece('interceptado', { interceptor: tacklePid(d) });
+        } else finishSetpiece('recepcion', { receiver: tacklePid(d) });
+      };
+      const stepSetpiece = dt => {
+        const sp = st.setpiece;
+        if (!sp) return;
+        if (sp.phase === 'await') {
+          dots.forEach(d => { d.arcLock = true; });
+          sp.autoT -= dt;
+          if (sp.autoT <= 0) {
+            const ok = sp.kind === 'lateral' ? launchLateral(null, true) : launchCorner(0.78, true);
+            if (!ok) finishSetpiece('cancelado', {});
+          }
+          return;
+        }
+        if (sp.phase === 'flight') {
+          sp.flightT += dt;
+          if (sp.flightT > 2.35) finishSetpiece('sin-recepcion', {});
+          return;
+        }
+        if (sp.phase === 'done') {
+          sp.doneT -= dt;
+          if (sp.doneT <= 0) {
+            const canceled = st.lastSetpiece && st.lastSetpiece.result === 'cancelado';
+            st.setpiece = null;
+            hideSetpieceCard();
+            /* Una expulsión/corte de la colocación nunca deja la posesión
+               muerta: el balón queda suelto y la simulación lo disputa. */
+            if (canceled && st.poss === 'dead') {
+              st.poss = 'free';
+              st.holder = null; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null;
+            }
+          }
+        }
+      };
       /* ---------- PI-10: lesión nacida de la entrada ----------
          El riesgo se calcula en la misma geometría de la falta: no es la
          lotería genérica de post-partido. CA/EN del receptor protegen el
@@ -1354,6 +1678,10 @@ PCF.matchviz = (() => {
         return startTackle(st.ctl, st.holder, true);
       };
       const releaseShot = heldSec => {
+        if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u') {
+          if (st.setpiece.kind === 'corner') launchCorner(heldSec, false);
+          return;
+        }
         if (st.penalty) {
           if (st.penalty.side === 'u' && st.penalty.phase === 'await') shootPenalty(heldSec, false);
           return;
@@ -1410,6 +1738,7 @@ PCF.matchviz = (() => {
         st.goalAnim = { x: goalX(e.side), y: 31, t: 0.9, side: e.side };
         st.holder = null; st.poss = 'dead'; st.shot = null; st.ballV = null; st.passTo = null;
         if (st.penalty) { st.penalty = null; hidePenaltyCard(); }
+        if (st.setpiece) { st.setpiece = null; hideSetpieceCard(); }
       };
       /* El balón llega a la línea de meta con un tiro del usuario en
          vuelo: dentro de los palos y lejos de la estirada del portero
@@ -1430,6 +1759,25 @@ PCF.matchviz = (() => {
         }
         const reach = 2.8 - (s.pw || 0.5) * 1.8 - Math.abs(s.aimY || 0) * 0.35 + keeperReachOf(keeperOf(rivalSide));
         if (onT && Math.abs((s.kY != null ? s.kY : 31) - s.sy) > reach) {
+          /* El portero no es un espectador binario: una estirada buena
+             puede no blocar el balón pero sí tocarlo lo justo para mandarlo
+             fuera. Ese guante cambia el último toque y convierte un gol
+             cantado en córner, como en el fútbol real. */
+          const gkTip = keeperOf(rivalSide);
+          const poTip = gkTip ? attrOf(gkTip, 'PO') : 70;
+          const tipP = clamp(0.045 + (poTip - 70) / 150 + (s.pw || 0.5) * 0.07 + dev / 4.4 * 0.055, 0.04, 0.32);
+          if (rnd() < tipP) {
+            st.stats.saves++; trc('parada');
+            st.lastTouch = 'r';
+            toFree({
+              x: mir * (8 + (s.pw || 0.5) * 7),
+              y: (s.sy >= 31 ? 1 : -1) * (1.6 + rnd() * 4.4),
+            });
+            ball.x = atkGoalX - mir * 0.35;
+            ball.y = clamp(s.sy, 25.2, 36.8);
+            trc('parada-corner');
+            return;
+          }
           trc('gol');
           if (opts.arcade.onUserGoal) opts.arcade.onUserGoal(s.pid, min);
           st.shot = null; st.ballV = null;   // el emit del gol cierra la jugada
@@ -1438,8 +1786,25 @@ PCF.matchviz = (() => {
         /* Fuera: se marchó por el fondo con el último toque del
            atacante — saque de puerta del defensor. */
         if (!onT) { trc('fuera'); goalLineOut(atkGoalX < FW / 2); return; }
-        /* Parada con rechace: el balón queda suelto dentro del área. */
+        /* Parada del portero: sus guantes son el último toque. El rechace
+           normal vuelve al área, pero una estirada al palo puede desviar
+           el balón por la línea de fondo — la vía real por la que nace un
+           córner del atacante. */
         st.stats.saves++; trc('parada');
+        st.lastTouch = 'r';
+        const gkSave = keeperOf(rivalSide);
+        const poCtl = gkSave ? (attrOf(gkSave, 'PO') - 70) / 220 : 0;
+        const behindP = clamp(0.05 + dev / 4.4 * 0.17 + (s.pw || 0.5) * 0.12 - poCtl, 0.035, 0.34);
+        if (rnd() < behindP) {
+          toFree({
+            x: mir * (7.5 + (s.pw || 0.5) * 7),
+            y: (s.sy >= 31 ? 1 : -1) * (1.5 + rnd() * 4.5),
+          });
+          ball.x = atkGoalX - mir * 0.35;
+          ball.y = clamp(s.sy, 25.2, 36.8);
+          trc('parada-corner');
+          return;
+        }
         toFree({ x: -mir * (14 + rnd() * 10), y: (rnd() - 0.5) * 24 });
       };
       const keyd = e => {
@@ -1449,7 +1814,10 @@ PCF.matchviz = (() => {
         e.preventDefault();
         if (st.held[a] || paused || finished) return;
         st.held[a] = true;
-        if (a === 'pass') tryPass();
+        if (a === 'pass') {
+          if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u' && st.setpiece.kind === 'lateral') launchLateral(inputDir(), false);
+          else tryPass();
+        }
         else if (a === 'shoot') st.charge = performance.now();
         else if (a === 'sprint') { tryDribble(); tryTackle(); }
         else if (a === 'change') {
@@ -1500,6 +1868,7 @@ PCF.matchviz = (() => {
         if (st.lastDribble) { st.lastDribble.t -= dt; if (st.lastDribble.t <= 0) st.lastDribble = null; }
         if (st.lastTackle) { st.lastTackle.t -= dt; if (st.lastTackle.t <= 0) st.lastTackle = null; }
         if (st.lastPenalty) { st.lastPenalty.t -= dt; if (st.lastPenalty.t <= 0) st.lastPenalty = null; }
+        if (st.lastSetpiece) { st.lastSetpiece.t -= dt; if (st.lastSetpiece.t <= 0) st.lastSetpiece = null; }
         if (st.injury) { st.injury.t -= dt; if (st.injury.t <= 0) { st.injury = null; hideInjuryCard(); } }
         if (st.lastInjury) { st.lastInjury.t -= dt; if (st.lastInjury.t <= 0) st.lastInjury = null; }
         dots.forEach(d => {
@@ -1546,6 +1915,14 @@ PCF.matchviz = (() => {
         /* Penalti: la escena queda congelada en la media luna y el frame
            entero pertenece al lanzamiento (espera, vuelo y resolución). */
         if (st.penalty) { stepPenalty(dt); return; }
+        /* Balón parado jugado: la colocación congela la escena como la
+           pausa de córner documentada en PCF5; una vez lanzado, el mismo
+           frame ya pertenece al balón vivo. */
+        if (st.setpiece) {
+          const spWasAwait = st.setpiece.phase === 'await';
+          stepSetpiece(dt);
+          if (spWasAwait && st.setpiece && st.setpiece.phase === 'await') return;
+        }
         const dir = inputDir();
         /* PI-4 — auto-selección viva calcada del PCF5 real: sin selección
            manual reciente el anillo busca al jugador útil (portador propio,
@@ -1868,9 +2245,9 @@ PCF.matchviz = (() => {
             const pt = st.passTo;
             const spd = st.ballV ? Math.hypot(st.ballV.x, st.ballV.y) : 0;
             const pick = spd > 14 ? 0.8 : 1.9;
-            if (pt && d2b(pt) < 2.6) { if (pt.side === userSide) gainU(pt); else gainR(pt); }
-            else if (u && d2b(u) < pick) gainU(u);
-            else if (r && d2b(r) < pick) gainR(r);
+            if (pt && d2b(pt) < 2.6) { noteSetpieceCatch(pt); if (st.poss === 'free' && !st.shot) { if (pt.side === userSide) gainU(pt); else gainR(pt); } }
+            else if (u && d2b(u) < pick) { noteSetpieceCatch(u); gainU(u); }
+            else if (r && d2b(r) < pick) { noteSetpieceCatch(r); gainR(r); }
           }
         }
       };
@@ -1895,6 +2272,12 @@ PCF.matchviz = (() => {
             taker: tacklePid(st.penalty.kicker), keeper: tacklePid(st.penalty.keeper),
           } : null,
           lastPenalty: st.lastPenalty ? { ...st.lastPenalty } : null,
+          setpiece: st.setpiece ? {
+            kind: st.setpiece.kind, phase: st.setpiece.phase, side: st.setpiece.side,
+            taker: tacklePid(st.setpiece.taker), receiver: tacklePid(st.setpiece.receiver),
+            x: Math.round(st.setpiece.x * 10) / 10, y: Math.round(st.setpiece.y * 10) / 10,
+          } : null,
+          lastSetpiece: st.lastSetpiece ? { ...st.lastSetpiece } : null,
           injury: st.injury ? { ...st.injury } : null,
           lastInjury: st.lastInjury ? { ...st.lastInjury } : null,
           hurtU: mates().concat(keeperOf(userSide) ? [keeperOf(userSide)] : []).filter(d => !!d.hurt).map(d => tacklePid(d)),
@@ -1939,6 +2322,11 @@ PCF.matchviz = (() => {
             pensU: st.stats.pensU, pensR: st.stats.pensR,
             penGoalsU: st.stats.penGoalsU, penGoalsR: st.stats.penGoalsR,
             penFailsU: st.stats.penFailsU, penFailsR: st.stats.penFailsR,
+            lateralTakenU: st.stats.lateralTakenU, lateralTakenR: st.stats.lateralTakenR,
+            cornerTakenU: st.stats.cornerTakenU, cornerTakenR: st.stats.cornerTakenR,
+            setpieceReceivedU: st.stats.setpieceReceivedU, setpieceReceivedR: st.stats.setpieceReceivedR,
+            setpieceInterceptU: st.stats.setpieceInterceptU, setpieceInterceptR: st.stats.setpieceInterceptR,
+            cornerHeadersU: st.stats.cornerHeadersU, cornerHeadersR: st.stats.cornerHeadersR,
             injuriesU: st.stats.injuriesU, injuriesR: st.stats.injuriesR,
             injurySubsR: rivalInjurySubs, maxInjurySubsR: maxRivalSubs,
           },

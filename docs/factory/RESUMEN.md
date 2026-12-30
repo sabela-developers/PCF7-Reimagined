@@ -1,6 +1,52 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-49/PI-11 córners y saques de banda jugados (sesión 89)
+
+**Hecho**: lateral y córner dejan de ser «posesión instantánea» en el
+partido interactivo. Ahora nacen como una escena de colocación viva calcada
+al espíritu PCF5 —pausa corta, banner del saque, carta del ejecutante con
+foto real/no_player, silbato y tableau sobre el campo— y el balón tiene
+que viajar de verdad hasta un receptor, un corte, un remate o la línea.
+
+- Escena compartida `setpiece`: posesión muerta durante la colocación,
+  ejecutante en banda/arco, compañeros ofreciéndose o cargando el área,
+  marcas defensivas y portero colocado. No hay menú ni scroll: la carta
+  usa la gramática visual ya establecida por el penalti.
+- Saque de banda jugado: el usuario controla al ejecutante, orienta con
+  las teclas y lanza con pase hacia el compañero ofrecido; el rival ligero
+  ejecuta solo tras la pausa. El envío puede recibirse, interceptarse o
+  marcharse fuera según la regla del último toque.
+- Córner jugado: lanzador real por las designaciones de la pizarra
+  (`cki`/`ckd`) con degradación honesta por PA/CA. El usuario carga la
+  potencia y elige primer/segundo palo; la precisión sale del oficio del
+  ejecutante. El centro busca a un rematador real que carga el área y ese
+  rematador cabecea con TI/CA/FE contra marca y PO, sin gol decretado.
+- Continuidad honesta: el vuelo es interceptable, las líneas siguen
+  mandando, un saque puede encadenar otro saque, los goles posteriores del
+  usuario entran por la vía oficial y una expulsión/cambio/pausa no deja
+  balón fantasma. `state().arcade` expone la fase, el resultado, el
+  ejecutante, receptor/interceptor, precisión y contadores.
+- Reparación causal necesaria: las manos del portero ya son último toque.
+  Una parada puede rebotar al área o desviarse por la línea según palo,
+  potencia y PO; esa estirada es la vía real por la que el usuario puede
+  ganar un córner en la simulación, sin fixture que regale posesión.
+- Harness integrado en el partido ya compartido, sin segunda corrida:
+  banda rival ejecutada y recibida, córner rival ejecutado e interceptado
+  por el usuario, y córner manual del usuario —Rufete al primer palo—
+  rematado de cabeza por el receptor real. La espera final distingue un
+  saque encadenado legítimo de una congelación.
+- Captura `pi11` jugada por teclado: el córner se provoca conduciendo por
+  la propia línea y se fotografía la colocación antes del saque automático.
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores de
+consola (intento 3/3; los dos primeros expusieron una caza aleatoria
+preexistente de PI-8 y una espera demasiado corta ante córners encadenados)
+· `npm test` 171/171 · `npm run build` OK. Capturas
+`capturas/f49-interactivo-saques-{1920,1440}.png`. Tarea **POR APROBAR** a
+espera del OK del usuario.
+
+
 ## 2026-12-30 — F-48/PI-10 lesiones nacidas de entradas (sesión 88)
 
 **Hecho**: la falta dura del partido interactivo puede dejar lesionado al
