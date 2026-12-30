@@ -3,7 +3,15 @@
 git switch factory 2>$null
 if ($LASTEXITCODE -ne 0) { git switch -c factory }
 if ($LASTEXITCODE -ne 0) { exit 1 }
-if (-not (Get-Command devin -ErrorAction SilentlyContinue)) { Write-Host "No se encuentra devin en el PATH."; exit 1 }
+# Resolver devin.exe de forma autosuficiente: PATH primero, ruta de instalacion despues.
+$devinCmd = Get-Command devin -ErrorAction SilentlyContinue
+if ($devinCmd) {
+    $devin = $devinCmd.Source
+} else {
+    $devin = Join-Path $env:LOCALAPPDATA "devin\cliin\devin.exe"
+}
+if (-not (Test-Path $devin)) { Write-Host "No se encuentra devin.exe ni en PATH ni en $devin"; exit 1 }
+Write-Host "Usando devin: $devin"
 New-Item -ItemType Directory -Force logs, docs\factory | Out-Null
 
 $visual = @'
@@ -53,14 +61,22 @@ Set-Content -Path docs\factory\PRIORIDAD-VISUAL.md -Value $visual -Encoding UTF8
 
 while (-not (Test-Path STOP)) {
     $base = "Lee primero docs/factory/PRIORIDAD-VISUAL.md, que manda sobre todo lo demas."
-    if (Test-Path docs\factory\CICLO.md) {
+    if (Test-Path docsactory\CICLO.md) {
         $tarea = "$base Despues lee docs/factory/CICLO.md y docs/factory/RELEVO.md y ejecuta un ciclo."
     } else {
         $tarea = "$base Despues lee prompt-devin.md y haz lo que dice. Si hay trabajo a medias, continualo."
     }
     $log = "logs\$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
-    devin -p $tarea --model swe-2-1-medium --permission-mode dangerous *>&1 | Tee-Object $log
+    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Lanzando sesion de factory (log: $log) ..."
+    & $devin -p $tarea --model swe-2-1-medium --permission-mode dangerous *>&1 | Tee-Object $log
+    $code = $LASTEXITCODE
 
     # Error (cuota agotada, red...): esperar y reintentar
-    if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 900 } else { Start-Sleep -Seconds 30 }
+    if ($code -ne 0) {
+        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Sesion terminada con error (codigo $code). Reintento en 900 s."
+        Start-Sleep -Seconds 900
+    } else {
+        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Sesion terminada. Siguiente en 30 s."
+        Start-Sleep -Seconds 30
+    }
 }
