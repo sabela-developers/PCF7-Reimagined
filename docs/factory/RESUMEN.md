@@ -1,6 +1,39 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-44/PI-6 regate y protección con la tecla C (sesión 84)
+
+**Hecho**: la C deja de ser solo sprint en el interactivo. Al pulsarla
+con balón y dirección nace un arranque de regate una vez por
+enfriamiento: sin marca clara es una conducción protegida; con un
+presionador cercano y por delante se resuelve un duelo contextual donde
+AG manda, VE da el pico de carrera, CA estabiliza y EN del defensor
+cierra la puerta. El azar queda acotado.
+
+- Éxito honesto: el presionador queda vendido un instante (no persigue
+  ni roba) y el atacante gana un boost corto; AG además pega el balón al
+  pie durante el arranque.
+- Fracaso honesto: el balón se desvía y queda suelto/expuesto — nunca
+  teletransportado ni robado por decreto.
+- Lectura visual: destello oro/rojo corto sobre el campo y traza
+  `arranca`/`regate`/`regate-falla`.
+- Observabilidad: `state().arcade` expone `attrs.AG/CA`, `dribble`,
+  `lastDribble` (resultado, chance, skill, defensa, rival y boost) y
+  contadores de arranques/duelos ganados/perdidos/protegidos.
+- Fix real descubierto por la prueba: los suplentes no llevaban `params`
+  al visor y caían a media 70 plana; `viz-in` ahora pasa los atributos
+  reales del entrante.
+- Harness end-to-end de ambas ramas: duelo ganado con jugador real y
+  derrota controlada con cirugía de fixture (entrante AG/CA bajas, VE
+  alta) que verifica chance baja, pérdida observada y separación del
+  balón.
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores de
+consola (verde en el intento 2/3; el primero cayó por la flake conocida de
+doble caza PI-3) · `npm test` 171/171 · `npm run build` OK. Capturas
+`capturas/f44-interactivo-regate-{1920,1440}.png`. Tarea **POR APROBAR** a
+espera del OK del usuario.
+
 ## 2026-12-30 — F-43/PI-5 placa/HUD del controlado calcada a PCF5 (sesión 83)
 
 **Hecho**: la placa del jugador controlado deja de ser una caja negra de

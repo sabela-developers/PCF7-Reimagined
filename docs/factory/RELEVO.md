@@ -1,4 +1,51 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 84 — **F-44/PI-6 POR APROBAR**:
+regate y protección con la tecla C, harness verde, tests 171/171,
+build OK).
+
+## Estado
+
+**F-44/PI-6 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f44-interactivo-regate-{1920,1440}.png`). No queda
+nada a medias. Intentos: 2/3 — el primero cayó por la flake ya conocida
+de doble caza PI-3 y el segundo quedó verde completo.
+
+**Qué quedó implementado** (detalle en BACKLOG F-44):
+- `matchviz.js`: la acción de sprint C dispara además un arranque de
+  regate una vez por enfriamiento cuando hay balón+dirección. Sin marca
+  clara es conducción protegida; con presionador cercano/delante se
+  resuelve duelo AG/VE/CA contra EN/VE del defensor.
+- Éxito y fracaso honestos: el presionador superado queda vendido un
+  instante y el atacante gana un pico de carrera; el fracaso separa el
+  balón a suelo suelto/expuesto, sin robo por decreto. AG acorta la
+  conducción durante el arranque.
+- Lectura visual corta (destello oro/rojo) y observabilidad completa:
+  `attrs.AG/CA`, `dribble`, `lastDribble` y contadores de arranques,
+  duelos ganados/perdidos/protegidos.
+- Fix real descubierto al probar atributos de un entrante: `viz-in` no
+  pasaba `params` a `subDot`, así que los suplentes caían a media 70
+  plana; ahora conservan sus atributos reales en el campo.
+- El harness cubre las dos ramas: duelo ganado con jugador real y
+  derrota controlada mediante cirugía de fixture (entrante AG/CA bajas,
+  VE alta) verificando chance baja, pérdida observada y separación del
+  balón.
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores
+de consola · `npm test` 171/171 · `npm run build` OK. Capturas revisadas:
+`capturas/f44-interactivo-regate-{1920,1440}.png` — se ven la placa PI-5,
+la pista «Regate y rápido» y el flash del arranque durante la jugada.
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
+cola (las PV-01→PV-30 y PI-4/PI-5/PI-6 siguen POR APROBAR del usuario).
+Al abrir la próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el
+usuario no ha dictado nueva prioridad, continuar la fase PI con el
+siguiente slice del partido interactivo — candidatos naturales según la
+evidencia PCF5 ya inspeccionada: faltas/entradas, protección de balón
+más rica, o presentación de eventos con fotos tipo flash de gol.
+Materializar la tarea elegida en BACKLOG antes de ejecutarla.
+
+## Relevo anterior
+
 Actualizado: 2026-12-30 (sesión 83 — **F-43/PI-5 POR APROBAR**:
 placa/HUD del jugador controlado calcada a la evidencia real de PCF5,
 harness verde, tests 171/171, build OK).

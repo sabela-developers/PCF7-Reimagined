@@ -553,6 +553,8 @@ PCF.matchviz = (() => {
       const shotErrOf = d => clamp(1.24 - (shotSkillOf(d) - 62) / 58, 0.58, 1.32);
       const stealRadiusOf = (att, holder) => clamp(1.16 + (attrOf(att, 'EN') - 70) / 105 - (attrOf(holder, 'AG') - 70) / 150, 0.92, 1.62);
       const keeperReachOf = gk => clamp((attrOf(gk, 'PO') - 70) / 85, -0.18, 0.34);
+      const dribbleSkillOf = d => attrOf(d, 'AG') * 0.58 + attrOf(d, 'CA') * 0.22 + attrOf(d, 'VE') * 0.2;
+      const defenderSkillOf = d => attrOf(d, 'EN') * 0.72 + attrOf(d, 'VE') * 0.28;
       const moveTo = (d, tx, ty, step) => {
         const dx = tx - d.x, dy = ty - d.y, dd = Math.hypot(dx, dy);
         if (dd < 0.01) return;
@@ -583,7 +585,8 @@ PCF.matchviz = (() => {
         charge: null, stealCd: 0, goalAnim: null, trace: [],
         lastTouch: null, restart: null,
         manualCtl: 0, selCd: 0, autoMode: null,
-        stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0 },
+        dribbleCd: 0, dribble: null, lastDribble: null,
+        stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0 },
         ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
       /* Traza breve de la capa para el harness (jugada verificable). */
@@ -660,6 +663,59 @@ PCF.matchviz = (() => {
         st.holder = null; st.poss = 'free'; st.lastTouch = 'u';
         st.ballV = { x: (best.x - ball.x) / dd * pv, y: (best.y - ball.y) / dd * pv };
         trc('pase');
+      };
+      const tryDribble = () => {
+        if (st.poss !== 'u' || st.holder !== st.ctl || st.shot || st.goalAnim || st.dribbleCd > 0) return;
+        const dir = inputDir();
+        if (!dir) return;
+        st.dribbleCd = 1.05;
+        st.stats.dribbles++;
+        let mark = null, bestScore = -1e9, bestD = 99;
+        rivalsOf().forEach(d => {
+          if (d.beaten > 0) return;
+          const vx = d.x - st.ctl.x, vy = d.y - st.ctl.y, dd = Math.hypot(vx, vy);
+          if (dd > 5.2) return;
+          const ahead = (vx * dir.x + vy * dir.y) / Math.max(dd, 0.01);
+          if (dd > 2.7 && ahead < 0.05) return;
+          const sc = (5.2 - dd) + ahead * 1.4;
+          if (sc > bestScore) { bestScore = sc; mark = d; bestD = dd; }
+        });
+        const boost = clamp(1.06 + (attrOf(st.ctl, 'AG') - 70) / 330 + (attrOf(st.ctl, 'VE') - 70) / 520, 1.04, 1.2);
+        if (!mark) {
+          st.dribble = { t: 0.38, boost };
+          st.lastDribble = { result: 'free', t: 1.5, boost: Math.round(boost * 100) / 100 };
+          st.stats.dribbleFree++;
+          spawnFx(st.ctl.x, st.ctl.y, '#fde047', 1.2, 4.2, 0.55);
+          trc('arranca');
+          return;
+        }
+        const skill = dribbleSkillOf(st.ctl), def = defenderSkillOf(mark);
+        const chance = clamp(0.54 + (skill - def) / 72 - (bestD < 2 ? 0.08 : 0) + (bestD > 3.8 ? 0.06 : 0), 0.18, 0.86);
+        const won = rnd() < chance;
+        st.lastDribble = {
+          result: won ? 'won' : 'lost', t: 1.8,
+          chance: Math.round(chance * 100) / 100,
+          skill: Math.round(skill), def: Math.round(def),
+          rival: mark.p && mark.p.id != null ? mark.p.id : null,
+          boost: Math.round(boost * 100) / 100,
+        };
+        if (won) {
+          mark.beaten = 0.9;
+          st.dribble = { t: 0.48, boost: boost + 0.05 };
+          st.stats.dribbleWon++;
+          spawnFx(st.ctl.x, st.ctl.y, '#fde047', 1.2, 5.2, 0.7);
+          trc('regate');
+        } else {
+          const side = rnd() < 0.5 ? -1 : 1;
+          const sp = 9 + attrOf(st.ctl, 'VE') / 14;
+          const vx = dir.x * sp + -dir.y * side * (3 + rnd() * 4);
+          const vy = dir.y * sp + dir.x * side * (3 + rnd() * 4);
+          st.lastTouch = 'u';
+          toFree({ x: vx, y: vy });
+          st.stats.dribbleLost++;
+          spawnFx(ball.x, ball.y, '#f87171', 1.0, 4.6, 0.7);
+          trc('regate-falla');
+        }
       };
       const releaseShot = heldSec => {
         if (st.poss !== 'u' || st.holder !== st.ctl || st.shot || st.goalAnim) return;
@@ -754,6 +810,7 @@ PCF.matchviz = (() => {
         st.held[a] = true;
         if (a === 'pass') tryPass();
         else if (a === 'shoot') st.charge = performance.now();
+        else if (a === 'sprint') tryDribble();
         else if (a === 'change') {
           const list = mates().sort((x, y) => d2b(x) - d2b(y));
           if (list.length) {
@@ -789,6 +846,10 @@ PCF.matchviz = (() => {
       st.step = dt => {
         st.stealCd = Math.max(0, st.stealCd - dt);
         st.passGr = Math.max(0, st.passGr - dt);
+        st.dribbleCd = Math.max(0, st.dribbleCd - dt);
+        if (st.dribble) { st.dribble.t -= dt; if (st.dribble.t <= 0) st.dribble = null; }
+        if (st.lastDribble) { st.lastDribble.t -= dt; if (st.lastDribble.t <= 0) st.lastDribble = null; }
+        dots.forEach(d => { if (d.beaten) d.beaten = Math.max(0, d.beaten - dt); });
         const aiMul = aiMulAt(min);
         st.ai = { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] };
         if (st.poss === 'u') st.stats.tU += dt;
@@ -845,7 +906,7 @@ PCF.matchviz = (() => {
           st.ctl.arcLock = true;
           st.autoMode = null;
           if (dir) {
-            const sp = st.held.sprint ? sprintOf(st.ctl) : walkOf(st.ctl);
+            const sp = (st.held.sprint ? sprintOf(st.ctl) : walkOf(st.ctl)) * (st.dribble ? st.dribble.boost : 1);
             st.ctl.x = clamp(st.ctl.x + dir.x * sp * dt, 2.5, 97.5);
             st.ctl.y = clamp(st.ctl.y + dir.y * sp * dt, 2.5, 59.5);
           } else {
@@ -906,7 +967,8 @@ PCF.matchviz = (() => {
            marchar resuelve banda y fondo según el último toque. */
         if (st.holder) {
           const lead = st.holder === st.ctl && dir ? dir : { x: st.holder.side === userSide ? mir : -mir, y: 0 };
-          const bx = st.holder.x + lead.x * 1.6, by = st.holder.y + lead.y * 1.6;
+          const leadLen = st.holder === st.ctl && st.dribble ? clamp(2.1 - attrOf(st.ctl, 'AG') / 82, 1.05, 2.05) : 1.6;
+          const bx = st.holder.x + lead.x * leadLen, by = st.holder.y + lead.y * leadLen;
           if (by < 1 || by > 61) throwIn();
           else if (bx < 1) goalLineOut(true);
           else if (bx > FW - 1) goalLineOut(false);
@@ -1000,8 +1062,11 @@ PCF.matchviz = (() => {
             .slice(0, 2);
           st.ai.pressers = press.length;
           st.ai.pressXY = press.map(d => [d.x, d.y]);
-          press.forEach(d => { d.arcLock = true; moveTo(d, st.holder.x, st.holder.y, ARC_SPD.rchase * veMul(d) * dt); });
-          if (st.stealCd <= 0) press.forEach(d => { if (Math.hypot(d.x - ball.x, d.y - ball.y) < stealRadiusOf(d, st.holder)) gainR(d); });
+          press.forEach(d => {
+            d.arcLock = true;
+            if (!d.beaten) moveTo(d, st.holder.x, st.holder.y, ARC_SPD.rchase * veMul(d) * dt);
+          });
+          if (st.stealCd <= 0) press.forEach(d => { if (!d.beaten && Math.hypot(d.x - ball.x, d.y - ball.y) < stealRadiusOf(d, st.holder)) gainR(d); });
           /* Desmarque de apoyo (PI-3): en campo rival un compañero
              adelantado rompe hacia el área — el pase direccional tiene
              a quién buscar y la defensa un frente más que cubrir. */
@@ -1094,10 +1159,12 @@ PCF.matchviz = (() => {
           poss: st.poss, charge: st.charge != null, side: userSide,
           shot: !!st.shot, restart: st.restart,
           auto: st.autoMode, manualCtl: st.manualCtl > 0,
+          dribble: st.dribble ? { t: Math.round(st.dribble.t * 100) / 100, boost: st.dribble.boost } : null,
+          lastDribble: st.lastDribble ? { ...st.lastDribble } : null,
           attrs: st.ctl ? {
             VE: Math.round(attrOf(st.ctl, 'VE')), PA: Math.round(attrOf(st.ctl, 'PA')),
             TI: Math.round(attrOf(st.ctl, 'TI')), FE: Math.round(attrOf(st.ctl, 'FE')),
-            EN: Math.round(attrOf(st.ctl, 'EN')),
+            EN: Math.round(attrOf(st.ctl, 'EN')), AG: Math.round(attrOf(st.ctl, 'AG')), CA: Math.round(attrOf(st.ctl, 'CA')),
           } : null,
           ball: [Math.round(ball.x * 10) / 10, Math.round(ball.y * 10) / 10],
           /* PI-3: observabilidad del pulido — fatiga del preparador,
@@ -1111,6 +1178,8 @@ PCF.matchviz = (() => {
             saque: st.stats.saque, rebote: st.stats.rebote,
             stealsU: st.stats.stealsU, stealsR: st.stats.stealsR,
             autoSel: st.stats.autoSel,
+            dribbles: st.stats.dribbles, dribbleWon: st.stats.dribbleWon,
+            dribbleLost: st.stats.dribbleLost, dribbleFree: st.stats.dribbleFree,
           },
           trace: st.trace.slice(-12),
         };

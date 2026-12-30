@@ -10140,7 +10140,7 @@
       if (r === true) {
         const inn = L.player(id);
         vizCtl.fork(m);
-        vizCtl.subDot(outId, inn ? { id: inn.id, name: inn.short, pos: inn.pos, num: inn.num, form: inn.form, qid: /Q\d+/.exec(String(inn.id || ''))?.[0] || inn.qid || null } : null);
+        vizCtl.subDot(outId, inn ? { id: inn.id, name: inn.short, pos: inn.pos, num: inn.num, form: inn.form, qid: /Q\d+/.exec(String(inn.id || ''))?.[0] || inn.qid || null, params: inn.params ? { ...inn.params } : null } : null);
         /* La narración del cambio entra ya en la crónica aunque el partido
            siga en pausa. */
         vizCtl.addEvents(L.liveFeed(m));

@@ -338,6 +338,92 @@ const recover = async () => {
 };
 await recover();
 
+/* PI-6: la tecla C dispara un arranque de regate real — no solo sprint.
+   El primer contacto puede ser protegido (sin marca clara) o un duelo;
+   lo exigido es que la acción exista, use los atributos expuestos y
+   quede observada con resultado honesto. */
+const dr0 = await arcState();
+check(dr0 && dr0.attrs && typeof dr0.attrs.AG === 'number' && typeof dr0.attrs.CA === 'number',
+  `la capa no expone AG/CA para el regate: ${JSON.stringify(dr0 && dr0.attrs)}`);
+if (dr0 && dr0.poss === 'u' && dr0.ctl === dr0.holder) {
+  const dkey = dr0.side === 'h' ? 'ArrowRight' : 'ArrowLeft';
+  const n0 = dr0.stats ? (dr0.stats.dribbles || 0) : 0;
+  await page.keyboard.down(dkey);
+  await page.keyboard.down('c');
+  await page.waitForTimeout(150);
+  const dr1 = await arcState();
+  await page.keyboard.up('c');
+  await page.keyboard.up(dkey);
+  check(dr1 && dr1.stats && dr1.stats.dribbles > n0,
+    `pulsar C con balón+dirección no disparó el regate: ${JSON.stringify(dr1 && dr1.stats)}`);
+  check(dr1 && dr1.lastDribble && ['free', 'won', 'lost'].includes(dr1.lastDribble.result),
+    `el arranque no quedó observado: ${JSON.stringify(dr1 && dr1.lastDribble)}`);
+  if (dr1 && dr1.lastDribble) {
+    const exp = Math.min(1.2, Math.max(1.04, 1.06 + ((dr1.attrs.AG - 70) / 330) + ((dr1.attrs.VE - 70) / 520)));
+    check(Math.abs((dr1.lastDribble.boost || 0) - exp) < 0.05,
+      `el boost del regate no sigue AG/VE reales: ${JSON.stringify({ boost: dr1.lastDribble.boost, exp, attrs: dr1.attrs })}`);
+    check(dr1.trace && dr1.trace.some(tr => ['arranca', 'regate', 'regate-falla'].includes(tr.s)),
+      `la traza no firmó el regate: ${JSON.stringify(dr1.trace)}`);
+  }
+  console.log('  pi6 arranque:', JSON.stringify(dr1 && dr1.lastDribble));
+} else {
+  check(false, `sin posesión controlada para probar el regate: ${JSON.stringify(dr0)}`);
+}
+
+/* Duelo contextual: espera a que la presión rival llegue de verdad y
+   encara al presionador con C. El resultado puede ser ganar o perder;
+   ambas cosas son fútbol, pero el contador y la geometría tienen que
+   responder al resultado declarado. */
+let duel = null, duelBefore = null;
+for (let t = 0; t < 7 && !duel; t++) {
+  let a = await recover();
+  for (let i = 0; i < 10; i++) {
+    if (a && a.poss === 'u' && a.ctl === a.holder) break;
+    await page.waitForTimeout(180);
+    a = await arcState();
+  }
+  if (!a || a.poss !== 'u' || a.ctl !== a.holder) continue;
+  for (let i = 0; i < 12; i++) {
+    const pr = a && a.ai && a.ai.pressXY && a.ai.pressXY.length
+      ? a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) })).sort((x, y) => x.d - y.d)[0]
+      : null;
+    if (pr && pr.d < 4.2) break;
+    await page.waitForTimeout(180);
+    a = await arcState();
+    if (!a || a.poss !== 'u') break;
+  }
+  if (!a || a.poss !== 'u' || !a.ai || !a.ai.pressXY || !a.ai.pressXY.length) continue;
+  const near = a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) })).sort((x, y) => x.d - y.d)[0];
+  if (!near || near.d > 5.1) continue;
+  const dx = near.p[0] - a.ctlXY[0], dy = near.p[1] - a.ctlXY[1];
+  const dkey = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'ArrowRight' : 'ArrowLeft') : (dy >= 0 ? 'ArrowDown' : 'ArrowUp');
+  duelBefore = { won: a.stats.dribbleWon || 0, lost: a.stats.dribbleLost || 0, ctlXY: a.ctlXY.slice() };
+  await page.keyboard.down(dkey);
+  await page.keyboard.down('c');
+  await page.waitForTimeout(130);
+  const b = await arcState();
+  await page.keyboard.up('c');
+  await page.keyboard.up(dkey);
+  if (b && b.lastDribble && (b.lastDribble.result === 'won' || b.lastDribble.result === 'lost') &&
+      ((b.stats.dribbleWon || 0) > duelBefore.won || (b.stats.dribbleLost || 0) > duelBefore.lost)) duel = b;
+  await recover();
+}
+check(duel, 'la presión real no produjo ningún duelo de regate observado');
+if (duel) {
+  const r = duel.lastDribble.result;
+  check(typeof duel.lastDribble.skill === 'number' && typeof duel.lastDribble.def === 'number' && duel.lastDribble.chance > 0,
+    `el duelo no expone skill/defensa/chance: ${JSON.stringify(duel.lastDribble)}`);
+  if (r === 'won') {
+    check(duel.poss === 'u' && duel.dribble,
+      `un regate ganado no conservó la conducción viva: ${JSON.stringify({ poss: duel.poss, dribble: duel.dribble })}`);
+  } else {
+    const sep = duel.ctlXY && duel.ball ? Math.hypot(duel.ball[0] - duel.ctlXY[0], duel.ball[1] - duel.ctlXY[1]) : 0;
+    check(duel.poss !== 'u' || sep > 1.2,
+      `un regate perdido no separó el balón: ${JSON.stringify({ poss: duel.poss, sep, ball: duel.ball, ctlXY: duel.ctlXY })}`);
+  }
+  console.log('  pi6 duelo:', JSON.stringify(duel.lastDribble), 'posesión', duel.poss);
+}
+
 /* pase: con la flecha arriba marcada, 'z' envía el balón a un compañero
    de esa dirección — el anillo salta al receptor que lo recoge. El
    autopiloto de PI-4 conduce al portador hacia zona poblada: un envío
@@ -466,9 +552,14 @@ if (ch0 && ch0.poss === 'u') {
 /* PI-5: la sustitución del PROPIO controlado es el caso duro — el punto
    hereda al entrante y la placa no puede quedarse fantasma con el saliente.
    Se hace por la vía real (Cambios en pausa) y después se reanuda. */
-const preSub = await recover();
-check(preSub && preSub.poss === 'u' && preSub.ctl != null,
-  `sin control del usuario para probar la sustitución de la placa: ${JSON.stringify(preSub)}`);
+let preSub = await recover();
+for (let i = 0; i < 12 && !(preSub && preSub.poss === 'u' && preSub.ctl === preSub.holder); i++) {
+  await page.waitForTimeout(200);
+  preSub = await recover();
+}
+check(preSub && preSub.poss === 'u' && preSub.ctl === preSub.holder,
+  `sin control del portador para probar la sustitución de la placa: ${JSON.stringify(preSub)}`);
+let pi6Sub = null;
 if (preSub && preSub.ctl != null) {
   const subPick = await page.evaluate(() => {
     const L = PCF.league;
@@ -479,6 +570,15 @@ if (preSub && preSub.ctl != null) {
   });
   check(subPick, 'no hay banquillo para sustituir al jugador controlado');
   if (subPick) {
+    /* Experimento controlado de PI-6: el entrante conserva su tiro y su
+       velocidad, pero baja AG/CA. Si el duelo usa atributos reales, su
+       chance cae al suelo y el regate perdido deja de ser una rareza
+       estadística del harness. La cirugía es de fixture, no de juego. */
+    await page.evaluate(id => {
+      const p = PCF.league.player(id);
+      if (p) p.params = { ...(p.params || {}), AG: 35, CA: 35, VE: 90 };
+    }, subPick.inId);
+    pi6Sub = subPick;
     await page.locator('[data-action="viz-changes"]').first().click();
     await page.waitForSelector('.mviz__panel:not([hidden]) [data-action="viz-out"]', { timeout: 5000 });
     await page.locator(`[data-action="viz-out"][data-arg="${subPick.i}"]`).first().click();
@@ -518,6 +618,55 @@ if (preSub && preSub.ctl != null) {
   }
 }
 
+/* PI-6, rama de derrota: el entrante del experimento sale con AG/CA
+   bajas y VE alta. Encarando presión real debe perder casi siempre; así
+   el harness deja de depender del azar para verificar que un regate
+   fallido separa el balón y firma su resultado. */
+if (pi6Sub) {
+  const low0 = await arcState();
+  check(low0 && low0.ctl === pi6Sub.inId && low0.attrs && low0.attrs.AG <= 40 && low0.attrs.CA <= 40 && low0.attrs.VE >= 85,
+    `el entrante no conservó los atributos reales/cirujanos en el campo: ${JSON.stringify(low0 && { ctl: low0.ctl, attrs: low0.attrs })}`);
+  let lowDuel = null;
+  for (let t = 0; t < 4 && !lowDuel; t++) {
+    let a = await arcState();
+    for (let i = 0; i < 14 && !(a && a.poss === 'u' && a.ctl === a.holder && a.ctl === pi6Sub.inId); i++) {
+      await page.waitForTimeout(180);
+      a = await arcState();
+    }
+    if (!a || a.poss !== 'u' || a.ctl !== pi6Sub.inId) break;
+    let near = null;
+    for (let i = 0; i < 18; i++) {
+      near = a && a.ai && a.ai.pressXY && a.ai.pressXY.length
+        ? a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) })).sort((x, y) => x.d - y.d)[0]
+        : null;
+      if (near && near.d < 4.8) break;
+      await page.waitForTimeout(180);
+      a = await arcState();
+      if (!a || a.poss !== 'u') break;
+    }
+    if (!a || a.poss !== 'u' || !near || near.d > 5.1) continue;
+    const dx = near.p[0] - a.ctlXY[0], dy = near.p[1] - a.ctlXY[1];
+    const dkey = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'ArrowRight' : 'ArrowLeft') : (dy >= 0 ? 'ArrowDown' : 'ArrowUp');
+    const before = { won: a.stats.dribbleWon || 0, lost: a.stats.dribbleLost || 0 };
+    await page.keyboard.down(dkey);
+    await page.keyboard.down('c');
+    await page.waitForTimeout(140);
+    const b = await arcState();
+    await page.keyboard.up('c');
+    await page.keyboard.up(dkey);
+    if (b && b.lastDribble && b.lastDribble.result === 'lost' && (b.stats.dribbleLost || 0) > before.lost) lowDuel = b;
+    await page.waitForTimeout(1150);
+  }
+  check(lowDuel, 'el experimento AG/CA bajo no produjo un regate perdido observado');
+  if (lowDuel) {
+    const sep = lowDuel.ctlXY && lowDuel.ball ? Math.hypot(lowDuel.ball[0] - lowDuel.ctlXY[0], lowDuel.ball[1] - lowDuel.ctlXY[1]) : 0;
+    check(lowDuel.poss !== 'u' || sep > 1.2,
+      `la derrota de regate del experimento no separó el balón: ${JSON.stringify({ poss: lowDuel.poss, sep })}`);
+    check(lowDuel.lastDribble.skill < 55 && typeof lowDuel.lastDribble.def === 'number' && lowDuel.lastDribble.chance > 0,
+      `la derrota no quedó causada por skill/defensa observables: ${JSON.stringify(lowDuel.lastDribble)}`);
+    console.log('  pi6 derrota controlada:', JSON.stringify(lowDuel.lastDribble), 'sep', Number(sep.toFixed(2)));
+  }
+}
 
 /* ataque: conduce con sprint a campo rival y dispara cargado al palo —
    el gol NACE en el campo y entra al motor abierto. Reintenta la

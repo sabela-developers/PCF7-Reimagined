@@ -1204,13 +1204,12 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('#modal-body [data-action="interactive"]');
     await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
     await page.waitForTimeout(800);
+    /* PI-6: la captura se toma DURANTE el arranque — el destello del
+       regate vive menos de un segundo; soltar la tecla antes lo dejaba
+       fuera de la foto. */
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(900);
-    await page.keyboard.up('ArrowRight');
-    await page.keyboard.down('ArrowUp');
-    await page.keyboard.press('z');
-    await page.keyboard.up('ArrowUp');
-    await page.waitForTimeout(1100);
+    await page.keyboard.down('c');
+    await page.waitForTimeout(360);
   }
 
   if (prep === 'club') {

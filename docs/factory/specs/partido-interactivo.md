@@ -120,3 +120,42 @@ Criterio jugable: durante el interactivo el usuario reconoce al instante a
 quién pilota como en PCF5; el cambio manual/auto se refleja sin reiniciar el
 partido y las sustituciones no dejan la placa fantasma del saliente.
 `smoke-partido-interactivo.mjs` debe probarlo end-to-end.
+
+
+## PI-6 — regate y protección con la tecla C (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 ya conservada en
+`PCFutbol-preserve` — el interactivo real es una simulación viva
+(`PCF5-log` 2026-11-19, «juega solo»; item F: input por scancodes y HUD
+del controlado) y los documentos del simulador propio exigen que el
+regate combine control, regate, agilidad/equilibrio y velocidad con
+orientación, espacio, rival, timing y riesgo (`04_SIMULATION_AND_PHYSICS.md`
+§7; `05_PLAYER_ATTRIBUTES.md` §3/§7). En nuestro pack esas capacidades
+viven en los params reales: AG = regate, VE = velocidad, CA = calidad y
+EN = entradas del defensor.
+
+Reglas del slice:
+
+1. **La C no es solo sprint**: al pulsarla con balón y dirección nace un
+   arranque de regate (una vez por enfriamiento). Mantenerla sigue
+   acelerando como hasta PI-5; lo nuevo es la acción de regate/protección.
+2. **Duelo contextual**: si un presionador está cerca y delante, el
+   arranque se resuelve contra él. AG manda en la ejecución, VE en el
+   pico de carrera, CA estabiliza bajo presión y EN del defensor cierra
+   la puerta. El azar es acotado: un crack gana más, no siempre.
+3. **Éxito y fracaso honestos**: el éxito supera al presionador (breve
+   queda vendido) y mantiene el balón controlado; el fracaso separa el
+   balón — queda suelto o expuesto, nunca teletransportado ni robado por
+   decreto. Sin presión clara el arranque es una conducción protegida.
+4. **Lectura visual**: el regate deja una señal corta sobre el campo
+   (destello/estela pegada al jugador o balón), sin tapar el HUD ni la
+   botonera y sin scroll general.
+5. **Observabilidad**: `state().arcade` expone `attrs.AG`, el regate
+   vivo/último resultado y contadores de arranques/duelos ganados/
+   perdidos suficientes para que el harness lo juegue end-to-end.
+
+Criterio jugable: el usuario puede encarar con flechas + C, ver el
+arranque, superar a un presionador cuando la ejecución gana y sufrir la
+pérdida/separación cuando fuerza un mal regate. `smoke-partido-interactivo.mjs`
+debe probar disparo de la acción, efecto de atributos, éxito/fracaso y
+persistencia del resto del flujo interactivo.
