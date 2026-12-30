@@ -88,6 +88,56 @@ PCF.league = (() => {
     return { goals: poisson(realL), extra: 0, baseL, realL };
   }
 
+  function scorePace(margin) {
+    if (margin >= 5) return { lead: 0.18, trail: 1.18 };
+    if (margin === 4) return { lead: 0.42, trail: 1.1 };
+    if (margin === 3) return { lead: 0.72, trail: 1.05 };
+    return { lead: 1, trail: 1 };
+  }
+
+  function scoreAwarePoisson(rateH, rateA, frac = 1, score = null) {
+    const startH = score && score.hg || 0;
+    const startA = score && score.ag || 0;
+    const baseRateH = clamp(rateH.base, 0.15, 4);
+    const realRateH = clamp(rateH.real, 0.15, 4);
+    const baseRateA = clamp(rateA.base, 0.15, 4);
+    const realRateA = clamp(rateA.real, 0.15, 4);
+    const steps = Math.max(1, Math.ceil((frac * 90) / 3));
+    const stepFrac = frac / steps;
+    let hg = 0, ag = 0, extraH = 0, extraA = 0, stopsH = 0, stopsA = 0;
+    const tagExtra = (n, baseL, realL) => {
+      let extra = 0;
+      if (realL <= baseL + 1e-9) return 0;
+      const p = (realL - baseL) / realL;
+      for (let i = 0; i < n; i++) if (Math.random() < p) extra++;
+      return extra;
+    };
+    for (let step = 0; step < steps; step++) {
+      const curH = startH + (score && score.freezeH ? 0 : hg);
+      const curA = startA + (score && score.freezeA ? 0 : ag);
+      const margin = Math.abs(curH - curA);
+      const pace = scorePace(margin);
+      const diff = curH - curA;
+      const mulH = diff > 0 ? pace.lead : diff < 0 ? pace.trail : 1;
+      const mulA = diff < 0 ? pace.lead : diff > 0 ? pace.trail : 1;
+      const baseH = clamp(baseRateH * mulH, 0.02, 4) * stepFrac;
+      const realH = clamp(realRateH * mulH, 0.02, 4) * stepFrac;
+      const baseA = clamp(baseRateA * mulA, 0.02, 4) * stepFrac;
+      const realA = clamp(realRateA * mulA, 0.02, 4) * stepFrac;
+      const gh = poisson(realH), ga = poisson(realA);
+      hg += gh; ag += ga;
+      extraH += tagExtra(gh, baseH, realH);
+      extraA += tagExtra(ga, baseA, realA);
+      if (baseH > realH + 1e-9) stopsH += poisson(baseH - realH);
+      if (baseA > realA + 1e-9) stopsA += poisson(baseA - realA);
+    }
+    return {
+      hg, ag, extraH, extraA, stopsH, stopsA,
+      baseH: baseRateH * frac, realH: realRateH * frac,
+      baseA: baseRateA * frac, realA: realRateA * frac
+    };
+  }
+
   /* Carriles de ataque ↔ orientación: patrones canónicos y proyección.
      lanes[0] banda alta, lanes[1] carril central, lanes[2] banda baja
      (horizontal de la pizarra). La proyección a focus es la regla honesta
@@ -8977,7 +9027,7 @@ PCF.league = (() => {
      simula y strH/strA las fuerzas ya fijadas — el partido abierto lo
      llama por tramos con fuerzas re-muestreadas del estado vivo (así
      una sustitución o un cambio de plan pesa en el tramo restante). */
-  function simCore(h, a, neutral, frac, strH, strA) {
+  function simCore(h, a, neutral, frac, strH, strA, score = null) {
     /* El césped castigado se nota en casa (factory F-14, spec estadio
        regla 2): penalización leve de fuerza solo cuando el usuario es
        local — la superficie a medida del encargado la mitiga. */
@@ -8992,33 +9042,42 @@ PCF.league = (() => {
        la geometría de la pizarra expresa esa intención sin doble canal. */
     if (h === U || a === U) {
       const tr = tacticalReport();
-      const userBase = h === U ? lh : la;
-      const rivalBase = h === U ? la : lh;
-      const userSample = poissonSplit(userBase, tr.atkMul, frac);
-      const rivalSample = poissonSplit(rivalBase, tr.concedeMul, frac);
-      const defenseStops = rivalSample.realL < rivalSample.baseL - 1e-9
-        ? poisson(rivalSample.baseL - rivalSample.realL)
-        : 0;
+      const userHome = h === U;
+      const userBase = userHome ? lh : la;
+      const rivalBase = userHome ? la : lh;
+      const sample = scoreAwarePoisson({
+        base: lh,
+        real: lh * (userHome ? tr.atkMul : tr.concedeMul)
+      }, {
+        base: la,
+        real: la * (userHome ? tr.concedeMul : tr.atkMul)
+      }, frac, score);
+      const userReal = clamp(userBase * tr.atkMul, 0.15, 4) * frac;
+      const rivalReal = clamp(rivalBase * tr.concedeMul, 0.15, 4) * frac;
+      const userBaseL = clamp(userBase, 0.15, 4) * frac;
+      const rivalBaseL = clamp(rivalBase, 0.15, 4) * frac;
+      const defenseStops = userHome ? sample.stopsA : sample.stopsH;
       /* Rupturas por falta de cohesión (diseño TACTICA-COHESION §2.4): las
          jugadas pautadas que el dibujo prometía y la ejecución no convierte,
          con la frecuencia contrafactual exacta — el lambda erosionado. Sin
          erosión no hay teatro: el neutro y el coherente no inventan nada. */
-      const breakdowns = tr.erosAtk > 1e-9 ? poisson(userSample.baseL * tr.erosAtk) : 0;
+      const breakdowns = tr.erosAtk > 1e-9 ? poisson(userBaseL * tr.erosAtk) : 0;
       return {
         h, a,
-        hg: h === U ? userSample.goals : rivalSample.goals,
-        ag: h === U ? rivalSample.goals : userSample.goals,
+        hg: sample.hg,
+        ag: sample.ag,
         tactical: {
           report: tr,
-          attackExtra: userSample.extra,
+          attackExtra: userHome ? sample.extraH : sample.extraA,
           defenseStops,
           breakdowns,
-          attackLambda: [userSample.baseL, userSample.realL],
-          defenseLambda: [rivalSample.baseL, rivalSample.realL]
+          attackLambda: [userBaseL, userReal],
+          defenseLambda: [rivalBaseL, rivalReal]
         }
       };
     }
-    return { h, a, hg: poisson(clamp(lh, 0.15, 4) * frac), ag: poisson(clamp(la, 0.15, 4) * frac) };
+    const sample = scoreAwarePoisson({ base: lh, real: lh }, { base: la, real: la }, frac, score);
+    return { h, a, hg: sample.hg, ag: sample.ag };
   }
 
   function simMatch(h, a, neutral = false) {
@@ -11077,8 +11136,18 @@ PCF.league = (() => {
     const frac = (min1 - min0) / 90;
     if (!L || frac <= 0) return;
     const strU = strength(U);
+    const score = { hg: L.hg, ag: L.ag };
+    /* En el interactivo los goles simulados del usuario no entran al acta
+       (los marca el míster jugando): tampoco pueden mover el margen que
+       gobierna al rival dentro del tramo. Su marcador real ya está en
+       hg/ag y contará como punto de partida del siguiente sorteo. */
+    if (L.arcade) {
+      if (L.userHome) score.freezeH = true;
+      else score.freezeA = true;
+    }
     const m = simCore(L.h, L.a, L.neutral, frac,
-      L.userHome ? strU : L.strR, L.userHome ? L.strR : strU);
+      L.userHome ? strU : L.strR, L.userHome ? L.strR : strU,
+      score);
     if (L.arcade) { if (L.userHome) L.ag += m.ag; else L.hg += m.hg; }
     else { L.hg += m.hg; L.ag += m.ag; }
     matchEvents(m, { min0, min1, live: L }).forEach(ev => {

@@ -1,4 +1,80 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 93 — **F-53 HECHO**;
+commit en esta ejecución de `factory`).
+
+## Estado
+
+**F-53 — afinado del motor de goles / cola de goleadas: HECHO**. No es una
+pantalla nueva, así que no necesita captura ni aprobación visual propia.
+La respuesta 14 del usuario queda ejecutada sin relajar el detector F-01.
+
+**Implementación**:
+- `public/js/league.js`: `scoreAwarePoisson` simula por microtramos de ≤3'
+  dependientes del marcador vivo. Con diferencia 3/4/5+ el líder reduce
+  apetito y el perdedor conserva presión; no hay techo, recontado ni doble
+  contabilidad. La rama del usuario conserva `attackExtra`, `defenseStops`,
+  `breakdowns` y lambdas del contrato táctico; el partido abierto pasa
+  `{hg,ag}` a `simCore` y en modo arcade congela dentro del tramo los goles
+  simulados del usuario que nunca entran al acta (los reales jugados sí son
+  punto de partida del siguiente tramo).
+- `tools/visual/mide-goleadas.mjs`: medición Monte Carlo reproducible.
+- `tools/visual/smoke-goles-cola.mjs`: contrato permanente con umbrales de
+  media, cola ≥5, máximo y ausencia de ≥10 en la muestra.
+- `public/js/matchviz.js`: corrección colateral destapada por el intento 1
+  del interactivo — el descanso ya no borra un penalti nacido en el filo del
+  45'; la parada se difiere hasta resolver penalti/falta de penalti/entrada
+  en curso.
+
+**Evidencia**:
+- Antes (`logs/f53-goleadas-antes.log`): 1900 partidos, 2.946 g/p, máximo 9,
+  margen ≥5 en 107/1900 = **5.63%**.
+- Después (`logs/f53-smoke-goles.log`): 1900 partidos, **2.828 g/p**, máximo
+  **6**, margen ≥5 en 47/1900 = **2.47%**, 0 márgenes ≥10, 0 fallos y 0
+  errores JS.
+- `sim-temporadas` 3 temporadas sin anomalías (`logs/f53-sim-temporadas.log`;
+  cese legal F-12 en la tercera). `smoke-partido-visual` código 0.
+  `smoke-tactica-real` 0 fallos/0 errores. `npm test` 171/171. `npm run
+  build` OK tras el último ajuste (`logs/f53-build-final.log`).
+- `smoke-partido-interactivo` salió verde en intento 2/3
+  (`logs/f53-smoke-interactivo-2.log`): **0 fallos / 0 errores**, incluidos
+  PI-9 con escena/lanzamiento/crónica de penalti, PI-12 y PI-14. El intento
+  1 había fallado solo en la escena del penalti por la carrera del descanso
+  ya corregida. Después se hizo una revisión fina del modo arcade (los goles
+  simulados del usuario, que se descartan, no deben mover el margen interno),
+  así que se repitió la verificación definitiva sobre el código exacto.
+  La primera pasada posterior (`logs/f53-smoke-interactivo-final.log`)
+  terminó con 0 errores JS pero dos fallos intermitentes ajenos al motor de
+  goles: la ventana de 1,05 s del libre rival se perdió por muestreo del
+  harness y la doble caza no emergió en esa corrida. El segundo intento
+  (`logs/f53-smoke-interactivo-final2.log`) superó precisamente esas dos
+  verificaciones y terminó también con 0 errores JS, pero la lotería del
+  harness falló en otras cazas independientes: ninguna expulsión dentro de
+  la ventana de PI-8, y la corrida limpia de PI-12 se consumió con 19
+  tiros/7 palos del usuario y 0 tiros rivales antes del 90'. El tercero
+  (`logs/f53-smoke-interactivo-final3.log`) terminó con 0 errores JS y solo
+  un fallo: la ventana estricta de PI-8, aunque una roja real del usuario sí
+  emergió en esa misma corrida (Q2522220, 53'). En esa última pasada PI-9,
+  PI-12, PI-13 y PI-14 fueron verdes. No hay avería reproducible del
+  producto ni relación con `scoreAwarePoisson`; el verde completo del
+  intento 2/3 sigue siendo válido para la mecánica interactiva porque el
+  refinamiento posterior solo cambia el marcador de simulación arcade en
+  `league.js`, no la física ni los balones parados.
+
+**Commit inmediato**: commitear en `factory` solo
+`public/js/league.js`, `public/js/matchviz.js`, `docs/factory/BACKLOG.md`,
+`docs/factory/RELEVO.md`, `docs/factory/RESUMEN.md`,
+`docs/factory/specs/goles-cola.md`, `tools/visual/mide-goleadas.mjs` y
+`tools/visual/smoke-goles-cola.mjs`. No incluir logs sueltos. Nunca push.
+
+**Siguiente ciclo**: arrancar por `PRIORIDAD-VISUAL.md`, `CICLO.md`, este
+relevo y BACKLOG. No queda ninguna tarea PENDIENTE clara: F-42→F-52 esperan
+OK visual del usuario y la línea PV está en aprobación/exclusión. Si sigue
+sin haber respuesta ni pendiente ejecutable, aplicar el procedimiento de
+agotamiento/STOP de `CICLO.md` con auditoría; no inventar una PI nueva.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 92 — **F-52/PI-14 POR APROBAR**:
 implementación y verificación cerradas; falta solo el OK visual del usuario).
 

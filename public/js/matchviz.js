@@ -238,7 +238,7 @@ PCF.matchviz = (() => {
     let ball = { x: 50, y: 31 }, wp = { x: 50, y: 31 }, wpT = 0;
     /* PI-14: el «Descanso» del 45' es una parada real, no una línea más.
        halftime congela reloj y arcade hasta que el míster pulsa Seguir. */
-    let halftime = false, halfDone = false;
+    let halftime = false, halfDone = false, halfPending = false;
     const sideShift = { h: 0, a: 0 };      // empuje del equipo con posesión
     const fxList = [];                     // destellos vivos {el,born,dur}
     let emitted = 0;
@@ -309,6 +309,15 @@ PCF.matchviz = (() => {
     };
     const showHalftime = () => {
       if (halfDone || finished) return;
+      /* Un penalti señalado antes del descanso se lanza antes de la
+         parada: no se borra con el reinicio de la segunda parte. La
+         entrada ya en vuelo también termina de resolverse para que una
+         falta dentro no dependa del frame exacto del 45'. */
+      if (arc && (arc.penalty || (arc.foul && arc.foul.penalty) || arc.pendingTackle)) {
+        halfPending = true;
+        return;
+      }
+      halfPending = false;
       halfDone = true;
       halftime = true;
       paused = true;
@@ -2833,6 +2842,7 @@ PCF.matchviz = (() => {
       /* PI-2: en el interactivo el balón y los protagonistas los mueve
          la capa arcade (congelada en pausa, igual que el reloj). */
       if (arc && !paused && !finished && !halftime) arc.step(dt / 1000);
+      if (halfPending && arc && !arc.penalty && !(arc.foul && arc.foul.penalty) && !arc.pendingTackle) showHalftime();
       /* Posesión viva: el equipo con balón empuja unos metros. */
       const ph = phaseAt(phases, min);
       ['h', 'a'].forEach(s => {

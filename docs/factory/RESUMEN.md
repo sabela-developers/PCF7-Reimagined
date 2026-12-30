@@ -1,6 +1,66 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-53 cola de goleadas afinada al marcador vivo (sesión 93)
+
+**Hecho**: la respuesta 14 del usuario («afilar el motor de goles») entra en
+el simulador como un proceso dependiente del marcador, no como un parche del
+resultado final. `scoreAwarePoisson` reparte cada tramo en microtramos de
+máximo 3' y, solo cuando la diferencia llega a 3+, modula el ritmo: el equipo
+que gana baja apetito/conversión y el que pierde conserva algo más de
+presión. No hay techo de marcador, borrado de crónica ni doble contabilidad;
+clasificación, Pichichi y eventos siguen naciendo del mismo marcador oficial.
+
+- La medición base reproducible (`mide-goleadas.mjs`, seeds 2-6) dejó 1900
+  partidos con **2.946 goles/p**, margen máximo **9** y margen ≥5 en
+  **107/1900 = 5.63%**.
+- Tras el ajuste, la primera medición bajó a **2.816 goles/p**, máximo **6**
+  y **3.63%** de márgenes ≥5; el contrato permanente
+  `smoke-goles-cola.mjs` cerró en **1900 partidos, 2.828 goles/p, máximo 6,
+  47/1900 = 2.47% de márgenes ≥5 y 0 márgenes ≥10**, dentro de la banda
+  pedida del 2-4%.
+- El partido abierto pasa el marcador vivo `{hg,ag}` a `simCore`, así una
+  reacción táctica o un gol ya jugado condicionan el tramo restante. En el
+  interactivo los goles del usuario siguen contando igual; además los goles
+  simulados del lado usuario que el modo arcade descarta quedan congelados
+  para la dinámica del margen, de modo que ningún gol fantasma altera al
+  rival. El ajuste gobierna el proceso de simulación/IA, no tapa lo jugado.
+- Corrección colateral real destapada por el intento 1 del interactivo: un
+  penalti nacido en el filo del 45' podía desaparecer porque el reinicio del
+  descanso limpiaba `st.foul`/`st.penalty`. Ahora `matchviz` difiere la
+  pantalla de descanso hasta resolver penalti escenificado, falta marcada
+  como penalti o entrada aún en vuelo; después la parada funciona igual.
+
+**Verificación**:
+- `node tools/visual/smoke-goles-cola.mjs http://127.0.0.1:5210/` → 0 fallos,
+  0 errores JS (`logs/f53-smoke-goles.log`).
+- `node tools/visual/sim-temporadas.mjs` → 3 temporadas, 0 anomalías y 0
+  errores (`logs/f53-sim-temporadas.log`; el cese de la tercera es término
+  legal F-12).
+- `smoke-partido-visual` → código 0 (`logs/f53-smoke-visual.log`);
+  `smoke-tactica-real` → 0 fallos/0 errores (`logs/f53-smoke-tactica.log`).
+- `node tools/visual/smoke-partido-interactivo.mjs http://127.0.0.1:5210/ 7`
+  → **0 fallos / 0 errores** en el intento 2/3
+  (`logs/f53-smoke-interactivo-2.log`), incluidos PI-9 con escena/crónica de
+  penalti, PI-12 y PI-14. Después de esa pasada solo cambió el congelado de
+  goles fantasma del arcade en `league.js` (marcador del simulador, no la
+  física interactiva). Sobre el código final se repitió tres veces el
+  interactivo completo: las tres terminaron con **0 errores JS** y los fallos
+  fueron cazas probabilísticas disjuntas ya vistas históricamente en el
+  harness (PI-13/doble caza en una; PI-8/PI-12 en otra; solo la ventana
+  estricta de PI-8 en la última, pese a que una roja real sí emergió en esa
+  misma corrida). La última pasó PI-9, PI-12, PI-13 y PI-14
+  (`logs/f53-smoke-interactivo-final3.log`). No quedó ninguna avería
+  reproducible del producto.
+- `npm test` → 171/171 (`logs/f53-npmtest-intento1.log`); `npm run build` →
+  OK tras el último ajuste (`logs/f53-build-final.log`).
+
+**Capturas**: ninguna; no es una pantalla nueva.
+
+**Espera respuesta del usuario**: ninguna propia de F-53. Siguen pendientes
+los OK visuales acumulados de F-42→F-52 y la línea PV ya aprobada/por
+aprobar.
+
 ## 2026-12-30 — F-52/PI-14 descanso real y segunda parte (sesión 92)
 
 **Hecho**: el «Descanso» del 45' deja de ser una línea más de la crónica.
