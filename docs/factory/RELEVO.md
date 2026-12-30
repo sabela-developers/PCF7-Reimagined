@@ -1,4 +1,49 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 83 — **F-43/PI-5 POR APROBAR**:
+placa/HUD del jugador controlado calcada a la evidencia real de PCF5,
+harness verde, tests 171/171, build OK).
+
+## Estado
+
+**F-43/PI-5 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f43-interactivo-hud-{1920,1440}.png`). No queda nada
+a medias. Intentos: la verificación pasó dentro del límite; la revisión
+de la spec descubrió un hueco de cobertura —la sustitución no estaba
+probada end-to-end— y se cerró en la misma iteración con el caso duro:
+cambiar por la vía real al PROPIO jugador controlado.
+
+**Qué quedó implementado** (detalle en BACKLOG F-43):
+- `vizTeams` ahora lleva `qid` y forma reales al modelo del visor; el
+  ligero rival conserva su qid (`p.q`) y las sustituciones pasan
+  dorsal/forma/qid del entrante a `subDot`.
+- `matchviz.onCarrier` emite `qid` y `form` además de nombre/dorsal;
+  la placa sigue al jugador controlado en interactivo y al portador
+  útil en visionado.
+- `.mviz__tag` ya no es una caja de formulario: mini-equipación
+  camiseta+pantalón, dorsal grande, apellido itálico blanco con sombra,
+  foto real en marco azul y mini-metro de forma sobre el césped. Si el
+  qid no tiene foto cosechada cae honestamente a `img/no_player.jpg`.
+- El harness cubre nacimiento completa de la placa, cambio manual y la
+  sustitución del propio controlado: `Q553353 → Q2640420` repintó
+  «16 Rafa» sin dejar fantasma.
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores
+de consola · `npm test` 171/171 · `npm run build` OK. Capturas revisadas:
+`capturas/f43-interactivo-hud-{1920,1440}.png` (la placa aparece abajo a
+la derecha con mini-equipación, dorsal/nombre grandes, foto real y meter).
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
+cola (las PV-01→PV-30 y PI-4/PI-5 siguen POR APROBAR del usuario). Al
+abrir la próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el
+usuario no ha dictado nueva prioridad, continuar la fase PI con el
+siguiente slice del partido interactivo — candidatos naturales según la
+evidencia PCF5 ya inspeccionada: regates con la tecla C más allá del
+sprint, faltas/entradas, o la presentación de eventos con fotos tipo
+flash de gol. Materializar la tarea elegida en BACKLOG antes de
+ejecutarla (patrón de esta sesión).
+
+## Relevo anterior
+
 Actualizado: 2026-12-30 (sesión 82 — **F-42/PI-4 POR APROBAR**:
 simulación viva del partido interactivo calcada a la evidencia PCF5,
 harness verde, tests 171/171, build OK).

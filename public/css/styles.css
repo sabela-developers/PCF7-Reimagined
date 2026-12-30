@@ -10871,16 +10871,34 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .mviz__hoard-c{flex:1;display:flex;align-items:center;justify-content:center;
  color:#ffdf00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* placa del portador abajo a la derecha: mini-kit + dorsal + nombre
-   (la «9 Ouedec» del 3D de PCF5) */
-.mviz__tag{position:absolute;right:10px;bottom:8px;z-index:3;
- display:flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;
- background:linear-gradient(180deg,#26262a,#08080a 55%,#000);
- border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
- border-radius:2px;color:#f4f6ff;pointer-events:none;
- font:700 13px/1 var(--font-sport);letter-spacing:.06em;text-transform:uppercase}
-.mviz__tag b{color:#ffdf00;font-size:14px}
-.mviz__tag .mviz__kit{width:15px;height:17px;flex:none}
+/* placa del jugador controlado abajo a la derecha, calcada al HUD real
+   del 3D de PCF5: mini-equipación + dorsal grande + apellido itálico
+   blanco con sombra + foto. No es una caja: vive directamente sobre el
+   césped, con el filete/forma como única base. */
+.mviz__tag{position:absolute;right:7px;bottom:4px;z-index:3;
+ display:grid;grid-template-columns:auto auto auto 38px;grid-template-rows:auto 4px;
+ align-items:end;column-gap:11px;row-gap:3px;padding:0 2px;
+ color:#fff;pointer-events:none;
+ font:800 italic 27px/1 var(--font-sport);letter-spacing:.015em;
+ text-shadow:2px 2px 0 rgba(0,0,0,.88),-1px 1px 0 rgba(0,0,0,.72),0 0 4px rgba(0,0,0,.5)}
+.mviz__tag .mviz__kit{width:24px;height:30px;flex:none;align-self:end;
+ filter:drop-shadow(2px 2px 0 rgba(0,0,0,.65))}
+.mviz__tag-num{color:#fff;font-size:31px;line-height:.9;letter-spacing:0}
+.mviz__tag-name{align-self:end;max-width:190px;overflow:hidden;white-space:nowrap;
+ text-overflow:ellipsis;padding-bottom:2px}
+.mviz__tag-photo{width:38px;height:38px;object-fit:cover;object-position:50% 18%;
+ align-self:end;border:2px solid #8fb1d9;border-top-color:#d8ecff;border-left-color:#d8ecff;
+ background:#c8d8e8;box-shadow:2px 2px 0 rgba(0,0,0,.72)}
+.mviz__tag-meter{grid-column:2/5;display:block;height:4px;overflow:hidden;
+ background:#777;box-shadow:1px 1px 0 rgba(0,0,0,.75)}
+.mviz__tag-meter i{display:block;height:100%;background:#f4f6ff}
+@media (max-width:1500px){
+ .mviz__tag{grid-template-columns:auto auto auto 33px;column-gap:8px;font-size:23px}
+ .mviz__tag .mviz__kit{width:21px;height:26px}
+ .mviz__tag-num{font-size:26px}
+ .mviz__tag-photo{width:33px;height:33px}
+ .mviz__tag-name{max-width:150px}
+}
 
 /* flecha del jugador controlado, bajo los pies y hacia la portería rival
    (IF5PAMIT: el jugador activo se distingue con una flecha) */

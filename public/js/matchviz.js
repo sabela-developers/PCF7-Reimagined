@@ -1216,6 +1216,8 @@ PCF.matchviz = (() => {
         if (opts.onCarrier) opts.onCarrier({
           name: tagDot.p ? tagDot.p.name : null,
           num: tagDot.p && tagDot.p.num != null ? tagDot.p.num : null,
+          qid: tagDot.p && tagDot.p.qid ? tagDot.p.qid : null,
+          form: tagDot.p && tagDot.p.form != null ? tagDot.p.form : null,
           side: tagDot.side,
           user: tagDot.side === userSide,
         });

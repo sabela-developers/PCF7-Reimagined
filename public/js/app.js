@@ -9253,12 +9253,22 @@
      (D.leaguePlayers); sin él, matchviz cae al 4-4-2 honesto. La semilla
      fija el dibujo del partido. */
   function vizTeams(h, a) {
+    /* PI-5: identidad real para la placa del jugador controlado. El qid
+       suele SER el id runtime del pack; en los sintéticos posicionales no
+       hay persona real y la foto cae honestamente a no_player.jpg. */
+    const qidOfViz = p => {
+      const sid = String(p && p.id || '');
+      if (/-[py]\d+$/.test(sid)) return null;
+      const mq = /Q\d+/.exec(sid);
+      return mq ? mq[0] : (p && p.qid) || null;
+    };
     const xiOf = tid => {
       if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({
         id: p.id, pos: p.pos, name: p.short, num: p.num, med: p.med, form: p.form,
+        qid: qidOfViz(p),
         params: p.params ? { ...p.params } : null,
       }));
-      return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s, med: p.med }));
+      return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s, med: p.med, qid: p.q || null }));
     };
     const H = L.team(h), A = L.team(a);
     return {
@@ -9457,14 +9467,27 @@
       };
       /* La placa del portador: mini-kit procedural del club + dorsal real
          (el rival no tiene numeración en los datos — solo nombre). */
-      const kitChip = cols => `<svg class="mviz__kit" viewBox="0 0 16 18" aria-hidden="true"><path d="M5.2 1.4 2.2 3.6l1.7 2.6 1.3-.9v10.3h5.6V5.3l1.3.9 1.7-2.6-3-2.2h-2Q8.8 3.1 8 3.1T7.2 1.4Z" fill="${cols[0] || '#ffffff'}" stroke="${cols[1] || '#1e293b'}" stroke-width=".8" stroke-linejoin="round"/></svg>`;
+      /* PI-5: mini-equipación tipo PCF5 — camiseta y pantalón en una sola
+         insignia. Los packs solo documentan dos colores: la franja central
+         es la lectura procedural honesta del par, no un escudo inventado. */
+      const kitChip = cols => {
+        const c1 = cols[0] || '#ffffff', c2 = cols[1] || '#1e293b';
+        return `<svg class="mviz__kit" viewBox="0 0 22 28" aria-hidden="true">
+          <path d="M7 1.8 2.8 4.7l2 3.1 1.7-1.1v10.1h9V6.7l1.7 1.1 2-3.1L15 1.8h-2.4q-.6 1.8-1.6 1.8T9.4 1.8Z" fill="${c1}" stroke="rgba(0,0,0,.72)" stroke-width=".9" stroke-linejoin="round"/>
+          <path d="M10.1 1.8h1.8v15h-1.8Z" fill="${c2}" opacity=".92"/>
+          <path d="M6.5 17.5h9v7.2h-3.6l-.9-2.7-.9 2.7H6.5Z" fill="${c2}" stroke="rgba(0,0,0,.72)" stroke-width=".9" stroke-linejoin="round"/>
+        </svg>`;
+      };
       const tagEl = document.createElement('div');
       tagEl.className = 'mviz__tag';
       tagEl.hidden = true;
       const paintTag = info => {
         if (!info || !info.name) return;
         const cols = (info.side === 'h' ? model.home : model.away).colors || [];
-        tagEl.innerHTML = `${kitChip(cols)}${info.num != null ? `<b>${info.num}</b>` : ''}<span>${esc(info.name)}</span>`;
+        const qid = info.qid || null;
+        const photo = qid ? `media/jugadores/${qid}.webp` : 'img/no_player.jpg';
+        const fit = Number.isFinite(Number(info.form)) ? clamp(Math.round(Number(info.form)), 0, 100) : null;
+        tagEl.innerHTML = `${kitChip(cols)}${info.num != null ? `<b class="mviz__tag-num">${info.num}</b>` : ''}<span class="mviz__tag-name">${esc(info.name)}</span><img class="mviz__tag-photo" src="${photo}" data-qid="${esc(qid || '')}" alt="" onerror="this.onerror=null;this.src='img/no_player.jpg'"><span class="mviz__tag-meter"${fit == null ? ' hidden' : ''}><i style="width:${fit}%"></i></span>`;
         tagEl.hidden = false;
       };
       vizCtl = PCF.matchviz.mount(stageEl, model, {
@@ -10117,7 +10140,7 @@
       if (r === true) {
         const inn = L.player(id);
         vizCtl.fork(m);
-        vizCtl.subDot(outId, inn ? { id: inn.id, name: inn.short, pos: inn.pos } : null);
+        vizCtl.subDot(outId, inn ? { id: inn.id, name: inn.short, pos: inn.pos, num: inn.num, form: inn.form, qid: /Q\d+/.exec(String(inn.id || ''))?.[0] || inn.qid || null } : null);
         /* La narración del cambio entra ya en la crónica aunque el partido
            siga en pausa. */
         vizCtl.addEvents(L.liveFeed(m));

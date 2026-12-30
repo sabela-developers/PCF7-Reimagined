@@ -86,3 +86,37 @@ Criterio jugable: con cero input el partido sigue moviéndose y el activo
 presiona/persigue; con input el usuario siente control directo; cambiar de
 jugador no altera la posesión. `smoke-partido-interactivo.mjs` debe probar
 las tres cosas end-to-end.
+
+## PI-5 — placa/HUD del jugador controlado (2026-12-30)
+
+Referencia obligatoria: capturas reales del simulador de PCF5 conservadas en
+la evidencia del preserve (`PCF5-log` item F: «HUD de jugador controlado
+(nombre+escudo+foto en esquina)»; la captura `partido-3d.jpg` de la versión
+traducida muestra el molde exacto: mini-equipación, dorsal grande, apellido
+en itálica blanca con sombra, foto real en marco azul y filete inferior, en
+la esquina inferior derecha del campo).
+
+Reglas del slice:
+
+1. **La placa sigue al activo**, no solo al portador: en interactivo cambia
+   con la selección manual y con la auto-selección; en visionado sigue al
+   hombre útil/portador como hasta ahora. Una sustitución repinta la placa
+   con el entrante.
+2. **Identidad real**: dorsal real cuando existe, nombre corto real, qid del
+   jugador para buscar su foto cosechada (`media/jugadores/<qid>.webp`) y
+   mini-equipación procedural con los colores del club. Si falta la foto se
+   usa `img/no_player.jpg` — nunca avatar de muñeco.
+3. **Calco visual PCF5**: la placa vive sobre el césped en la esquina
+   inferior derecha, sin caja de formulario; composición horizontal
+   equipación + dorsal + nombre + foto, texto blanco itálico grande con
+   sombra negra y filete/base metálica azul. No tapa la botonera ni genera
+   scroll general.
+4. **Observabilidad**: el harness puede leer `.mviz__tag` con
+   `.mviz__tag-photo`, `.mviz__tag-num` y `.mviz__tag-name`, comprobar que
+   la foto resuelve o cae honestamente a `no_player.jpg`, y que cambiar de
+   jugador repinta identidad y foto.
+
+Criterio jugable: durante el interactivo el usuario reconoce al instante a
+quién pilota como en PCF5; el cambio manual/auto se refleja sin reiniciar el
+partido y las sustituciones no dejan la placa fantasma del saliente.
+`smoke-partido-interactivo.mjs` debe probarlo end-to-end.

@@ -1,6 +1,28 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-43/PI-5 placa/HUD del controlado calcada a PCF5 (sesión 83)
+
+**Hecho**: la placa del jugador controlado deja de ser una caja negra de
+formulario y adopta el molde del HUD real del 3D de PCF5: mini-equipación,
+dorsal grande, apellido itálico blanco con sombra, foto real en marco azul
+y mini-metro de forma sobre el césped, abajo a la derecha. La identidad es
+real por qid (`media/jugadores/<qid>.webp`) y el hueco honesto es
+`img/no_player.jpg`; nunca muñeco.
+
+- `vizTeams`/`viz-in` alimentan qid, dorsal y forma del entrante;
+  `onCarrier` emite la identidad completa y la placa sigue selección
+  manual/auto y portador útil en visionado.
+- Cobertura end-to-end del caso duro: sustitución del propio controlado
+  por la vía real de Cambios — el punto hereda al entrante y la placa se
+  repinta sin fantasma (`Q553353 → Q2640420`, «16 Rafa» en la pasada del
+  harness).
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores de
+consola · `npm test` 171/171 · `npm run build` OK. Capturas
+`capturas/f43-interactivo-hud-{1920,1440}.png`. Tarea **POR APROBAR** a
+espera del OK del usuario.
+
 ## 2026-12-30 — F-42/PI-4 SIMULACIÓN VIVA PCF5 en el interactivo (sesión 82)
 
 **Hecho**: con la cola agotada y `STOP` borrado por el usuario, se abrió

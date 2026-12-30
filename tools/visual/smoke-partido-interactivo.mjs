@@ -26,6 +26,9 @@
       con potencia que produce un GOL REAL inyectado al motor (marcador
       + LIVE.hg/ag), pausa por tecla y pitido final que compromete el
       partido (lastMatch con el gol jugado dentro).
+   8b. HUD PI-5: placa calcada a PCF5 con mini-equipación, dorsal,
+      apellido itálico, foto real/no_player y meter de forma; sigue el
+      cambio manual/automático del jugador controlado.
 
    Uso: node tools/visual/smoke-partido-interactivo.mjs [url] [seed] */
 
@@ -252,6 +255,53 @@ check(await page.locator('.mviz').count() === 1, 'el interactivo no montó el vi
 check(await page.locator('.mviz__ctlring').count() === 1, 'no hay anillo en el jugador controlado');
 check(await page.locator('.mviz__keys').count() === 1, 'falta la pista de teclas del interactivo');
 
+/* PI-5: la placa/HUD del jugador controlado nace visible con identidad
+   real — mini-equipación, dorsal, apellido, foto cosechada o no_player,
+   y el meter blanco/gris de forma que enseña la captura de PCF5. */
+await page.waitForFunction(() => {
+  const img = document.querySelector('.mviz__tag-photo');
+  return img && img.complete && img.naturalWidth > 0;
+}, { timeout: 3500 }).catch(() => {});
+const hud0 = await page.evaluate(() => {
+  const tag = document.querySelector('.mviz__tag');
+  const img = document.querySelector('.mviz__tag-photo');
+  const meter = document.querySelector('.mviz__tag-meter');
+  const fill = meter && meter.querySelector('i');
+  const arc = PCF.matchviz.active() && PCF.matchviz.active().state().arcade;
+  const pl = arc && arc.ctl != null ? PCF.league.player(arc.ctl) : null;
+  const qidOf = p => {
+    const sid = String(p && p.id || '');
+    if (/-[py]\d+$/.test(sid)) return null;
+    const mq = /Q\d+/.exec(sid);
+    return mq ? mq[0] : (p && p.qid) || null;
+  };
+  const cs = tag ? getComputedStyle(tag) : null;
+  const mr = meter && !meter.hidden && fill ? { w: fill.getBoundingClientRect().width, total: meter.getBoundingClientRect().width } : null;
+  return {
+    visible: !!(tag && !tag.hidden), ctl: arc && arc.ctl,
+    kit: !!document.querySelector('.mviz__tag .mviz__kit'),
+    num: document.querySelector('.mviz__tag-num')?.textContent.trim() || null,
+    name: document.querySelector('.mviz__tag-name')?.textContent.trim() || null,
+    qid: img ? img.dataset.qid || null : null,
+    src: img ? img.getAttribute('src') : null,
+    loaded: !!(img && img.complete && img.naturalWidth > 0),
+    fontStyle: cs ? cs.fontStyle : null,
+    boxed: cs ? cs.backgroundImage !== 'none' || cs.borderTopWidth !== '0px' : true,
+    meter: mr, expected: pl ? { num: pl.num != null ? String(pl.num) : null, name: pl.short, qid: qidOf(pl), form: Math.round(pl.form || 0) } : null,
+  };
+});
+check(hud0.visible && hud0.kit && hud0.num && hud0.name && hud0.qid && hud0.loaded,
+  `la placa del controlado no nació completa: ${JSON.stringify(hud0)}`);
+check(hud0.expected && hud0.num === hud0.expected.num && hud0.name === hud0.expected.name && hud0.qid === hud0.expected.qid,
+  `la placa no refleja al jugador controlado real: ${JSON.stringify(hud0)}`);
+check(hud0.src && (hud0.src.endsWith(`media/jugadores/${hud0.qid}.webp`) || hud0.src.endsWith('img/no_player.jpg')),
+  `foto de la placa fuera de la cascada real/no_player: ${hud0.src}`);
+check(hud0.fontStyle === 'italic' && !hud0.boxed,
+  `la placa no está calcada al HUD suelto de PCF5: ${JSON.stringify({ fontStyle: hud0.fontStyle, boxed: hud0.boxed })}`);
+check(hud0.meter && hud0.expected && Math.abs(hud0.meter.w / hud0.meter.total - hud0.expected.form / 100) < 0.08,
+  `el meter de forma no sigue la forma real: ${JSON.stringify({ meter: hud0.meter, form: hud0.expected && hud0.expected.form })}`);
+console.log('  pi5 hud inicial:', JSON.stringify({ num: hud0.num, name: hud0.name, qid: hud0.qid, src: hud0.src }));
+
 const a0 = await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state());
 check(a0 && a0.tickMs > 1000, `el reloj interactivo corre a velocidad de visor: ${a0 && a0.tickMs}`);
 check(a0.arcade && a0.arcade.poss === 'u' && a0.arcade.ctl != null,
@@ -389,6 +439,20 @@ if (ch0 && ch0.poss === 'u') {
   check(glue < 2.5, `el cambio de jugador despegó el balón de su portador: ${glue.toFixed(2)}m`);
   check(ch1 && ch1.ctl !== ctl0, `el cambio no movió el anillo: ${ctl0}→${ch1 && ch1.ctl}`);
   check(ch1 && ch1.manualCtl === true, 'el cambio manual no levantó la memoria manual');
+  const hudCh = await page.evaluate(() => {
+    const arc = PCF.matchviz.active() && PCF.matchviz.active().state().arcade;
+    const pl = arc && arc.ctl != null ? PCF.league.player(arc.ctl) : null;
+    const mq = pl ? /Q\d+/.exec(String(pl.id || '')) : null;
+    return {
+      ctl: arc && arc.ctl,
+      name: document.querySelector('.mviz__tag-name')?.textContent.trim() || null,
+      num: document.querySelector('.mviz__tag-num')?.textContent.trim() || null,
+      qid: document.querySelector('.mviz__tag-photo')?.dataset.qid || null,
+      expected: pl ? { name: pl.short, num: pl.num != null ? String(pl.num) : null, qid: mq ? mq[0] : (pl.qid || null) } : null,
+    };
+  });
+  check(hudCh.expected && hudCh.name === hudCh.expected.name && hudCh.num === hudCh.expected.num && hudCh.qid === hudCh.expected.qid,
+    `la placa no siguió el cambio manual de jugador: ${JSON.stringify(hudCh)}`);
   let back = null;
   for (let i = 0; i < 18 && !back; i++) {
     await page.waitForTimeout(250);
@@ -397,6 +461,61 @@ if (ch0 && ch0.poss === 'u') {
   }
   check(back, 'la auto-selección no retomó el control tras la memoria manual');
   console.log('  pi4 cambio: anillo', ctl0, '→', ch1 && ch1.ctl, '→ auto', back && back.ctl, 'sel#' + (back && back.stats.autoSel));
+}
+
+/* PI-5: la sustitución del PROPIO controlado es el caso duro — el punto
+   hereda al entrante y la placa no puede quedarse fantasma con el saliente.
+   Se hace por la vía real (Cambios en pausa) y después se reanuda. */
+const preSub = await recover();
+check(preSub && preSub.poss === 'u' && preSub.ctl != null,
+  `sin control del usuario para probar la sustitución de la placa: ${JSON.stringify(preSub)}`);
+if (preSub && preSub.ctl != null) {
+  const subPick = await page.evaluate(() => {
+    const L = PCF.league;
+    const arc = PCF.matchviz.active() && PCF.matchviz.active().state().arcade;
+    const i = L.state.xi.findIndex(id => String(id) === String(arc && arc.ctl));
+    const bench = L.liveBench();
+    return i >= 0 && bench.length ? { i, outId: L.state.xi[i], inId: bench[0].id, inName: bench[0].short } : null;
+  });
+  check(subPick, 'no hay banquillo para sustituir al jugador controlado');
+  if (subPick) {
+    await page.locator('[data-action="viz-changes"]').first().click();
+    await page.waitForSelector('.mviz__panel:not([hidden]) [data-action="viz-out"]', { timeout: 5000 });
+    await page.locator(`[data-action="viz-out"][data-arg="${subPick.i}"]`).first().click();
+    await page.waitForTimeout(120);
+    await page.locator(`[data-action="viz-in"][data-arg="${subPick.inId}"]`).first().click();
+    await page.waitForTimeout(450);
+    const hudSub = await page.evaluate(() => {
+      const L = PCF.league;
+      const arc = PCF.matchviz.active() && PCF.matchviz.active().state().arcade;
+      const pl = arc && arc.ctl != null ? L.player(arc.ctl) : null;
+      const qidOf = p => {
+        const sid = String(p && p.id || '');
+        if (/-[py]\d+$/.test(sid)) return null;
+        const mq = /Q\d+/.exec(sid);
+        return mq ? mq[0] : (p && p.qid) || null;
+      };
+      return {
+        ctl: arc && arc.ctl,
+        name: document.querySelector('.mviz__tag-name')?.textContent.trim() || null,
+        num: document.querySelector('.mviz__tag-num')?.textContent.trim() || null,
+        qid: document.querySelector('.mviz__tag-photo')?.dataset.qid || null,
+        expected: pl ? { name: pl.short, num: pl.num != null ? String(pl.num) : null, qid: qidOf(pl) } : null,
+      };
+    });
+    check(hudSub.ctl === subPick.inId,
+      `el control no heredó al entrante tras sustituir al controlado: ${subPick.outId}→${hudSub.ctl} (esperado ${subPick.inId})`);
+    check(hudSub.expected && hudSub.name === hudSub.expected.name && hudSub.num === hudSub.expected.num && hudSub.qid === hudSub.expected.qid,
+      `la placa quedó fantasma tras la sustitución del controlado: ${JSON.stringify(hudSub)}`);
+    console.log('  pi5 sustitución:', subPick.outId, '→', subPick.inId, 'placa', hudSub.num, hudSub.name);
+    await page.locator('[data-action="viz-changes"]').first().click();
+    await page.waitForTimeout(100);
+    const paused = await page.evaluate(() => PCF.matchviz.active().state().paused);
+    if (paused) {
+      await page.locator('[data-action="viz-pause"]').first().click();
+      await page.waitForTimeout(120);
+    }
+  }
 }
 
 
