@@ -616,6 +616,13 @@ PCF.matchviz = (() => {
       powEl.className = 'mviz__power';
       powEl.innerHTML = '<i></i>';
       host.appendChild(powEl);
+      /* PI-9: placa del penalti sobre el césped, en la gramática suelta
+         del HUD PCF5 (sin caja de formulario). */
+      const penEl = document.createElement('div');
+      penEl.className = 'mviz__pen';
+      penEl.hidden = true;
+      host.appendChild(penEl);
+      const ti = (key, params) => window.PCF && PCF.i18n ? PCF.i18n.t(key, params || {}) : key;
       const st = {
         held: {}, ctl: null, holder: null, poss: 'free',
         ballV: null, passTo: null, passFrom: null, passGr: 0, shot: null,
@@ -624,9 +631,11 @@ PCF.matchviz = (() => {
         manualCtl: 0, selCd: 0, autoMode: null,
         dribbleCd: 0, dribble: null, lastDribble: null,
         pendingTackle: null, lastTackle: null, foul: null, books: new Map(), sentOff: [],
+        penalty: null, lastPenalty: null,
         stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0,
           tacklesU: 0, tacklesR: 0, tackleWonU: 0, tackleWonR: 0, tackleLostU: 0, tackleLostR: 0,
-          foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0 },
+          foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0,
+          pensU: 0, pensR: 0, penGoalsU: 0, penGoalsR: 0, penFailsU: 0, penFailsR: 0 },
         ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
       /* Traza breve de la capa para el harness (jugada verificable). */
@@ -812,6 +821,221 @@ PCF.matchviz = (() => {
       };
       const tacklePid = d => d && d.p && d.p.id != null ? d.p.id : null;
       const foulBookKey = d => `${d.side}:${tacklePid(d) || ('slot' + d.slot)}`;
+
+      /* ---------- PI-9: penalti dentro del área ----------
+         La tabla del simulador de PCF5 distingue falta fuera/dentro antes de
+         emitir PENALTY. Aquí la geometría es la del campo lógico del visor:
+         área grande 15 metros de fondo y y=16..46. El cuerpo del atacante
+         manda — el balón puede ir adelantado por la conducción. */
+      const penaltyBoxFor = victim => {
+        const gx = victim && victim.side === userSide ? atkGoalX : ownGoalX;
+        const dir = gx > FW / 2 ? 1 : -1;
+        const inX = dir > 0 ? victim.x >= FW - 15 : victim.x <= 15;
+        return { goalX: gx, dir, inside: inX && victim.y >= 16 && victim.y <= 46 };
+      };
+      const pickPenaltyTaker = (side, victim) => {
+        const list = side === 'u' ? mates() : rivalsOf();
+        if (!list.length) return victim || null;
+        if (side === 'u') {
+          const order = Array.isArray(model.penTakers) ? model.penTakers : [];
+          for (const id of order) {
+            const hit = list.find(d => d.p && String(d.p.id) === String(id));
+            if (hit) return hit;
+          }
+        }
+        return list.slice().sort((a, b) => shotSkillOf(b) - shotSkillOf(a))[0] || victim || null;
+      };
+      const hidePenaltyCard = () => { penEl.hidden = true; penEl.className = 'mviz__pen'; penEl.innerHTML = ''; };
+      const showPenaltyCard = (kicker, side) => {
+        penEl.innerHTML = '';
+        penEl.className = 'mviz__pen' + (side === 'u' ? ' is-user' : ' is-rival');
+        const banner = document.createElement('b');
+        banner.className = 'mviz__pen-banner';
+        banner.textContent = ti('¡Penalti!');
+        const card = document.createElement('span');
+        card.className = 'mviz__pen-card';
+        const img = document.createElement('img');
+        img.className = 'mviz__pen-photo';
+        const qid = kicker && kicker.p && kicker.p.qid;
+        img.src = qid ? `media/jugadores/${qid}.webp` : 'img/no_player.jpg';
+        img.alt = '';
+        img.onerror = () => { img.onerror = null; img.src = 'img/no_player.jpg'; };
+        const name = document.createElement('span');
+        name.className = 'mviz__pen-name';
+        name.textContent = kicker && kicker.p && kicker.p.name ? kicker.p.name : '';
+        card.appendChild(img);
+        card.appendChild(name);
+        penEl.appendChild(banner);
+        penEl.appendChild(card);
+        penEl.hidden = false;
+      };
+      const setupPenalty = (side, victim) => {
+        const box = penaltyBoxFor(victim || { side: side === 'u' ? userSide : rivalSide, x: ball.x, y: ball.y });
+        const kickSide = side === 'u' ? userSide : rivalSide;
+        const defSide = side === 'u' ? rivalSide : userSide;
+        const kicker = pickPenaltyTaker(side, victim);
+        const keeper = keeperOf(defSide) || nearest(dots.filter(d => d.side === defSide), box.goalX, 31, null);
+        if (!kicker || !keeper) return false;
+        const spotX = box.goalX - box.dir * 9.3;
+        dots.forEach(d => {
+          if (d === kicker) {
+            d.x = clamp(spotX - box.dir * 2.35, 2.5, FW - 2.5); d.y = 31;
+          } else if (d === keeper) {
+            d.x = clamp(box.goalX - box.dir * 1.6, 1.8, FW - 1.8); d.y = 31;
+          } else if (d.line !== 'POR') {
+            /* El resto queda fuera del área, repartido por la media luna
+               según su slot — la composición del lanzamiento de PCF5 sin
+               inventar animación ni apelotonar a los dieciocho. */
+            const rank = (d.slot % 9) - 4;
+            d.x = clamp(box.goalX - box.dir * (15.9 + Math.abs(rank) * 0.9), 2.5, FW - 2.5);
+            d.y = clamp(31 + rank * 3.3 + (d.side === kickSide ? -0.9 : 0.9), 5, 57);
+          }
+          d.vx = 0; d.vy = 0; d._px = d.x; d._py = d.y;
+          d.arcLock = true;
+        });
+        ball.x = spotX; ball.y = 31;
+        st.ballV = null; st.holder = null; st.passTo = null; st.passFrom = null; st.shot = null;
+        st.poss = 'dead';
+        st.penalty = {
+          phase: 'await', side, kicker, keeper,
+          goalX: box.goalX, dir: box.dir, spotX,
+          autoT: side === 'u' ? 5.2 : 1.05,
+          t: 0, doneT: 0, shot: null,
+        };
+        st.stats[side === 'u' ? 'pensU' : 'pensR']++;
+        if (side === 'u') {
+          setCtl(kicker);
+          st.manualCtl = 2.6;
+        }
+        showPenaltyCard(kicker, side);
+        spawnFx(spotX, 31, '#f8fafc', 0.8, 5.8, 1.0);
+        if (window.PCF && PCF.audio && PCF.audio.fx && PCF.audio.fx.whistle) PCF.audio.fx.whistle();
+        trc('penalti');
+        return true;
+      };
+      const shootPenalty = (heldSec, auto) => {
+        const pen = st.penalty;
+        if (!pen || pen.phase !== 'await') return false;
+        const k = pen.kicker, keeper = pen.keeper;
+        const pw = auto ? 0.72 + rnd() * 0.2 : clamp(heldSec / 0.9, 0.25, 1);
+        let aim = 0;
+        if (!auto) aim = st.held.up ? -1 : st.held.down ? 1 : 0;
+        if (auto || (!aim && rnd() < 0.62)) aim = rnd() < 0.5 ? -1 : 1;
+        const skill = shotSkillOf(k);
+        const po = attrOf(keeper, 'PO');
+        const chance = clamp(0.69 + (skill - po) / 145 + (pw - 0.7) * 0.16 + (aim ? 0.035 : -0.07), 0.18, 0.94);
+        const scored = rnd() < chance;
+        const saveShare = clamp(0.44 + (po - skill) / 165 + (aim ? -0.03 : 0.09), 0.18, 0.78);
+        const result = scored ? 'goal' : rnd() < saveShare ? 'saved' : 'miss';
+        const corner = 3.15 + rnd() * 0.75;
+        let off;
+        if (result === 'goal') off = aim ? aim * corner : (rnd() < 0.5 ? -1 : 1) * (1.4 + rnd() * 1.8);
+        else if (result === 'saved') off = (aim || (rnd() < 0.5 ? -1 : 1)) * (1.7 + rnd() * 1.35);
+        else off = (aim || (rnd() < 0.5 ? -1 : 1)) * (4.85 + rnd() * 1.35);
+        const diveDir = result === 'goal' ? -Math.sign(off || aim || 1) : Math.sign(off || aim || 1);
+        const sy = 31 + off;
+        const diveY = clamp(31 + diveDir * (2.2 + rnd() * 1.6), 26.5, 35.5);
+        const tx = pen.goalX + pen.dir * 0.9;
+        const dx = tx - pen.spotX, dy = sy - 31, dd = Math.hypot(dx, dy) || 1;
+        const sp = 43 + pw * 19;
+        st.ballV = { x: dx / dd * sp, y: dy / dd * sp };
+        pen.shot = {
+          pw, aim, chance: Math.round(chance * 100) / 100,
+          skill: Math.round(skill), po: Math.round(po),
+          result, sy: Math.round(sy * 100) / 100, diveY: Math.round(diveY * 100) / 100,
+        };
+        pen.phase = 'flight';
+        pen.t = 0;
+        trc('penalti-tiro');
+        return true;
+      };
+      const finishPenalty = () => {
+        const pen = st.penalty;
+        if (!pen || pen.phase !== 'flight' || !pen.shot) return;
+        pen.phase = 'done';
+        pen.doneT = 0.95;
+        st.ballV = null;
+        const sh = pen.shot;
+        const tag = pen.side === 'u' ? 'U' : 'R';
+        if (sh.result === 'goal') st.stats['penGoals' + tag]++;
+        else st.stats['penFails' + tag]++;
+        st.lastPenalty = {
+          t: 5, side: pen.side,
+          pid: tacklePid(pen.kicker), keeper: tacklePid(pen.keeper),
+          result: sh.result, chance: sh.chance, power: Math.round(sh.pw * 100) / 100,
+          aim: sh.aim, skill: sh.skill, po: sh.po, sy: sh.sy,
+        };
+        penEl.classList.add(sh.result === 'goal' ? 'is-goal' : 'is-fail');
+        spawnFx(ball.x, ball.y, sh.result === 'goal' ? '#fde047' : sh.result === 'saved' ? '#60a5fa' : '#f87171', 0.9, 6.4, 1.0);
+        trc(sh.result === 'goal' ? 'penalti-gol' : 'penalti-fallo');
+        if (opts.arcade && typeof opts.arcade.onPenalty === 'function') {
+          opts.arcade.onPenalty({
+            side: pen.side, result: sh.result,
+            pid: tacklePid(pen.kicker), keeper: tacklePid(pen.keeper),
+            name: pen.kicker && pen.kicker.p ? pen.kicker.p.name : '',
+          }, min);
+        }
+      };
+      const closePenalty = () => {
+        const pen = st.penalty;
+        if (!pen) return;
+        const result = pen.shot && pen.shot.result;
+        const dir = pen.dir, gx = pen.goalX;
+        st.penalty = null;
+        hidePenaltyCard();
+        if (result === 'goal') {
+          /* El evento oficial que acaba de entrar al feed dispara onGoal;
+             si el frame aún no lo narró, la posesión muerta evita robo. */
+          st.poss = 'dead';
+          return;
+        }
+        if (result === 'saved') {
+          /* Rechace vivo: la parada devuelve el balón a la media luna y
+             los jugadores ya colocados fuera del área compiten por él. */
+          ball.x = clamp(gx - dir * (5.2 + rnd() * 2), 3, FW - 3);
+          ball.y = clamp(31 + (rnd() - 0.5) * 7, 5, 57);
+          toFree({ x: -dir * (8 + rnd() * 5), y: (rnd() - 0.5) * 8 });
+          return;
+        }
+        /* Fuera: saque del defensor desde la frontal, sin teleportar a todo
+           el equipo — la continuidad vale más que la escenografía. */
+        const side = pen.side === 'u' ? 'r' : 'u';
+        const list = side === 'u' ? mates() : rivalsOf();
+        ball.x = clamp(gx - dir * 12.5, 4, FW - 4); ball.y = 31;
+        const d = nearest(list, ball.x, ball.y, null);
+        if (side === 'u') gainU(d, true); else gainR(d, true);
+      };
+      const stepPenalty = dt => {
+        const pen = st.penalty;
+        if (!pen) return;
+        /* Tableau detenido: sin este cerrojo el render ambiental devuelve
+           cada punto libre a su posición de formación en unos frames y la
+           media luna se deshace antes del lanzamiento. */
+        dots.forEach(d => { d.arcLock = true; });
+        if (pen.phase === 'await') {
+          pen.autoT -= dt;
+          if (pen.autoT <= 0 && (pen.side === 'r' || st.charge == null)) shootPenalty(0.78, true);
+          return;
+        }
+        if (pen.phase === 'flight') {
+          pen.t += dt;
+          if (st.ballV) {
+            ball.x += st.ballV.x * dt;
+            ball.y += st.ballV.y * dt;
+          }
+          if (pen.keeper && pen.shot) {
+            pen.keeper.arcLock = true;
+            moveTo(pen.keeper, pen.keeper.x, pen.shot.diveY, 25 * dt);
+          }
+          const crossed = pen.dir > 0 ? ball.x >= pen.goalX - 0.25 : ball.x <= pen.goalX + 0.25;
+          if (crossed || pen.t > 0.78) finishPenalty();
+          return;
+        }
+        if (pen.phase === 'done') {
+          pen.doneT -= dt;
+          if (pen.doneT <= 0) closePenalty();
+        }
+      };
       const commitFoul = (def, h, g, manual, hard) => {
         const offTag = sideTag(def.side) === 'u' ? 'U' : 'R';
         const vicTag = sideTag(h.side);
@@ -831,10 +1055,14 @@ PCF.matchviz = (() => {
         if (card === 'red') st.books.set(bk, 'red');
         if (card === 'yellow') st.stats['yellow' + offTag]++;
         if (card === 'red') st.stats['red' + offTag]++;
+        /* PI-9: la falta dentro del área que ataca la víctima es penalti.
+           Se decide en el contacto, no en el reinicio — igual que la tabla
+           del PCF5, que bifurca antes de emitir el evento. */
+        const inBox = penaltyBoxFor(h);
         st.foul = {
           t: 1.05, side: vicTag,
           x: clamp(ball.x, 4, FW - 4), y: clamp(ball.y, 4, FH - 4),
-          offender: def,
+          offender: def, victim: h, penalty: inBox.inside,
         };
         spawnFx(ball.x, ball.y, card === 'red' ? '#ef4444' : card ? '#facc15' : '#fb923c', 1.0, card ? 6.2 : 5.2, 0.9);
         if (card === 'red') sendOffDot(def, second ? 'second' : 'red');
@@ -848,7 +1076,7 @@ PCF.matchviz = (() => {
             card, second, severity: Math.round(severity * 100) / 100,
           }, min);
         }
-        return { card, second, severity };
+        return { card, second, severity, penalty: inBox.inside };
       };
       const resolveTackle = (def, h, manual, g0) => {
         st.pendingTackle = null;
@@ -889,7 +1117,7 @@ PCF.matchviz = (() => {
           st.stats['tackleLost' + tag]++;
           def.beaten = Math.max(def.beaten || 0, 0.8);
           const disc = commitFoul(def, h, g, manual, hard);
-          out.card = disc.card; out.second = disc.second; out.severity = disc.severity;
+          out.card = disc.card; out.second = disc.second; out.severity = disc.severity; out.penalty = disc.penalty;
         }
         st.lastTackle = out;
       };
@@ -928,6 +1156,10 @@ PCF.matchviz = (() => {
         return startTackle(st.ctl, st.holder, true);
       };
       const releaseShot = heldSec => {
+        if (st.penalty) {
+          if (st.penalty.side === 'u' && st.penalty.phase === 'await') shootPenalty(heldSec, false);
+          return;
+        }
         if (st.poss !== 'u' || st.holder !== st.ctl || st.shot || st.goalAnim) return;
         const pw = clamp(heldSec / 0.9, 0.25, 1);
         /* Arriba/abajo al soltar busca el palo — con jitter honesto: el
@@ -979,6 +1211,7 @@ PCF.matchviz = (() => {
       const onGoal = e => {
         st.goalAnim = { x: goalX(e.side), y: 31, t: 0.9, side: e.side };
         st.holder = null; st.poss = 'dead'; st.shot = null; st.ballV = null; st.passTo = null;
+        if (st.penalty) { st.penalty = null; hidePenaltyCard(); }
       };
       /* El balón llega a la línea de meta con un tiro del usuario en
          vuelo: dentro de los palos y lejos de la estirada del portero
@@ -1068,6 +1301,7 @@ PCF.matchviz = (() => {
         if (st.dribble) { st.dribble.t -= dt; if (st.dribble.t <= 0) st.dribble = null; }
         if (st.lastDribble) { st.lastDribble.t -= dt; if (st.lastDribble.t <= 0) st.lastDribble = null; }
         if (st.lastTackle) { st.lastTackle.t -= dt; if (st.lastTackle.t <= 0) st.lastTackle = null; }
+        if (st.lastPenalty) { st.lastPenalty.t -= dt; if (st.lastPenalty.t <= 0) st.lastPenalty = null; }
         dots.forEach(d => {
           if (d.beaten) d.beaten = Math.max(0, d.beaten - dt);
           if (d.tackleCd) d.tackleCd = Math.max(0, d.tackleCd - dt);
@@ -1099,11 +1333,18 @@ PCF.matchviz = (() => {
           ball.y = lerp(ball.y, st.foul.y, clamp(dt * 7, 0, 1));
           if (st.foul.t <= 0) {
             const side = st.foul.side;
+            if (st.foul.penalty && setupPenalty(side, st.foul.victim)) {
+              st.foul = null;
+              return;
+            }
             const taker = nearest(side === 'u' ? mates() : rivalsOf(), ball.x, ball.y, st.foul.offender);
             st.foul = null;
             if (side === 'u') gainU(taker, true); else gainR(taker, true);
           } else return;
         }
+        /* Penalti: la escena queda congelada en la media luna y el frame
+           entero pertenece al lanzamiento (espera, vuelo y resolución). */
+        if (st.penalty) { stepPenalty(dt); return; }
         const dir = inputDir();
         /* PI-4 — auto-selección viva calcada del PCF5 real: sin selección
            manual reciente el anillo busca al jugador útil (portador propio,
@@ -1436,7 +1677,12 @@ PCF.matchviz = (() => {
           lastDribble: st.lastDribble ? { ...st.lastDribble } : null,
           tackle: st.pendingTackle ? { offender: tacklePid(st.pendingTackle.d), victim: tacklePid(st.pendingTackle.h), manual: !!st.pendingTackle.manual } : null,
           lastTackle: st.lastTackle ? { ...st.lastTackle } : null,
-          foul: st.foul ? { t: Math.round(st.foul.t * 100) / 100, side: st.foul.side } : null,
+          foul: st.foul ? { t: Math.round(st.foul.t * 100) / 100, side: st.foul.side, penalty: !!st.foul.penalty } : null,
+          penalty: st.penalty ? {
+            phase: st.penalty.phase, side: st.penalty.side,
+            taker: tacklePid(st.penalty.kicker), keeper: tacklePid(st.penalty.keeper),
+          } : null,
+          lastPenalty: st.lastPenalty ? { ...st.lastPenalty } : null,
           sentOff: st.sentOff.map(x => ({ ...x })),
           playersU: mates().length + (keeperOf(userSide) ? 1 : 0),
           playersR: rivalsOf().length + (keeperOf(rivalSide) ? 1 : 0),
@@ -1467,6 +1713,9 @@ PCF.matchviz = (() => {
             foulsU: st.stats.foulsU, foulsR: st.stats.foulsR,
             yellowU: st.stats.yellowU, yellowR: st.stats.yellowR,
             redU: st.stats.redU, redR: st.stats.redR,
+            pensU: st.stats.pensU, pensR: st.stats.pensR,
+            penGoalsU: st.stats.penGoalsU, penGoalsR: st.stats.penGoalsR,
+            penFailsU: st.stats.penFailsU, penFailsR: st.stats.penFailsR,
           },
           trace: st.trace.slice(-12),
         };

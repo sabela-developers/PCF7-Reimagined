@@ -10909,6 +10909,31 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
    (IF5PAMIT: el jugador activo se distingue con una flecha) */
 .mviz__ctlarr{fill:#ffdf00;stroke:rgba(0,0,0,.65);stroke-width:.18;pointer-events:none}
 
+/* PI-9: placa del penalti — banderín + ficha del lanzador sobre el césped,
+   en la gramática suelta del HUD (sin caja de formulario), como el rótulo
+   PENALTY del PCF5 real antes del lanzamiento. */
+.mviz__pen{position:absolute;left:50%;top:9%;transform:translateX(-50%);z-index:4;
+ display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.mviz__pen-banner{font:800 italic 30px/1 var(--font-sport);letter-spacing:.06em;
+ color:#ffdf00;text-transform:uppercase;
+ text-shadow:3px 3px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.75),0 0 6px rgba(0,0,0,.6)}
+.mviz__pen-card{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;
+ background:linear-gradient(180deg,#3a3a3a,#101010 55%,#000);
+ border:2px solid #565680;border-top-color:#8a8ab0;border-left-color:#8a8ab0;
+ border-radius:2px;box-shadow:3px 3px 0 rgba(0,0,0,.55)}
+.mviz__pen-photo{width:44px;height:44px;object-fit:cover;object-position:50% 18%;
+ border:2px solid #8fb1d9;border-top-color:#d8ecff;border-left-color:#d8ecff;
+ background:#c8d8e8}
+.mviz__pen-name{font:800 italic 19px/1 var(--font-sport);letter-spacing:.03em;
+ color:#fff;text-transform:uppercase;text-shadow:1px 2px 0 rgba(0,0,0,.8)}
+.mviz__pen.is-goal .mviz__pen-banner{color:#ffe95c}
+.mviz__pen.is-fail .mviz__pen-banner{color:#ff8a5c}
+@media (max-width:1500px){
+ .mviz__pen-banner{font-size:25px}
+ .mviz__pen-photo{width:37px;height:37px}
+ .mviz__pen-name{font-size:16px}
+}
+
 /* chip de posesión del tramo en la botonera */
 .mviz__poss{margin-left:auto;display:flex;align-items:center;gap:7px;
  padding:5px 12px;

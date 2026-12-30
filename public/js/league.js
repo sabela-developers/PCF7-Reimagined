@@ -11270,6 +11270,47 @@ PCF.league = (() => {
     return ev;
   }
 
+  /* Penalti nacido JUGANDO (PI-9): el lanzamiento ya ocurrió en el
+     campo; aquí entra su certificado oficial. El gol del usuario conserva
+     la clave de penalti para Pichichi/crónica; el del rival ligero nombra
+     al equipo porque no hay persona real detrás. Los eventos no llevan
+     flag live: un cambio en pausa no puede borrar un penalti ya lanzado. */
+  function liveArcadePenalty(p, min) {
+    const L = LIVE;
+    if (!L || L.committed || !L.arcade || !p) return null;
+    const mm = clamp(Math.floor(min || 1), 1, 89);
+    const user = p.side === 'u';
+    const side = user ? (L.userHome ? 'h' : 'a') : (L.userHome ? 'a' : 'h');
+    const scorer = user && p.pid != null ? player(p.pid) : null;
+    const rival = TEAM[L.userHome ? L.a : L.h];
+    let ev = null;
+    if (p.result === 'goal') {
+      if (side === 'h') L.hg++; else L.ag++;
+      ev = user
+        ? {
+          min: mm, type: 'goal', side, user: true,
+          player: scorer ? scorer.short : '', pid: scorer ? scorer.id : p.pid,
+          key: '¡Gol de penalti de {p}!', params: { p: scorer ? scorer.short : (p.name || '') }
+        }
+        : {
+          min: mm, type: 'goal', side, user: false,
+          key: 'Gol de penalti del {team}', params: { team: rival ? rival.name : '' }
+        };
+    } else {
+      ev = user
+        ? {
+          min: mm, type: 'info', user: true, pid: scorer ? scorer.id : p.pid,
+          key: '¡{p} falla un penalti!', params: { p: scorer ? scorer.short : (p.name || '') }
+        }
+        : {
+          min: mm, type: 'info', user: false,
+          key: 'El {team} falla un penalti.', params: { team: rival ? rival.name : '' }
+        };
+    }
+    L.buffer.push(ev);
+    return ev;
+  }
+
   /* Falta nacida JUGANDO (PI-7): la entrada del campo narra primero la
      infracción y después, si la dureza la merece, la tarjeta. Para el
      usuario pid es real y matchStats/sanción se aplican en liveCommit;
@@ -12231,7 +12272,7 @@ PCF.league = (() => {
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, playOpen, liveFeed, livePeek, livePeekAll, liveSub, liveBench, livePlan, liveAdvice,
-    liveArcadeGoal, liveArcadeFoul, liveCommit, liveSentOff, liveMaxSubs: MAX_SUBS,
+    liveArcadeGoal, liveArcadeFoul, liveArcadePenalty, liveCommit, liveSentOff, liveMaxSubs: MAX_SUBS,
     liveMatch() { return LIVE; },
     gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,

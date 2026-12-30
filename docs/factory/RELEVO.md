@@ -1,4 +1,82 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 87 — **F-47/PI-9 POR APROBAR**: penalti
+jugado dentro del área; harness verde 0 fallos/0 errores, tests 171/171,
+build OK).
+
+## Estado
+
+**F-47/PI-9 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f47-interactivo-penalti-{1920,1440}.png`). No queda
+nada a medias.
+
+**Qué quedó implementado** (detalle en BACKLOG F-47 y RESUMEN):
+- Detección del área grande sobre la falta de PI-7: dentro es penalti,
+  fuera sigue el libre; flag `penalty` expuesto en falta y `lastTackle`.
+- Escena calcada a la evidencia PCF5: banner «¡Penalti!» + silbato +
+  carta del lanzador (foto real/no_player), balón en el punto y media
+  luna compuesta en tableau detenido (bug visual del render ambiental
+  corregido: los puntos libres derivaban a su formación).
+- Lanzamiento jugado: el usuario apunta y carga con las teclas reales;
+  el rival ligero ejecuta solo. TI/FE contra PO deciden gol/parada con
+  rechace vivo/fuera con saque. El lanzador es el designado real de la
+  pizarra (`takersInXI('pen')`).
+- Integración oficial `liveArcadePenalty`: gol de penalti del usuario con
+  Pichichi, fallos narrados, gol/fallo del rival ligero; sin flag live,
+  el resorteo de pausa no puede borrarlo. Claves i18n nuevas en 7 idiomas.
+- Harness PI-9 con caza honesta dual (acarreo al área + entrada dura en
+  área propia ante el ataque rival) y captura `pi9` jugada por teclado.
+  Tres pasadas cubrieron gol, parada y fuera. Correcciones preexistentes
+  del harness: roja directa no pide amarilla en matchStats, PI-8 con
+  presupuesto de caza ampliado a 13 entradas.
+
+**Verificación**: `node tools/visual/smoke-partido-interactivo.mjs
+http://localhost:5194/` → 0 fallos / 0 errores de consola · `npm test`
+171/171 · `npm run build` OK · capturas revisadas (media luna compuesta,
+portero en línea, balón en el punto, banner+carta).
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
+cola; las fases PV/PI anteriores siguen POR APROBAR del usuario. Al abrir
+la próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el usuario no ha
+dictado nueva prioridad, continuar la fase PI materializando antes el
+siguiente slice. Candidatos naturales: lesiones nacidas de entradas,
+córners y saques de banda jugados (ya hay contadores y reinicios simples),
+o presentación de eventos con flashes/fotos tipo gol. OJO: el harness del
+interactivo ya dura ~10 minutos de partido real; los slices nuevos deben
+compartir partido en vez de alargarlo sin control.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 87 — **F-47/PI-9 EN CURSO**: penalti
+jugado dentro del área; spec y backlog materializados, primer paso de
+implementación).
+
+## Estado
+
+**Tarea en curso: F-47/PI-9.** No hay trabajo anterior a medias. Ya está
+materializada en BACKLOG y la spec PI-9 queda escrita con la evidencia PCF5:
+la tabla original distingue falta fuera/dentro del área y el partido real
+mostró la cadena banner **PENALTY** + silbato + carta del lanzador + gol.
+
+**Plan exacto**:
+1. Implementar en `matchviz` la detección del área grande sobre la falta de
+   PI-7, el modo penalti (colocación, banner/carta, lanzador designado) y la
+   resolución por TI/FE contra PO.
+2. Integrar en `league` gol/fallo oficial de penalti para usuario y rival
+   ligero sin perder falta/tarjeta ya narradas.
+3. Añadir las claves i18n y el cromo visual mínimo PCF5 sobre el campo.
+4. Extender `smoke-partido-interactivo.mjs` con detección dentro/fuera,
+   presentación, lanzamiento real e integración; capturas PI-9 con
+   `captura-factory.mjs`.
+5. Verificar harness + `npm test` + `npm run build` (máximo 3 intentos),
+   revisar capturas, actualizar papel y commitear.
+
+**Errores vistos / intentos**: ninguno todavía (0/3). Los logs untracked de
+la raíz quedan intactos; no forman parte de la tarea.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 86 — **F-46/PI-8 POR APROBAR**: expulsión
 real en el campo del partido interactivo; harness verde en el intento 1/3,
 tests 171/171, build OK).

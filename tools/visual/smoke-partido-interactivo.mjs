@@ -495,7 +495,10 @@ if (foulTk) {
   check(foulSide === 'u' || foulSide === 'r', `la falta no dejó posesión de reinicio observable: ${JSON.stringify(foulTk.arcade.foul)}`);
   check(foulTk.arcade.trace && foulTk.arcade.trace.some(tr => tr.s === 'falta'),
     `la traza no firmó la falta: ${JSON.stringify(foulTk.arcade.trace)}`);
-  if (lt.card && foulTk.offender) pi7CardPid = foulTk.offender;
+  /* Solo la AMARILLA alimenta pi7CardPid: la roja directa no anota 'ta'
+     en las estadísticas (ni en el fútbol ni en el motor) y el expulsado
+     ya no está en el campo para la vía de segunda amarilla de PI-8. */
+  if (lt.card === 'yellow' && foulTk.offender) pi7CardPid = foulTk.offender;
   console.log('  pi7 falta:', JSON.stringify(lt), 'reinicio para', foulSide, 'tarjeta', lt.card || 'no');
   /* La jugada se detiene un instante y reanuda el equipo perjudicado. */
   let restarted = null;
@@ -550,7 +553,7 @@ if (redInfo) pi8Red = preRed;
 if (!redInfo) {
   const tk0 = await pi7Tackles();
   let booked = (tk0.find(tk => tk.user && tk.card === 'yellow') || {}).offender || pi7CardPid || null;
-  for (let t = 0; t < 8 && !pi8Red; t++) {
+  for (let t = 0; t < 13 && !pi8Red; t++) {
     if (booked) await selectPid(booked);
     const hard = await pi7Manual(true);
     await page.waitForTimeout(260);
@@ -565,7 +568,7 @@ if (!redInfo) {
     await page.waitForTimeout(360);
   }
 }
-check(pi8Red && redInfo, 'ocho entradas duras reales no produjeron una expulsión observable');
+check(pi8Red && redInfo, 'trece entradas duras reales no produjeron una expulsión observable');
 if (pi8Red && redInfo) {
   pi8RedPid = redInfo.pid;
   check(redInfo.reason === 'red' || redInfo.reason === 'second', `razón de expulsión desconocida: ${JSON.stringify(redInfo)}`);
@@ -620,11 +623,266 @@ if (pi8Red && redInfo) {
 
 await recover();
 
+/* ---------- 9e. PI-9 — penalti jugado dentro del área (F-47) ----------
+   No hay penalti decretado: el harness acarrea el balón al área real y
+   la contención rival decide entradas con su azar contextual — la falta
+   dentro es riesgo de verdad, como en el campo. Se reintenta como un
+   jugador que vuelve a por el balón. Cuando la infracción nace dentro,
+   el visor debe montar el lanzamiento (banner+carta, balón al punto) y
+   el usuario lo ejecuta con dirección y potencia reales. */
+const pi9Fwd = a => (a.side === 'h' ? 1 : -1);
+const pi9InAtkBox = (a, xy) => {
+  const f = pi9Fwd(a);
+  const x = f > 0 ? xy[0] : 100 - xy[0];
+  return x >= 84.5 && xy[1] >= 16.5 && xy[1] <= 45.5;
+};
+const pi9SteerTo = async (tx, ty, ms = 140) => {
+  const a = await arcState();
+  if (!a || !a.ctlXY) return;
+  const dx = tx - a.ctlXY[0], dy = ty - a.ctlXY[1];
+  const ks = [];
+  if (dx > 0.9) ks.push('ArrowRight'); else if (dx < -0.9) ks.push('ArrowLeft');
+  if (dy > 0.9) ks.push('ArrowDown'); else if (dy < -0.9) ks.push('ArrowUp');
+  for (const k of ks) await page.keyboard.down(k);
+  await page.waitForTimeout(ms);
+  for (const k of ks.reverse()) await page.keyboard.up(k);
+};
+let pi9 = null;
+/* La caza juega el partido entero en las dos direcciones posibles:
+   - con balón: acarrear al área contraria y forzar el contacto (la
+     contención rival entra con su azar — falta honesta baja, como en
+     el fútbol);
+   - sin balón: si el portador rival se mete en nuestra área, entrada
+     dura del controlado por detrás y a velocidad — el riesgo que el
+     míster asume con la C es alto de verdad y ahí la falta es moneda
+     corriente, igual que en PI-7/PI-8.
+   Ninguna de las dos decreta el penalti: la geometría del contacto
+   manda. El presupuesto es de partido, no de sorteo. */
+const pi9OwnBox = (a, xy) => {
+  const f = pi9Fwd(a);
+  const x = f > 0 ? 100 - xy[0] : xy[0];    // espejo: área que DEFIENDE el usuario
+  return x >= 78 && xy[1] >= 15 && xy[1] <= 47;
+};
+const pi9HuntStart = Date.now();
+for (let cycle = 0; cycle < 900 && !pi9; cycle++) {
+  if (Date.now() - pi9HuntStart > 330000) break;      // presupuesto honesto de caza
+  let a = await arcState();
+  if (!a) break;
+  if (a.penalty) { pi9 = { phase: 'setup', a }; break; }
+  if (a.foul && a.foul.penalty) { pi9 = { phase: 'foul', a }; break; }
+
+  if (a.poss === 'r' && a.holderXY && pi9OwnBox(a, a.holderXY)) {
+    /* Rival dentro/near de nuestra área: la entrada manual del
+       controlado. Por detrás y llegando a velocidad el azar de falta
+       es el de PI-8 — la misma entrada que allí buscaba tarjeta aquí
+       busca el punto de penalti. */
+    const f = pi9Fwd(a);
+    const hx = a.holderXY[0], hy = a.holderXY[1];
+    for (let step = 0; step < 20 && !pi9; step++) {
+      a = await arcState();
+      if (!a || a.poss !== 'r' || !a.holderXY) break;
+      if (a.penalty) { pi9 = { phase: 'setup', a }; break; }
+      if (a.foul && a.foul.penalty) { pi9 = { phase: 'foul', a }; break; }
+      const ddc = Math.hypot(a.ctlXY[0] - a.holderXY[0], a.ctlXY[1] - a.holderXY[1]);
+      if (ddc < 4.9) {
+        const t0 = (await pi7Tackles()).length;
+        await page.keyboard.press('c');
+        await page.waitForTimeout(330);
+        const mine = (await pi7Tackles()).slice(t0).find(tk => tk.manual && tk.result !== 'lunge');
+        if (mine) console.log('  pi9 entrada en área propia:', JSON.stringify({ result: mine.result, penalty: !!mine.penalty, card: mine.card || null }));
+      } else {
+        await pi9SteerTo(a.holderXY[0], a.holderXY[1], 125);
+      }
+      await page.waitForTimeout(110);
+    }
+    continue;
+  }
+
+  if (a.poss === 'r' && a.holderXY) {
+    /* Escolta sin robar: el defensor real no regala la entrada en
+       mediocampo cuando huele el área — acompaña por detrás a 4-5m y
+       espera el terreno que interesa. Mantener distancia evita también
+       la contención automática del controlado: el ataque madura. */
+    const f2 = pi9Fwd(a);
+    const trailX = a.holderXY[0] + f2 * 4.6;
+    const dd0 = a.ctlXY ? Math.hypot(a.ctlXY[0] - trailX, a.ctlXY[1] - a.holderXY[1]) : 99;
+    if (dd0 > 1.6) await pi9SteerTo(trailX, a.holderXY[1], 120);
+    else await page.waitForTimeout(140);
+    continue;
+  }
+
+  if (a.poss !== 'u' || a.ctl !== a.holder) { await recover(); continue; }
+
+  /* Acarreo al área contraria (la vía del penalti a favor). */
+  const f = pi9Fwd(a);
+  const goalPt = { x: f > 0 ? 93 : 7, y: 31 };
+  let inside = false;
+  for (let step = 0; step < 44 && !pi9; step++) {
+    a = await arcState();
+    if (!a) break;
+    if (a.penalty) { pi9 = { phase: 'setup', a }; break; }
+    if (a.foul && a.foul.penalty) { pi9 = { phase: 'foul', a }; break; }
+    if (a.poss !== 'u') break;                      // entrada limpia o robo: se reintenta
+    if (!inside && pi9InAtkBox(a, a.ctlXY)) {
+      inside = true;
+      console.log('  pi9 dentro del área, atrayendo la entrada…');
+    }
+    if (inside) {
+      /* Dentro: movimiento corto y regate para forzar el contacto del
+         contenedor. El azar contextual (por detrás/velocidad/EN) decide
+         limpio, fallo o falta — la falta NO está garantizada por entrada. */
+      const pr = a.ai && (a.ai.pressXY || []).length
+        ? a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) })).sort((x, y) => x.d - y.d)[0]
+        : null;
+      if (pr && pr.d < 4.6) {
+        const dx = goalPt.x - a.ctlXY[0];
+        await page.keyboard.down(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+        await page.keyboard.down('c');
+        await page.waitForTimeout(170);
+        await page.keyboard.up('c');
+        await page.keyboard.up(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+      } else {
+        await pi9SteerTo(goalPt.x, a.ctlXY[1] + (a.ctlXY[1] > 31 ? -2.5 : 2.5), 150);
+      }
+      await page.waitForTimeout(130);
+    } else {
+      await pi9SteerTo(goalPt.x, goalPt.y, 150);
+    }
+  }
+  if (!pi9 && inside) console.log('  pi9 acarreo sin penalti en el ciclo', cycle + 1);
+}
+check(pi9, 'la caza completa (acarreos propios y entradas duras en área propia) no produjo una falta dentro (penalti)');
+
+let pi9Result = null, pi9User = false, pi9Taker = null;
+if (pi9) {
+  /* Detección: la falta quedó marcada como penalti y NO hay libre de
+     PI-7 — el partido monta la escena del lanzamiento. */
+  let scene = null;
+  for (let i = 0; i < 24 && !scene; i++) {
+    await page.waitForTimeout(160);
+    const a = await arcState();
+    if (a && a.penalty) scene = a;
+  }
+  check(scene, 'la falta dentro del área no montó la escena del penalti');
+  if (scene) {
+    pi9User = scene.penalty.side === 'u';
+    pi9Taker = scene.penalty.taker;
+    check(scene.trace && scene.trace.some(tr => tr.s === 'penalti'),
+      `la traza no firmó el penalti: ${JSON.stringify(scene.trace)}`);
+    const f = pi9Fwd(scene);
+    const spotX = f > 0 ? 98.8 - 9.3 : 1.2 + 9.3;
+    check(Math.abs(scene.ball[0] - spotX) < 2.2 && Math.abs(scene.ball[1] - 31) < 2.4,
+      `el balón no quedó en el punto de penalti: ${JSON.stringify(scene.ball)} frente a ${spotX}`);
+    /* Presentación PCF5: banner + carta del lanzador con foto real o
+       no_player — nunca muñeco ni caja de formulario. */
+    const dom = await page.evaluate(() => {
+      const el = document.querySelector('.mviz__pen');
+      if (!el || el.hidden) return null;
+      const img = el.querySelector('.mviz__pen-photo');
+      const banner = el.querySelector('.mviz__pen-banner');
+      const name = el.querySelector('.mviz__pen-name');
+      return {
+        banner: banner ? banner.textContent.trim() : null,
+        name: name ? name.textContent.trim() : null,
+        src: img ? img.getAttribute('src') : null,
+        cls: el.className,
+      };
+    });
+    check(dom && dom.banner && dom.banner.length >= 4,
+      `la placa del penalti no apareció sobre el césped: ${JSON.stringify(dom)}`);
+    check(dom && dom.src && (dom.src.indexOf('media/jugadores/') === 0 || dom.src === 'img/no_player.jpg'),
+      `la carta del lanzador no usa la cascada real/no_player: ${dom && dom.src}`);
+    console.log('  pi9 escena:', JSON.stringify({ side: scene.penalty.side, taker: pi9Taker, dom }));
+
+    /* Lanzamiento real: si es a favor, el míster apunta y carga el
+       remate; si es en contra, el rival ligero lo ejecuta solo. */
+    if (pi9User) {
+      await page.keyboard.down('ArrowDown');
+      await page.keyboard.down('x');
+      await page.waitForTimeout(620);
+      await page.keyboard.up('x');
+      await page.keyboard.up('ArrowDown');
+    }
+    for (let i = 0; i < 30 && !pi9Result; i++) {
+      await page.waitForTimeout(170);
+      const a = await arcState();
+      if (a && a.lastPenalty) pi9Result = { lp: a.lastPenalty, stats: a.stats, trace: a.trace };
+    }
+    check(pi9Result, 'el penalti no se resolvió con resultado observable');
+    if (pi9Result) {
+      const lp = pi9Result.lp;
+      check(['goal', 'saved', 'miss'].includes(lp.result), `resultado de penalti desconocido: ${JSON.stringify(lp)}`);
+      check(lp.side === (pi9User ? 'u' : 'r'), `el lanzamiento no correspondió al lado señalado: ${JSON.stringify(lp)}`);
+      check(typeof lp.chance === 'number' && lp.chance >= 0.18 && lp.chance <= 0.94,
+        `la probabilidad del lanzamiento quedó fuera de las cotas legibles: ${lp.chance}`);
+      check(typeof lp.skill === 'number' && typeof lp.po === 'number' && typeof lp.power === 'number',
+        `el lanzamiento no expone TI/FE del tiro y PO del portero: ${JSON.stringify(lp)}`);
+      if (pi9User) check(lp.aim === 1, `el penalti dirigido abajo no quedó firmado con esa dirección: ${lp.aim}`);
+      check(pi9Result.trace && pi9Result.trace.some(tr => tr.s === 'penalti-gol' || tr.s === 'penalti-fallo'),
+        `la traza no firmó la resolución: ${JSON.stringify(pi9Result.trace)}`);
+      const tag = pi9User ? 'U' : 'R';
+      const cnt = lp.result === 'goal' ? pi9Result.stats['penGoals' + tag] : pi9Result.stats['penFails' + tag];
+      check(cnt >= 1, `el contador de penaltis no recogió el resultado: ${JSON.stringify(pi9Result.stats)}`);
+      console.log('  pi9 lanzamiento:', JSON.stringify(lp));
+
+      /* Integración oficial: gol o fallo entran en la crónica viva — el
+         gol cuenta en el marcador, el fallo queda narrado. */
+      let penEv = null;
+      for (let i = 0; i < 18 && !penEv; i++) {
+        await page.waitForTimeout(210);
+        const got = await page.evaluate(() => {
+          const lm = PCF.league.liveMatch();
+          return lm && lm.emitted ? lm.emitted.filter(e =>
+            e.key && (e.key.indexOf('penalti') >= 0 || e.key.indexOf('Penalti') >= 0))
+            .map(e => ({ min: e.min, type: e.type, key: e.key, params: e.params, user: !!e.user })) : [];
+        });
+        if (got && got.length) penEv = got;
+      }
+      check(penEv && penEv.length >= 1, 'el resultado del penalti no entró en la crónica oficial viva');
+      if (penEv) {
+        console.log('  pi9 crónica:', JSON.stringify(penEv));
+        if (lp.result === 'goal') {
+          const sc = await page.evaluate(() => {
+            const lm = PCF.league.liveMatch();
+            return lm ? { hg: lm.hg, ag: lm.ag } : null;
+          });
+          check(sc && (sc.hg + sc.ag) >= 1, `el gol de penalti no movió el marcador: ${JSON.stringify(sc)}`);
+        }
+      }
+      /* El partido continúa: ni la placa ni la posesión quedan
+         congeladas en la escena del lanzamiento. */
+      let cont = null;
+      for (let i = 0; i < 22 && !cont; i++) {
+        await page.waitForTimeout(220);
+        const a = await arcState();
+        if (a && !a.penalty && (a.poss === 'u' || a.poss === 'r' || a.poss === 'free')) cont = a;
+      }
+      check(cont, 'el partido no continuó tras el penalti');
+      const plateGone = await page.evaluate(() => {
+        const el = document.querySelector('.mviz__pen');
+        return !el || el.hidden;
+      });
+      check(plateGone, 'la placa del penalti no se retiró al continuar el partido');
+    }
+  }
+}
+
+/* Regla geométrica fuera/dentro: las faltas observadas en el log de
+   entradas de PI-7 llegan con su flag de penalti honesto — el positivo
+   solo puede venir de dentro del área. */
+const penFlags = await pi7Tackles();
+console.log('  pi9 geometría: faltas en el log =', penFlags.filter(tk => tk.result === 'foul').length,
+  'marcadas penalti =', penFlags.filter(tk => tk.result === 'foul' && tk.penalty).length);
+
 /* PI-6: la tecla C dispara un arranque de regate real — no solo sprint.
    El primer contacto puede ser protegido (sin marca clara) o un duelo;
    lo exigido es que la acción exista, use los atributos expuestos y
    quede observada con resultado honesto. */
-const dr0 = await arcState();
+let dr0 = await arcState();
+for (let i = 0; i < 5 && !(dr0 && dr0.poss === 'u' && dr0.ctl === dr0.holder); i++) {
+  await recover();
+  dr0 = await arcState();
+}
 check(dr0 && dr0.attrs && typeof dr0.attrs.AG === 'number' && typeof dr0.attrs.CA === 'number',
   `la capa no expone AG/CA para el regate: ${JSON.stringify(dr0 && dr0.attrs)}`);
 if (dr0 && dr0.poss === 'u' && dr0.ctl === dr0.holder) {

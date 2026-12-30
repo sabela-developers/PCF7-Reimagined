@@ -9283,6 +9283,10 @@
     let seed = 0;
     for (const ch of seedStr) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
     const model = { seed, userHome: open.userHome, events: [], ...vizTeams(open.h, open.a) };
+    /* PI-9: orden real de lanzadores designados. El visor elige solo entre
+       los que siguen en el campo; los ausentes/expulsados quedan fuera por
+       la propia lista de puntos vivos. */
+    model.penTakers = L.takersInXI('pen').map(p => p.id);
     /* V3 (spec partido-visual regla 4): las flechas del plan activo
        viajan con el modelo — el visor las pinta pegadas a los puntos y
        les hace recorrer su vector. proAdvancedView las agrega rotadas a
@@ -9510,6 +9514,7 @@
           keys: L.matchCfg().keys,
           onUserGoal: (pid, m) => L.liveArcadeGoal(pid, m),
           onFoul: (f, m) => L.liveArcadeFoul(f, m),
+          onPenalty: (p, m) => L.liveArcadePenalty(p, m),
           /* PI-3: la resistencia trabajada con el preparador sostiene a
              los compañeros movidos por IA en el tramo final. */
           fit: L.enduranceFormMul(),

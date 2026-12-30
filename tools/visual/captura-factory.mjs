@@ -134,6 +134,11 @@
          'pi8' = expulsión viva inyectada por la puerta oficial
          liveArcadeFoul dentro del interactivo: el punto sale del campo
          y Cambios se abre con el expulsado inhabilitado/marcado (F-46).
+         'pi9' = penalti real dentro del interactivo: el script acarrea
+         el balón al área por teclado hasta que la contención rival
+         comete la falta dentro, y la captura cae en la escena del
+         lanzamiento — banner «Penalti», carta del lanzador y balón
+         en el punto (F-47).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -1237,6 +1242,81 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     }
     if (!foul) console.log(`[${tag}] aviso: no hubo falta observable en la ventana de captura`);
     else console.log(`[${tag}] falta capturada: ${JSON.stringify(foul.lastTackle || {})}`);
+  }
+
+  if (prep === 'pi9') {
+    /* F-47: la escena del penalti no se decreta — se juega. El script
+       conduce al controlado hacia el área contraria con las flechas y
+       fuerza el contacto con el regate; la contención automática rival
+       entra con su azar contextual y, cuando la falta nace dentro, el
+       visor monta el lanzamiento. La captura cae en la espera: banner,
+       carta del lanzador, balón en el punto y la media luna compuesta. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    const arc = () => page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().arcade);
+    const steer = async (tx, ty, ms = 150) => {
+      const a = await arc();
+      if (!a || !a.ctlXY) return;
+      const dx = tx - a.ctlXY[0], dy = ty - a.ctlXY[1];
+      const ks = [];
+      if (dx > 0.9) ks.push('ArrowRight'); else if (dx < -0.9) ks.push('ArrowLeft');
+      if (dy > 0.9) ks.push('ArrowDown'); else if (dy < -0.9) ks.push('ArrowUp');
+      for (const k of ks) await page.keyboard.down(k);
+      await page.waitForTimeout(ms);
+      for (const k of ks.reverse()) await page.keyboard.up(k);
+    };
+    let pen = null;
+    for (let attempt = 0; attempt < 12 && !pen; attempt++) {
+      let a = await arc();
+      if (!a) break;
+      const f = a.side === 'h' ? 1 : -1;
+      const gx = f > 0 ? 93 : 7;
+      for (let step = 0; step < 44 && !pen; step++) {
+        a = await arc();
+        if (!a) break;
+        if (a.penalty) { pen = a; break; }
+        if (a.foul && a.foul.penalty) break;      // la escena llega al soltar la falta
+        if (a.poss !== 'u') {
+          /* Sin balón el jugador real presiona: el controlado va al
+             balón/portador y el robo por contacto hace el resto. La
+             celebración ('dead') se deja pasar. */
+          if ((a.poss === 'r' || a.poss === 'free') && a.ctlXY) await steer(a.ball[0], a.ball[1], 150);
+          else await page.waitForTimeout(160);
+          continue;
+        }
+        const inBox = (f > 0 ? a.ctlXY[0] : 100 - a.ctlXY[0]) >= 84.5 && a.ctlXY[1] >= 16.5 && a.ctlXY[1] <= 45.5;
+        if (inBox) {
+          const pr = a.ai && (a.ai.pressXY || []).length
+            ? a.ai.pressXY.map(pp => ({ pp, d: Math.hypot(pp[0] - a.ctlXY[0], pp[1] - a.ctlXY[1]) })).sort((x, y) => x.d - y.d)[0]
+            : null;
+          if (pr && pr.d < 4.6) {
+            const kk = gx - a.ctlXY[0] > 0 ? 'ArrowRight' : 'ArrowLeft';
+            await page.keyboard.down(kk);
+            await page.keyboard.down('c');
+            await page.waitForTimeout(170);
+            await page.keyboard.up('c');
+            await page.keyboard.up(kk);
+          } else await steer(gx, 31, 150);
+          await page.waitForTimeout(120);
+        } else await steer(gx, 31, 150);
+      }
+    }
+    if (!pen) {
+      for (let i = 0; i < 30 && !pen; i++) {
+        await page.waitForTimeout(160);
+        const a = await arc();
+        if (a && a.penalty) pen = a;
+      }
+    }
+    if (!pen) console.log(`[${tag}] aviso: no hubo penalti en la ventana de captura`);
+    else {
+      /* La escena estable de la espera: ni el vuelo ni la resolución —
+         el rótulo y la carta son la evidencia. */
+      await page.waitForTimeout(650);
+      console.log(`[${tag}] penalti capturado: lado ${pen.penalty.side}, lanzador ${pen.penalty.taker}`);
+    }
   }
 
   if (prep === 'pi8') {

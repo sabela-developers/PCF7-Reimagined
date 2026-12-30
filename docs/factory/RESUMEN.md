@@ -1,6 +1,47 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-47/PI-9 penalti jugado dentro del área (sesión 87)
+
+**Hecho**: la falta sobre el atacante dentro del área grande deja de
+reiniciar como un libre más y se convierte en penalti jugado, calcado a la
+evidencia del PCF5 real (tabla `f_4076b0` y captura `iteml44`): banner
+**¡PENALTI!** + silbato, carta del lanzador con foto real/no_player, balón
+en el punto y media luna compuesta en tableau detenido.
+
+- Detección geométrica honesta: la decisión se toma en el contacto según
+  el cuerpo de la víctima y el lado real que ataca; queda expuesta como
+  `penalty` en la falta y en `lastTackle`. Fuera del área sigue el libre
+  de PI-7.
+- Lanzamiento real: a favor tira el designado de la pizarra que esté en el
+  campo (`takersInXI('pen')`, degradación por TI) con dirección arriba/
+  abajo y potencia por pulsación; en contra ejecuta el rival ligero. TI/FE
+  contra PO deciden gol, parada con rechace vivo o fuera con saque del
+  defensor — sin autogoles decretados.
+- Integración oficial completa: `liveArcadePenalty` certifica el resultado
+  — gol del usuario como `¡Gol de penalti de {p}!` (Pichichi incluido),
+  fallo narrado, gol/fallo del rival ligero por equipo — y el marcador se
+  mueve de verdad. Los eventos no llevan flag live: el resorteo de pausa
+  no puede borrar un penalti ya lanzado.
+- Bug visual real descubierto por la captura: el render ambiental devuelve
+  a su slot de formación a cualquier punto sin `arcLock` en cada frame, y
+  la media luna se descomponía antes del lanzamiento. El penalti congela
+  ahora el tableau completo.
+- Harness PI-9 con caza honesta en las dos direcciones (acarreo al área y
+  entrada dura cuando el rival se mete en la propia), presupuesto de
+  partido en vez de sorteo. Tres pasadas independientes cubrieron los
+  tres desenlaces: gol de Valcarce, parada a Darío Silva y fuera de
+  Rufete — con crónica oficial en los tres casos. Se corrigieron además
+  dos defectos preexistentes del harness (pedía amarilla para una roja
+  directa; la caza de expulsión de PI-8 quedaba corta de presupuesto).
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores de
+consola · `npm test` 171/171 · `npm run build` OK. Capturas
+`capturas/f47-interactivo-penalti-{1920,1440}.png`. Tarea
+**POR APROBAR** a espera del OK del usuario.
+
+
+
 ## 2026-12-30 — F-46/PI-8 expulsión real en el campo (sesión 86)
 
 **Hecho**: la roja del partido interactivo ya tiene consecuencia física.

@@ -243,3 +243,53 @@ Criterio jugable: una segunda amarilla o roja nacida de una entrada real deja
 al equipo con diez en el campo, el control no queda en un fantasma, el panel
 de cambios no permite reemplazar al expulsado y el resto del partido continúa
 jugándose. `smoke-partido-interactivo.mjs` debe probarlo end-to-end.
+
+
+## PI-9 — penalti jugado dentro del área (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+La tabla del simulador original distingue la falta fuera/dentro del área desde
+`f_407db0`; dentro emite el suceso PENALTY (`PCF5-log` 2026-11-13). La captura
+real `iteml44` documenta la cadena completa: banner **PENALTY**, silbato,
+carta del lanzador y después gol o continuación (`snap_0162_M00_12`,
+`snap_0172_M00_13`; SFX `PEN15205`). En nuestro PI-7 la falta ya nace de la
+entrada, pero toda falta reinicia igual: este slice separa el área y convierte
+la infracción en un lanzamiento real.
+
+Reglas del slice:
+
+1. **Geometría honesta del área**: una falta cometida sobre el atacante
+   dentro del área grande (según el campo lógico del visor y el lado real
+   que ataca) es penalti. Fuera del área sigue el libre/reanudación de PI-7.
+   La decisión usa el punto de la infracción y queda expuesta en
+   `lastTackle`/`foul` como `penalty`.
+2. **Presentación PCF5**: el partido se detiene, suena el silbato del
+   partido, aparece una placa/banner «Penalti» con la carta del lanzador
+   (nombre y foto real o `no_player.jpg` — nunca muñeco) y el balón se
+   coloca en el punto de penalti. No hay scroll general ni cromo de
+   formulario.
+3. **Lanzamiento jugado del usuario**: si el penalti es a favor, el
+   lanzador es el designado real de la pizarra que esté en el campo (o el
+   mejor por TI en la degradación honesta), queda controlado y el míster
+   lanza con dirección arriba/abajo y potencia por pulsación de tiro. TI/FE
+   gobiernan la ejecución y PO del portero la parada. Gol, parada/rechace
+   o fuera son resultados posibles; no hay autogol decretado.
+4. **Penalti rival**: si la falta la comete el usuario dentro de su área,
+   el rival ligero ejecuta el lanzamiento con la misma resolución de
+   puntería/parada y la jugada continúa. El gol o el fallo entra en la
+   crónica oficial; el gol del rival cuenta de verdad en el marcador.
+5. **Integración oficial**: gol de penalti del usuario entra como gol
+   oficial de su lanzador (`¡Gol de penalti de {p}!`, Pichichi incluido);
+   el fallo queda narrado. La infracción y cualquier tarjeta de PI-7
+   siguen su cadena oficial sin desaparecer. El resorteo de pausa no puede
+   borrar un penalti ya lanzado.
+6. **Observabilidad**: `state().arcade` expone `penalty` vivo/último
+   resultado (lado, lanzador, portero, probabilidad, potencia, dirección,
+   resultado), contadores de penaltis y traza `penalti`/`penalti-gol`/
+   `penalti-fallo` suficiente para que el harness lo juegue end-to-end.
+
+Criterio jugable: una entrada faltosa dentro del área produce el lanzamiento
+—no un libre—; a favor el usuario apunta y carga el remate, en contra el
+rival lo ejecuta; gol/parada/fuera y la crónica oficial coinciden.
+`smoke-partido-interactivo.mjs` debe probar la detección dentro/fuera, la
+presentación, un lanzamiento real y la integración en marcador/crónica.
