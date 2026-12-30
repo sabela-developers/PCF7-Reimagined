@@ -1,4 +1,52 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 86 — **F-46/PI-8 POR APROBAR**: expulsión
+real en el campo del partido interactivo; harness verde en el intento 1/3,
+tests 171/171, build OK).
+
+## Estado
+
+**F-46/PI-8 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f46-interactivo-expulsion-{1920,1440}.png`). No queda
+nada a medias.
+
+**Qué quedó implementado** (detalle en BACKLOG F-46):
+- `sendOffDot` en `matchviz`: la roja retira el punto del infractor de
+  forma idempotente. En el interactivo ocurre en el instante de la entrada;
+  en el visor no interactivo la roja fija usa la misma puerta al narrarse.
+- Limpieza arcade completa: entrada pendiente, pase, posesión y control no
+  pueden quedar colgados del jugador retirado; si era el controlado, el
+  anillo pasa al compañero útil más cercano y el partido continúa.
+- Observabilidad: `state().arcade.sentOff`, jugadores vivos de campo y
+  totales por equipo, y traza `expulsion`.
+- `league.redOut` registra expulsados del feed oficial y de
+  `liveArcadeFoul`; `liveSub` rechaza al expulsado con `expulsado`.
+- Cambios en directo: el expulsado queda inhabilitado con tarjeta visual,
+  no puede seleccionarse para relevo y el error tiene toast propio con
+  i18n completo.
+- Captura `pi8` en `captura-factory.mjs`: la roja entra por la puerta
+  oficial `liveArcadeFoul`, el punto desaparece y el panel baja hasta la
+  fila sancionada para evidenciar la inhabilitación y la crónica.
+
+**Verificación**: `node tools/visual/smoke-partido-interactivo.mjs
+http://localhost:5187/` → 0 fallos / 0 errores de consola en el intento
+1/3. La pasada produjo una segunda amarilla real de Santos al 1.4: diez
+jugadores del usuario en campo y DOM, control `Q27767` no fantasma,
+`liveSub` rechazado, panel inhabilitado, continuidad con desplazamiento
+real y cierre oficial con roja en crónica, `exp` en matchStats, minutos
+descontados y sanción. `npm test` 171/171 · `npm run build` OK · capturas
+revisadas `capturas/f46-interactivo-expulsion-{1920,1440}.png`.
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
+cola; las fases PV/PI anteriores siguen POR APROBAR del usuario. Al abrir
+la próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el usuario no ha
+dictado nueva prioridad, continuar la fase PI materializando antes el
+siguiente slice. Candidatos naturales: penaltis/faltas dentro del área,
+lesiones nacidas de entradas, o presentación de eventos con flashes/fotos
+tipo gol.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 85 — **F-45/PI-7 POR APROBAR**:
 entradas, faltas y disciplina real del partido interactivo; harness
 verde, tests 171/171, build OK).

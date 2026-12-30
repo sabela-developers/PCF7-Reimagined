@@ -772,6 +772,8 @@ PCF.i18n = (() => {
     "Tarjeta amarilla para {p}": ["Cartellino giallo per {p}", "Carton jaune pour {p}", "Gelbe Karte für {p}", "Żółta kartka dla {p}", "Жёлтая карточка: {p}", "{p}にイエローカード", "{p}吃到黄牌"],
     "¡Tarjeta roja para {p}!": ["Cartellino rosso per {p}!", "Carton rouge pour {p} !", "Rote Karte für {p}!", "Czerwona kartka dla {p}!", "Красная карточка: {p}!", "{p}にレッドカード！", "{p}吃到红牌！"],
     "Segunda amarilla para {p}: ¡expulsado!": ["Secondo cartellino giallo per {p}: espulso!", "Second carton jaune pour {p} : expulsé !", "Zweite Gelbe Karte für {p}: Platzverweis!", "Druga żółta kartka dla {p}: wyrzucenie!", "Вторая жёлтая карточка: {p} — удаление!", "{p}に2枚目のイエローカードで退場！", "{p}两黄变一红被罚下！"],
+    "Expulsado": ["Espulso", "Expulsé", "Des Feldes verwiesen", "Wyrzucony", "Удалён", "退場", "被罚下"],
+    "El expulsado no puede ser sustituido": ["L'espulso non può essere sostituito", "L'expulsé ne peut pas être remplacé", "Ein Spieler mit Platzverweis kann nicht ersetzt werden", "Wyrzucony nie może zostać zastąpiony", "Удалённого нельзя заменить", "退場選手は交代できません", "被罚下球员不能被替换"],
     "Descanso": ["Intervallo", "Mi-temps", "Halbzeit", "Przerwa", "Перерыв", "ハーフタイム", "中场休息"],
     "Cambios": ["Cambi", "Changements", "Wechsel", "Zmiany", "Замены", "交代", "换人"],
     "Cambios en directo": ["Cambi in diretta", "Changements en direct", "Live-Wechsel", "Zmiany na żywo", "Замены в прямом эфире", "ライブ交代", "实时换人"],

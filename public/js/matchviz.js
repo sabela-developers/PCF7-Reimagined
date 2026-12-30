@@ -275,7 +275,11 @@ PCF.matchviz = (() => {
       emitted++;
       if (e.type === 'goal') { goalFlash(e); if (arc) arc.onGoal(e); }
       else if (e.type === 'card') pulse(e, '#facc15');
-      else if (e.type === 'red') pulse(e, '#ef4444');
+      else if (e.type === 'red') {
+        pulse(e, '#ef4444');
+        const d = e.pid != null ? pidMap.get(String(e.pid)) : null;
+        if (d) sendOffDot(d, 'red');
+      }
       else if (e.type === 'tactic') pulse(e, '#38bdf8');
       else if (e.type === 'sub') pulse(e, '#4ade80');
       else if (e.type === 'info') spawnFx(50, 31, '#6ee7b7', 1.5, 6, 1.4);
@@ -306,6 +310,32 @@ PCF.matchviz = (() => {
       const d = e.pid != null ? pidMap.get(String(e.pid)) : null;
       if (d) spawnFx(d.x, d.y, color, 1.7, 5, 1.4);
       else spawnFx(ball.x, ball.y, color, 1.4, 4, 1.2);
+    };
+
+    /* PI-8: la expulsión es una consecuencia física del partido, no solo
+       una línea de crónica. La retirada es idempotente porque en el
+       interactivo ocurre en el instante de la entrada y el evento oficial
+       llega un frame después por el feed; en el visor la roja fija usa la
+       misma puerta al narrarse. */
+    const sentOffs = [];
+    const sendOffDot = (d, reason) => {
+      if (!d || d.sentOff) return null;
+      d.sentOff = true;
+      const rec = {
+        side: d.side, user: isUserDot(d), slot: d.slot, line: d.line,
+        pid: d.p && d.p.id != null ? d.p.id : null,
+        name: d.p && d.p.name ? d.p.name : '',
+        reason: reason || 'red', min: Math.round(min * 10) / 10,
+      };
+      const ix = dots.indexOf(d);
+      if (ix >= 0) dots.splice(ix, 1);
+      if (rec.pid != null) pidMap.delete(String(rec.pid));
+      if (d.el) d.el.remove();
+      if (play && play.moves && play.moves.has(d)) endPlay(false);
+      sentOffs.push(rec);
+      spawnFx(d.x, d.y, '#ef4444', 1.2, 6.8, 1.1);
+      if (arc && typeof arc.onSentOff === 'function') arc.onSentOff(d, rec);
+      return rec;
     };
 
     /* ---------- V3: recreación de jugadas firmadas ----------
@@ -593,7 +623,7 @@ PCF.matchviz = (() => {
         lastTouch: null, restart: null,
         manualCtl: 0, selCd: 0, autoMode: null,
         dribbleCd: 0, dribble: null, lastDribble: null,
-        pendingTackle: null, lastTackle: null, foul: null, books: new Map(),
+        pendingTackle: null, lastTackle: null, foul: null, books: new Map(), sentOff: [],
         stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0,
           tacklesU: 0, tacklesR: 0, tackleWonU: 0, tackleWonR: 0, tackleLostU: 0, tackleLostR: 0,
           foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0 },
@@ -605,6 +635,29 @@ PCF.matchviz = (() => {
         if (st.ctl && st.ctl.el) st.ctl.el.classList.remove('is-ctl');
         st.ctl = d || null;
         if (d) { d.el.classList.add('is-ctl'); d.el.insertBefore(ctlMark, d.el.firstChild); }
+      };
+      /* Limpieza arcade de una expulsión: el punto ya salió del array
+         global; aquí se desatascan control, posesión y referencias vivas
+         para que la jugada continúe sin fantasmas. */
+      st.onSentOff = (d, rec) => {
+        if (!d) return;
+        if (st.pendingTackle && (st.pendingTackle.d === d || st.pendingTackle.h === d)) st.pendingTackle = null;
+        if (st.passTo === d) st.passTo = null;
+        if (st.passFrom === d) st.passFrom = null;
+        if (st.holder === d) {
+          st.holder = null;
+          st.poss = 'free';
+          st.shot = null;
+          st.ballV = { x: (rnd() - 0.5) * 5, y: (rnd() - 0.5) * 5 };
+        }
+        if (st.ctl === d) {
+          const nx = nearest(mates(), d.x, d.y, null);
+          setCtl(nx || null);
+          st.manualCtl = 0;
+          st.selCd = 0.35;
+        }
+        st.sentOff.push({ ...rec });
+        trc('expulsion');
       };
       /* Respiro tras robar: 1s de gracia para el usuario, medio paso para
          el rival — el robo instantáneo sobre el recién llegado amargaba. */
@@ -784,6 +837,7 @@ PCF.matchviz = (() => {
           offender: def,
         };
         spawnFx(ball.x, ball.y, card === 'red' ? '#ef4444' : card ? '#facc15' : '#fb923c', 1.0, card ? 6.2 : 5.2, 0.9);
+        if (card === 'red') sendOffDot(def, second ? 'second' : 'red');
         trc('falta');
         if (opts.arcade && typeof opts.arcade.onFoul === 'function') {
           opts.arcade.onFoul({
@@ -1383,6 +1437,11 @@ PCF.matchviz = (() => {
           tackle: st.pendingTackle ? { offender: tacklePid(st.pendingTackle.d), victim: tacklePid(st.pendingTackle.h), manual: !!st.pendingTackle.manual } : null,
           lastTackle: st.lastTackle ? { ...st.lastTackle } : null,
           foul: st.foul ? { t: Math.round(st.foul.t * 100) / 100, side: st.foul.side } : null,
+          sentOff: st.sentOff.map(x => ({ ...x })),
+          playersU: mates().length + (keeperOf(userSide) ? 1 : 0),
+          playersR: rivalsOf().length + (keeperOf(rivalSide) ? 1 : 0),
+          outfieldU: mates().length,
+          outfieldR: rivalsOf().length,
           attrs: st.ctl ? {
             VE: Math.round(attrOf(st.ctl, 'VE')), PA: Math.round(attrOf(st.ctl, 'PA')),
             TI: Math.round(attrOf(st.ctl, 'TI')), FE: Math.round(attrOf(st.ctl, 'FE')),

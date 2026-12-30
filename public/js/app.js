@@ -9354,8 +9354,10 @@
     if (subsEl) {
       const xi = S().xi.map((id, i) => ({ id, i, p: L.player(id) })).filter(r => r.p);
       const bench = L.liveBench();
+      const sentOff = L.liveSentOff ? L.liveSentOff() : new Set();
+      if (vizSubOut != null && sentOff.has(S().xi[vizSubOut])) vizSubOut = null;
       subsEl.innerHTML = `<div class="mviz__col"><b>${t('Sale::campo')}</b>${xi.map(r =>
-        `<button type="button" class="mviz__pick${vizSubOut === r.i ? ' is-sel' : ''}" data-action="viz-out" data-arg="${r.i}"><i>${r.p.pos}</i> ${esc(r.p.short)} <em>${r.p.form}</em></button>`).join('')}</div>
+        `<button type="button" class="mviz__pick${vizSubOut === r.i ? ' is-sel' : ''}" data-action="viz-out" data-arg="${r.i}"${sentOff.has(r.p.id) ? ' disabled' : ''}><i>${r.p.pos}</i> ${esc(r.p.short)}${sentOff.has(r.p.id) ? `<span class="mviz__redcard" title="${esc(t('Expulsado'))}"></span>` : ''} <em>${r.p.form}</em></button>`).join('')}</div>
         <div class="mviz__col"><b>${t('Entra::campo')} · ${lm.subs.length}/${L.liveMaxSubs}</b>${bench.map(p =>
         `<button type="button" class="mviz__pick" data-action="viz-in" data-arg="${p.id}"${vizSubOut == null ? ' disabled' : ''}><i>${p.pos}</i> ${esc(p.short)} <em>${p.form}</em></button>`).join('') || `<span class="muted">${t('Sin relevos')}</span>`}</div>`;
     }
@@ -10151,6 +10153,7 @@
       } else {
         toast(r === 'tope' ? t('Ya hiciste los {n} cambios', { n: L.liveMaxSubs })
           : r === 'reingreso' ? t('El jugador que salió no puede volver')
+          : r === 'expulsado' ? t('El expulsado no puede ser sustituido')
           : t('Cambio no disponible'), false);
       }
     },

@@ -131,6 +131,9 @@
          'pi7' = partido interactivo jugándose solo hasta la primera
          falta real de la capa de entradas: la captura coge el libre
          detenido y el destello disciplinario del contacto (F-45).
+         'pi8' = expulsión viva inyectada por la puerta oficial
+         liveArcadeFoul dentro del interactivo: el punto sale del campo
+         y Cambios se abre con el expulsado inhabilitado/marcado (F-46).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -1234,6 +1237,51 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     }
     if (!foul) console.log(`[${tag}] aviso: no hubo falta observable en la ventana de captura`);
     else console.log(`[${tag}] falta capturada: ${JSON.stringify(foul.lastTackle || {})}`);
+  }
+
+  if (prep === 'pi8') {
+    /* F-46: captura de la consecuencia, no del sorteo. Se usa la misma
+       puerta oficial que recibe la capa arcade (liveArcadeFoul → feed
+       vivo); cuando la roja emite, el visor retira al jugador y el panel
+       de cambios lo enseña inhabilitado con su tarjeta. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    await page.waitForTimeout(500);
+    const red = await page.evaluate(() => {
+      const L = PCF.league;
+      const mv = PCF.matchviz.active();
+      const a = mv && mv.state().arcade;
+      const pid = a && a.ctl;
+      const p = pid != null ? L.player(pid) : null;
+      if (!p) return null;
+      L.liveArcadeFoul({
+        pid: p.id, offenderUser: true, offender: p.short,
+        victim: 'Míchel', victimUser: false,
+        card: 'red', second: false, severity: 0.91,
+      }, mv.state().min);
+      return { pid: p.id, name: p.short };
+    });
+    if (!red) console.log(`[${tag}] aviso: sin controlado para la roja de captura`);
+    else {
+      await page.waitForFunction(pid => {
+        const a = PCF.matchviz.active() && PCF.matchviz.active().state().arcade;
+        return a && (a.sentOff || []).some(x => String(x.pid) === String(pid));
+      }, red.pid, { timeout: 7000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      await page.locator('[data-action="viz-changes"]').first().click();
+      await page.waitForSelector('.mviz__panel:not([hidden]) .mviz__redcard', { timeout: 5000 }).catch(() => {});
+      /* El panel crece bajo el campo y el modal es scrollable: la captura
+         baja hasta la fila sancionada para que se lea la tarjeta y la
+         inhabilitación, conservando encima el borde del campo con diez. */
+      await page.evaluate(() => {
+        const rc = document.querySelector('.mviz__redcard');
+        if (rc) rc.scrollIntoView({ block: 'center' });
+      });
+      await page.waitForTimeout(350);
+      console.log(`[${tag}] expulsión capturada: ${red.name} (${red.pid})`);
+    }
   }
 
   if (prep === 'club') {

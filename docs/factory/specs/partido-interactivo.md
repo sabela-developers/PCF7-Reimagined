@@ -207,3 +207,39 @@ la C y robar—; una entrada mala deja pasar al atacante y una entrada por
 detrás a velocidad puede costar falta y tarjeta oficial. El harness debe
 probar una entrada limpia, una falta controlada con su reinicio y la
 persistencia del resto del flujo interactivo.
+
+## PI-8 — expulsión real en el campo (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+El partido original tiene tarjetas y expulsiones como sucesos vivos —no solo
+una línea de crónica— y la gestión posterior distingue al titular sancionado
+(`PCF5-log` 2026-11-12: `tarjeta roja/ama.bmp`; 2026-11-13/16: titular
+sancionado y obligación de corregir la alineación). En nuestro PI-7 la roja ya
+nace jugada de las entradas; este slice cierra su consecuencia inmediata.
+
+Reglas del slice:
+
+1. **El expulsado abandona el campo al instante**: una roja directa o una
+   segunda amarilla retira el punto del infractor durante el resto del
+   partido. En el interactivo el equipo se queda con un jugador menos de
+   verdad; en el visor no interactivo la misma honestidad visual se aplica
+   cuando la crónica emite la roja fija sorteada.
+2. **Sin reemplazo reglamentario**: el expulsado no puede ser sustituido ni
+   reingresar. El panel de cambios lo muestra inhabilitado —no ofrece un
+   relevo imposible— y `liveSub` lo rechaza también por la vía directa.
+3. **Continuidad de la jugada**: si el expulsado era el controlado, el anillo
+   pasa al compañero útil más cercano; si tenía relación con el balón, la
+   posesión queda coherente (el balón no desaparece con él). Los demás
+   jugadores conservan sus puestos: jugar con diez es el castigo.
+4. **Integración oficial intacta**: el evento sigue entrando en crónica,
+   `matchStats` descuenta minutos desde la expulsión y la sanción de un
+   partido se aplica en el cierre por la vía ya existente. Las rojas del
+   rival ligero solo retiran su punto y quedan narradas con nombre visible.
+5. **Observabilidad**: `state().arcade` expone los expulsados, el número de
+   jugadores de campo vivos por equipo y la traza `expulsion`, suficiente
+   para que el harness verifique la consecuencia sin inspeccionar pixels.
+
+Criterio jugable: una segunda amarilla o roja nacida de una entrada real deja
+al equipo con diez en el campo, el control no queda en un fantasma, el panel
+de cambios no permite reemplazar al expulsado y el resto del partido continúa
+jugándose. `smoke-partido-interactivo.mjs` debe probarlo end-to-end.

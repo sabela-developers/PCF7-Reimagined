@@ -1,6 +1,36 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-46/PI-8 expulsión real en el campo (sesión 86)
+
+**Hecho**: la roja del partido interactivo ya tiene consecuencia física.
+La roja directa o la segunda amarilla nacida de una entrada retira al
+infractor del campo al instante y el equipo se queda con diez de verdad;
+la misma puerta retira también el punto cuando el visor narra una roja
+fija de la crónica.
+
+- La retirada es idempotente y limpia la jugada: entrada pendiente, pase,
+  posesión y control no quedan en un fantasma. Si el expulsado era el
+  controlado, el anillo pasa al compañero útil más cercano.
+- No hay relevo reglamentario: `liveSub` rechaza al expulsado, el panel de
+  Cambios lo muestra inhabilitado con tarjeta visual y el toast propio
+  está traducido.
+- La integración oficial sigue intacta: crónica, minutos descontados en
+  `matchStats` y sanción al cierre. `state().arcade` expone expulsados,
+  jugadores vivos y traza `expulsion`.
+- Harness end-to-end: una segunda amarilla real de Santos al 1.4 dejó al
+  usuario con diez en campo y DOM, movió el control a `Q27767`, bloqueó la
+  sustitución por vía directa y visual, y cerró con roja oficial, `exp`,
+  minutos y sanción correctos.
+- `captura-factory.mjs` gana el prep `pi8`: roja por la puerta oficial
+  `liveArcadeFoul`, punto retirado y fila sancionada visible en Cambios.
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores de
+consola en el intento 1/3 · `npm test` 171/171 · `npm run build` OK.
+Capturas `capturas/f46-interactivo-expulsion-{1920,1440}.png`. Tarea
+**POR APROBAR** a espera del OK del usuario.
+
+
 ## 2026-12-30 — F-45/PI-7 entradas, faltas y disciplina real (sesión 85)
 
 **Hecho**: el robo por contacto del interactivo deja de ser automático.

@@ -526,6 +526,98 @@ if (foulTk) {
   console.log('  pi7 crónica:', JSON.stringify({ fouls: official.slice(-2), cards: cards.slice(-2) }));
 }
 
+/* ---------- 9d. PI-8 — expulsión real en el campo (F-46) ----------
+   La roja no se fuerza por decreto: se busca con entradas duras reales por
+   detrás. Si una amarilla ya nació en PI-7, ese jugador queda libro vivo y
+   la siguiente amarilla del mismo infractor se convierte en expulsión. */
+let pi8RedPid = null;
+let pi8Red = null;
+const selectPid = async pid => {
+  if (!pid) return false;
+  for (let i = 0; i < 14; i++) {
+    const a = await arcState();
+    if (a && a.ctl === pid) return true;
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(90);
+  }
+  return false;
+};
+const redSeen = a => a && Array.isArray(a.sentOff) ? a.sentOff.find(x => x.user) : null;
+let preRed = await arcState();
+redSeen(preRed);
+let redInfo = redSeen(preRed);
+if (redInfo) pi8Red = preRed;
+if (!redInfo) {
+  const tk0 = await pi7Tackles();
+  let booked = (tk0.find(tk => tk.user && tk.card === 'yellow') || {}).offender || pi7CardPid || null;
+  for (let t = 0; t < 8 && !pi8Red; t++) {
+    if (booked) await selectPid(booked);
+    const hard = await pi7Manual(true);
+    await page.waitForTimeout(260);
+    const now = await arcState();
+    redInfo = redSeen(now);
+    if (redInfo) { pi8Red = now; break; }
+    const tks = await pi7Tackles();
+    const yc = tks.find(tk => tk.user && tk.card === 'yellow');
+    if (yc) booked = yc.offender;
+    else if (!booked && hard && hard.tackle && hard.tackle.offender) booked = hard.tackle.offender;
+    if (hard && hard.tackle) console.log('  pi8 intento de expulsión:', JSON.stringify({ result: hard.tackle.result, card: hard.tackle.card || null, offender: hard.tackle.offender }));
+    await page.waitForTimeout(360);
+  }
+}
+check(pi8Red && redInfo, 'ocho entradas duras reales no produjeron una expulsión observable');
+if (pi8Red && redInfo) {
+  pi8RedPid = redInfo.pid;
+  check(redInfo.reason === 'red' || redInfo.reason === 'second', `razón de expulsión desconocida: ${JSON.stringify(redInfo)}`);
+  check(pi8Red.trace && pi8Red.trace.some(tr => tr.s === 'expulsion'),
+    `la traza no firmó la expulsión: ${JSON.stringify(pi8Red.trace)}`);
+  check(pi8Red.playersU <= 10 && pi8Red.outfieldU <= 9,
+    `el equipo no se quedó con un jugador menos: ${JSON.stringify({ playersU: pi8Red.playersU, outfieldU: pi8Red.outfieldU, sentOff: pi8Red.sentOff })}`);
+  check(pi8Red.ctl !== pi8RedPid, `el control quedó en el fantasma expulsado: ${pi8Red.ctl}`);
+  const dotsU = await page.locator('.mviz__pl.is-user').count();
+  check(dotsU === pi8Red.playersU,
+    `los puntos del usuario no reflejan la expulsión: dom=${dotsU} vivos=${pi8Red.playersU}`);
+  console.log('  pi8 expulsión:', JSON.stringify(redInfo), 'jugadores usuario', pi8Red.playersU, 'control', pi8Red.ctl);
+
+  /* Sin relevo reglamentario: la vía directa del motor responde
+     «expulsado» y el panel real lo muestra inhabilitado con su tarjeta. */
+  const redSlot = await page.evaluate(pid => PCF.league.state.xi.findIndex(id => String(id) === String(pid)), pi8RedPid);
+  check(redSlot >= 0, `el expulsado no está en el once oficial: ${pi8RedPid} slot ${redSlot}`);
+  const directSub = await page.evaluate(({ slot }) => {
+    const bench = PCF.league.liveBench();
+    const mv = PCF.matchviz.active();
+    return bench.length && slot >= 0 ? PCF.league.liveSub(slot, bench[0].id, mv.state().min) : 'sin-banquillo';
+  }, { slot: redSlot });
+  check(directSub === 'expulsado', `liveSub no rechazó al expulsado: ${directSub}`);
+  await page.locator('[data-action="viz-changes"]').first().click();
+  await page.waitForSelector('.mviz__panel:not([hidden])', { timeout: 5000 });
+  const panelRed = await page.evaluate(slot => {
+    const b = document.querySelector(`[data-action="viz-out"][data-arg="${slot}"]`);
+    return { disabled: !!(b && b.disabled), card: !!(b && b.querySelector('.mviz__redcard')), text: b ? b.textContent.trim() : null };
+  }, redSlot);
+  check(panelRed.disabled && panelRed.card,
+    `el panel de cambios no inhabilitó al expulsado con tarjeta: ${JSON.stringify(panelRed)}`);
+  await page.locator('[data-action="viz-changes"]').first().click();
+  await page.waitForTimeout(120);
+  const pausedAfterPanel = await page.evaluate(() => PCF.matchviz.active().state().paused);
+  if (pausedAfterPanel) {
+    await page.locator('[data-action="viz-pause"]').first().click();
+    await page.waitForTimeout(160);
+  }
+
+  /* El partido continúa con diez: ni el control ni el balón quedan
+     congelados en el jugador retirado. */
+  const cont0 = await arcState();
+  await page.waitForTimeout(850);
+  const cont1 = await arcState();
+  const moved = cont0 && cont1 && cont0.ctlXY && cont1.ctlXY
+    ? Math.hypot(cont1.ctlXY[0] - cont0.ctlXY[0], cont1.ctlXY[1] - cont0.ctlXY[1])
+    : 0;
+  check(cont1 && cont1.ctl !== pi8RedPid && (moved > 0.25 || cont1.auto || (cont1.stats.autoSel || 0) >= (cont0.stats.autoSel || 0)),
+    `el partido no continuó limpio tras la expulsión: ${JSON.stringify({ cont0, cont1, moved })}`);
+  console.log('  pi8 continuidad: control', cont1 && cont1.ctl, 'desplazamiento', moved.toFixed(2), 'modo', cont1 && cont1.auto);
+}
+
 await recover();
 
 /* PI-6: la tecla C dispara un arranque de regate real — no solo sprint.
@@ -1107,7 +1199,7 @@ console.log('  final:', JSON.stringify(end.m));
 /* ---------- 10. PI-3 — integración en carrera (spec regla 3) ----------
    El resultado JUGADO alimenta la temporada como uno simulado:
    clasificación, estadísticas, moral, prensa — y sobrevive al save. */
-const integ = await page.evaluate(cardPid => {
+const integ = await page.evaluate(({ cardPid, redPid }) => {
   const L = PCF.league, S = L.state, lm = S.lastMatch, U = PCF.DATA.userTeam;
   const played = lm ? S.played[lm.i] : null;
   const ms = lm ? (S.matchStats || {})[lm.i] : null;
@@ -1124,17 +1216,27 @@ const integ = await page.evaluate(cardPid => {
     statsRows: ms && ms.rows ? Object.keys(ms.rows).length : 0,
     scorerG: scorer && ms && ms.rows && ms.rows[scorer.id] ? ms.rows[scorer.id].g : null,
     cardTa: cardPid && ms && ms.rows && ms.rows[cardPid] ? ms.rows[cardPid].ta : null,
+    redExp: redPid && ms && ms.rows && ms.rows[redPid] ? ms.rows[redPid].exp : null,
+    redMj: redPid && ms && ms.rows && ms.rows[redPid] ? ms.rows[redPid].mj : null,
+    redSuspended: redPid && L.player(redPid) ? L.player(redPid).suspended || 0 : null,
+    redOfficial: redPid && lm ? lm.events.some(e => e.type === 'red' && String(e.pid) === String(redPid)) : null,
     pichG: pst ? pst.g : 0,
     news: !!(S.news && S.news.length && S.news[0].key),
     xiMoral: Object.fromEntries(S.xi.map(id => [id, (L.player(id) || {}).moral || 0])),
   };
-}, pi7CardPid);
+}, { cardPid: pi7CardPid, redPid: pi8RedPid });
 check(integ.played && integ.played.same, `el resultado jugado no quedó como oficial: ${JSON.stringify(integ.played)}`);
 check(integ.row && integ.row.pj >= 1, `la clasificación no contó el partido jugado: ${JSON.stringify(integ.row)}`);
 check(integ.statsRows >= 11, `matchStats sin las filas del once: ${integ.statsRows}`);
 check(integ.scorerG >= 1, `el goleador del gol jugado no tiene su gol en matchStats: ${integ.scorerG}`);
 check(integ.pichG >= 1, `el gol jugado no entró en el Pichichi: ${integ.pichG}`);
 if (pi7CardPid) check(integ.cardTa >= 1, `la amarilla nacida jugando no quedó en matchStats: ${JSON.stringify({ pid: pi7CardPid, cardTa: integ.cardTa })}`);
+if (pi8RedPid) {
+  check(integ.redOfficial === true, `la roja jugada no quedó en la crónica oficial: ${JSON.stringify({ redPid: pi8RedPid, redOfficial: integ.redOfficial })}`);
+  check(integ.redExp >= 1, `la expulsión no quedó en matchStats: ${JSON.stringify({ redPid: pi8RedPid, redExp: integ.redExp })}`);
+  check(integ.redMj != null && integ.redMj < 90, `el expulsado no perdió minutos oficiales: ${integ.redMj}`);
+  check(integ.redSuspended >= 1, `la expulsión no dejó sanción oficial: ${integ.redSuspended}`);
+}
 check(integ.news, 'sin noticia de la jornada tras el partido jugado');
 check(Object.keys(preMatch.moral).some(id =>
   integ.xiMoral[id] != null && Math.abs(integ.xiMoral[id] - preMatch.moral[id]) > 0.01),

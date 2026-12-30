@@ -11054,6 +11054,7 @@ PCF.league = (() => {
       emitted: [],
       subs: [],                 // {min, outId, inId, slot}
       subOut: new Set(),        // quien salió no reingresa
+      redOut: new Set(),        // expulsados: no tienen relevo reglamentario
       penPending: Math.random() < 0.3,
       informeDone: false,
       committed: false,
@@ -11115,6 +11116,7 @@ PCF.league = (() => {
     liveEnsure(upto);
     const out = L.buffer.filter(ev => ev.min <= upto).sort((x, y) => x.min - y.min);
     L.buffer = L.buffer.filter(ev => ev.min > upto);
+    out.forEach(ev => { if (ev && ev.type === 'red' && ev.pid != null) L.redOut.add(ev.pid); });
     L.emitted.push(...out);
     return out;
   }
@@ -11178,6 +11180,7 @@ PCF.league = (() => {
     const outId = S.xi[slotIdx];
     const inn = player(inId);
     if (!outId || !inn || !isConvocado(inId) || !matchFit(inn) || S.xi.includes(inId)) return false;
+    if (L.redOut && L.redOut.has(outId)) return 'expulsado';
     if (L.subs.length >= MAX_SUBS) return 'tope';
     if (L.subOut.has(inId)) return 'reingreso';
     S.xi[slotIdx] = inId;
@@ -11288,6 +11291,7 @@ PCF.league = (() => {
       });
     }
     if (f.card === 'yellow' || f.card === 'red') {
+      if (f.card === 'red' && f.pid != null) L.redOut.add(f.pid);
       out.push({
         min: mm, type: f.card === 'red' ? 'red' : 'card', pid: f.pid != null ? f.pid : undefined,
         key: f.card === 'red'
@@ -11298,6 +11302,12 @@ PCF.league = (() => {
     }
     L.buffer.push(...out);
     return out;
+  }
+
+  /* Expulsados vivos del partido abierto (PI-8): copia defensiva para
+     que el panel de cambios los inhabilite sin exponer el Set mutable. */
+  function liveSentOff() {
+    return LIVE && LIVE.redOut ? new Set(LIVE.redOut) : new Set();
   }
 
   /* Pitido final: compromete el partido — el pulso diferido cierra con
@@ -12221,7 +12231,7 @@ PCF.league = (() => {
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, playOpen, liveFeed, livePeek, livePeekAll, liveSub, liveBench, livePlan, liveAdvice,
-    liveArcadeGoal, liveArcadeFoul, liveCommit, liveMaxSubs: MAX_SUBS,
+    liveArcadeGoal, liveArcadeFoul, liveCommit, liveSentOff, liveMaxSubs: MAX_SUBS,
     liveMatch() { return LIVE; },
     gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
