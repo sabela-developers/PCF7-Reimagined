@@ -658,6 +658,8 @@ PCF.matchviz = (() => {
           saqueTakenU: 0, saqueTakenR: 0, saqueShortU: 0, saqueShortR: 0, saqueLongU: 0, saqueLongR: 0,
           setpieceReceivedU: 0, setpieceReceivedR: 0, setpieceInterceptU: 0, setpieceInterceptR: 0,
           cornerHeadersU: 0, cornerHeadersR: 0,
+          freeTakenU: 0, freeTakenR: 0, freeShortU: 0, freeShortR: 0, freeDirectU: 0, freeDirectR: 0,
+          freeBlockedU: 0, freeBlockedR: 0, freeGoalsU: 0, freeGoalsR: 0,
           injuriesU: 0, injuriesR: 0, injurySubsR: 0, maxInjurySubsR: 0 },
         ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
@@ -1110,7 +1112,7 @@ PCF.matchviz = (() => {
         spEl.className = 'mviz__pen mviz__sp' + (side === 'u' ? ' is-user' : ' is-rival');
         const banner = document.createElement('b');
         banner.className = 'mviz__pen-banner';
-        banner.textContent = ti(kind === 'corner' ? '¡Córner!' : kind === 'saque' ? '¡Saque de puerta!' : '¡Saque de banda!');
+        banner.textContent = ti(kind === 'corner' ? '¡Córner!' : kind === 'saque' ? '¡Saque de puerta!' : kind === 'falta' ? '¡Falta directa!' : '¡Saque de banda!');
         const card = document.createElement('span');
         card.className = 'mviz__pen-card';
         const img = document.createElement('img');
@@ -1133,6 +1135,7 @@ PCF.matchviz = (() => {
       const setpieceSkillOf = d => attrOf(d, 'PA') * 0.64 + attrOf(d, 'CA') * 0.36;
       const goalKickSkillOf = d => attrOf(d, 'PA') * 0.52 + attrOf(d, 'CA') * 0.28 + attrOf(d, 'PO') * 0.2;
       const headerSkillOf = d => attrOf(d, 'TI') * 0.48 + attrOf(d, 'CA') * 0.3 + attrOf(d, 'FE') * 0.22;
+      const freeKickSkillOf = d => attrOf(d, 'TI') * 0.46 + attrOf(d, 'FE') * 0.22 + attrOf(d, 'PA') * 0.2 + attrOf(d, 'CA') * 0.12;
       const cornerKeyFor = (side, y) => ((side === 'h' && y < 31) || (side === 'a' && y > 31)) ? 'left' : 'right';
       const pickSetpieceTaker = (kind, side, x, y) => {
         const list = outfieldOf(side);
@@ -1140,6 +1143,19 @@ PCF.matchviz = (() => {
         if (kind === 'saque') return keeperOf(side) || nearest(list, x, y, null);
         if (kind === 'lateral') return nearest(list, x, y, null);
         const ui = sideTag(side);
+        if (kind === 'falta') {
+          if (ui === 'u') {
+            const key = cornerKeyFor(side, y);
+            const ft = model.freeTakers;
+            const order = Array.isArray(ft) ? ft
+              : ((ft && ft[key]) || []).concat((ft && ft[key === 'left' ? 'right' : 'left']) || []);
+            for (const id of order) {
+              const hit = list.find(d => d.p && String(d.p.id) === String(id));
+              if (hit) return hit;
+            }
+          }
+          return list.slice().sort((a, b) => freeKickSkillOf(b) - freeKickSkillOf(a))[0];
+        }
         if (ui === 'u') {
           const key = cornerKeyFor(side, y);
           const order = model.cornerTakers && model.cornerTakers[key] ? model.cornerTakers[key] : [];
@@ -1242,6 +1258,55 @@ PCF.matchviz = (() => {
           sp.taker.y = 31;
           ball.x = sp.x; ball.y = sp.y;
           sp.goalX = gx; sp.goalDir = out;
+        } else if (sp.kind === 'falta') {
+          /* Libre directo compuesto: la trayectoria balón→portería marca
+             una barrera de verdad, no una fila decorativa. El lanzador queda
+             pegado al balón y tres compañeros se ofrecen en carriles
+             legibles para la salida corta. */
+          const gx = goalX(sp.kickSide);
+          const gd = gx > FW / 2 ? 1 : -1;
+          const vx0 = gx - sp.x, vy0 = 31 - sp.y;
+          const vd = Math.hypot(vx0, vy0) || 1;
+          const ux = vx0 / vd, uy = vy0 / vd;
+          const px = -uy, py = ux;
+          const wallCenter = {
+            x: sp.x + ux * clamp(vd * 0.34, 5.2, 7.4),
+            y: sp.y + uy * clamp(vd * 0.34, 5.2, 7.4),
+          };
+          const wallCount = Math.min(4, Math.max(3, defList.length));
+          const wallPool = defList.slice().sort((a, b) => Math.hypot(a.x - wallCenter.x, a.y - wallCenter.y) - Math.hypot(b.x - wallCenter.x, b.y - wallCenter.y));
+          sp.wall = [];
+          for (let wi = 0; wi < wallCount; wi++) {
+            const d = wallPool[wi];
+            if (!d) break;
+            const off = (wi - (wallCount - 1) / 2) * 1.55;
+            d.x = clamp(wallCenter.x + px * off, 2.5, FW - 2.5);
+            d.y = clamp(wallCenter.y + py * off, 2.5, 59.5);
+            d._spMark = true;
+            d._wallX = d.x; d._wallY = d.y;
+            sp.wall.push(d);
+          }
+          const attackSpots = [
+            { x: sp.x + ux * 8.6 + px * 4.2, y: sp.y + uy * 8.6 + py * 4.2 },
+            { x: sp.x + ux * 8.6 - px * 4.2, y: sp.y + uy * 8.6 - py * 4.2 },
+            { x: sp.x - ux * 4.8 + px * 2.8, y: sp.y - uy * 4.8 + py * 2.8 },
+          ];
+          const ordered = kickList.slice().sort((a, b) => Math.hypot(a.x - sp.x, a.y - sp.y) - Math.hypot(b.x - sp.x, b.y - sp.y));
+          attackSpots.forEach((pt, i) => {
+            const d = ordered[i];
+            if (!d) return;
+            d.x = clamp(pt.x, 2.5, FW - 2.5);
+            d.y = clamp(pt.y, 2.5, 59.5);
+            receivers.push(d);
+          });
+          sp.taker.x = clamp(sp.x - ux * 0.82, 2.2, FW - 2.2);
+          sp.taker.y = clamp(sp.y - uy * 0.82, 2.2, 59.8);
+          const gk = keeperOf(sp.defSide);
+          if (gk) {
+            gk.x = clamp(gx - gd * 1.55, 1.8, FW - 1.8);
+            gk.y = clamp(31 + clamp((sp.y - 31) * 0.18, -2.2, 2.2), 26.4, 35.6);
+          }
+          sp.goalX = gx; sp.goalDir = gd; sp.distance = Math.round(vd * 10) / 10;
         } else {
           const gx = goalX(sp.kickSide);
           const gd = gx > FW / 2 ? 1 : -1;
@@ -1302,7 +1367,7 @@ PCF.matchviz = (() => {
         showSetpieceCard(kind, taker, ui);
         spawnFx(x, y, '#f8fafc', 0.75, 5.4, 0.9);
         if (window.PCF && PCF.audio && PCF.audio.fx && PCF.audio.fx.whistle) PCF.audio.fx.whistle();
-        trc(kind === 'corner' ? 'corner-coloca' : kind === 'saque' ? 'saque-coloca' : 'lateral-coloca');
+        trc(kind === 'corner' ? 'corner-coloca' : kind === 'saque' ? 'saque-coloca' : kind === 'falta' ? 'falta-coloca' : 'lateral-coloca');
         return true;
       };
       const launchLateral = (dir, auto) => {
@@ -1454,6 +1519,110 @@ PCF.matchviz = (() => {
         trc(long ? 'saque-largo' : 'saque-corto');
         return true;
       };
+      /* ---------- PI-13: falta directa jugada ----------
+         La falta fuera del área ya no devuelve posesión instantánea: el
+         lanzador designado golpea sobre una barrera real. El disparo usa
+         la física viva del visor — cuerpo de barrera, portero, palo, línea
+         y rebotes— y el pase corto sigue disputándose como cualquier envío. */
+      const finishFreeOutcome = (result, extra) => {
+        const sp = st.setpiece;
+        if (!sp || sp.kind !== 'falta') return;
+        const tag = sp.side === 'u' ? 'U' : 'R';
+        if (result === 'gol') st.stats['freeGoals' + tag]++;
+        if (result === 'bloqueado') st.stats['freeBlocked' + tag]++;
+        finishSetpiece(result, extra || {});
+      };
+      const launchFreePass = (dir, auto) => {
+        const sp = st.setpiece;
+        if (!sp || sp.kind !== 'falta' || sp.phase !== 'await') return false;
+        const ad = sp.goalDir || attackDirOf(sp.kickSide);
+        let want = dir || { x: ad, y: 0 };
+        const wl = Math.hypot(want.x, want.y) || 1;
+        want = { x: want.x / wl, y: want.y / wl };
+        let best = null, bs = -1e9;
+        (sp.receivers || []).forEach(d => {
+          const vx = d.x - ball.x, vy = d.y - ball.y, dd = Math.hypot(vx, vy) || 1;
+          let clear = 99;
+          outfieldOf(sp.defSide).forEach(r => { clear = Math.min(clear, Math.hypot(r.x - d.x, r.y - d.y)); });
+          const sc = (vx * want.x + vy * want.y) / dd * 2.25 - dd * 0.032 + Math.min(clear, 8) * 0.13;
+          if (sc > bs) { bs = sc; best = d; }
+        });
+        if (!best) return false;
+        const dd = Math.hypot(best.x - ball.x, best.y - ball.y) || 1;
+        const quality = setpieceSkillOf(sp.taker);
+        const spped = clamp(24 + quality / 13, 27, 33);
+        st.passTo = best; st.passFrom = sp.taker; st.passGr = 0.52;
+        st.holder = null; st.poss = 'free'; st.lastTouch = sp.side;
+        st.ballV = { x: (best.x - ball.x) / dd * spped, y: (best.y - ball.y) / dd * spped };
+        sp.phase = 'flight'; sp.flightT = 0; sp.receiver = best;
+        st.stats[sp.side === 'u' ? 'freeTakenU' : 'freeTakenR']++;
+        st.stats[sp.side === 'u' ? 'freeShortU' : 'freeShortR']++;
+        const passPower = clamp(0.34 + dd / 46 + quality / 430, 0.32, 0.92);
+        const passPrecision = clamp(0.48 + (quality - 55) / 105 - dd / 210 + Math.min(bs + 2, 3) * 0.025, 0.18, 0.94);
+        finishSetpiece('jugado', {
+          receiver: tacklePid(best), mode: 'corto', quality: Math.round(quality), auto: !!auto,
+          power: Math.round(passPower * 100) / 100,
+          precision: Math.round(passPrecision * 100) / 100,
+          distance: sp.distance != null ? sp.distance : Math.round(Math.hypot((sp.goalX || goalX(sp.kickSide)) - sp.x, 31 - sp.y) * 10) / 10,
+          wall: sp.wall ? sp.wall.length : 0,
+        });
+        sp.exec = { ...st.lastSetpiece }; delete sp.exec.t;
+        sp.phase = 'flight'; sp.doneT = 0;
+        sp.wallHold = 0.42;
+        trc('falta-corta');
+        return true;
+      };
+      const launchFreeKick = (heldSec, auto) => {
+        const sp = st.setpiece;
+        if (!sp || sp.kind !== 'falta' || sp.phase !== 'await') return false;
+        const quality = freeKickSkillOf(sp.taker);
+        const pw = auto ? 0.72 + rnd() * 0.2 : clamp(heldSec / 0.9, 0.25, 1);
+        let aim = 0;
+        if (!auto) aim = st.held.up ? -1 : st.held.down ? 1 : 0;
+        if (auto && rnd() < 0.78) aim = rnd() < 0.5 ? -1 : 1;
+        const err = clamp(1.2 - (quality - 62) / 64, 0.55, 1.34);
+        const base = aim ? aim * (3.45 + rnd() * 0.65) : (rnd() - 0.5) * 3.2;
+        const sy = clamp(31 + base + (rnd() - 0.5) * 2.8 * err, 23.6, 38.4);
+        const gx = sp.goalX != null ? sp.goalX : goalX(sp.kickSide);
+        const gd = sp.goalDir || (gx > FW / 2 ? 1 : -1);
+        const keeper = keeperOf(sp.defSide);
+        const dx = gx + gd * 0.75 - ball.x, dy = sy - ball.y, dd = Math.hypot(dx, dy) || 1;
+        const spped = (ARC_SPD.shotMin + (ARC_SPD.shotMax - ARC_SPD.shotMin) * pw) *
+          clamp(0.9 + (quality - 70) / 190, 0.86, 1.12);
+        st.passTo = null; st.passFrom = sp.taker; st.passGr = 0.2;
+        st.holder = null; st.poss = 'free'; st.lastTouch = sp.side;
+        st.shot = {
+          pw, pid: sp.taker && sp.taker.p ? sp.taker.p.id : null,
+          name: sp.taker && sp.taker.p ? sp.taker.p.name : '',
+          aimY: sy - 31, sy, kY: keeper ? keeper.y : 31, grace: 0.035,
+          free: true, freeSide: sp.side, rival: sp.side === 'r',
+        };
+        st.ballV = { x: dx / dd * spped, y: dy / dd * spped };
+        sp.phase = 'flight'; sp.flightT = 0; sp.receiver = null;
+        st.stats[sp.side === 'u' ? 'freeTakenU' : 'freeTakenR']++;
+        st.stats[sp.side === 'u' ? 'freeDirectU' : 'freeDirectR']++;
+        const dist = Math.hypot(gx - sp.x, 31 - sp.y);
+        /* En una vista cenital no existe «por encima» literal: la barrera
+           no puede ser una pared matemática que bloquee el 100% de los
+           disparos. TI/FE abren hueco y la potencia castiga el salto;
+           el primer contacto decide si el cuerpo bloca o el balón lo
+           supera, y después ya no se repite la ruleta en cada frame. */
+        st.shot.wallBlockP = clamp(0.56 - (quality - 70) / 165 - pw * 0.1 + clamp((dist - 23) / 95, -0.08, 0.12), 0.26, 0.68);
+        const precision = clamp(1 - err * 0.34 - clamp((dist - 24) / 32, 0, 1) * 0.2 + pw * 0.08, 0, 1);
+        finishSetpiece('disparado', {
+          mode: 'directo', power: Math.round(pw * 100) / 100,
+          precision: Math.round(precision * 100) / 100,
+          quality: Math.round(quality), auto: !!auto,
+          distance: Math.round(dist * 10) / 10,
+          wall: sp.wall ? sp.wall.length : 0,
+          sy: Math.round(sy * 100) / 100,
+        });
+        sp.exec = { ...st.lastSetpiece }; delete sp.exec.t;
+        sp.phase = 'flight'; sp.doneT = 0;
+        sp.wallHold = 0.62;
+        trc('falta-dispara');
+        return true;
+      };
       const tryCornerHeader = d => {
         const sp = st.setpiece;
         if (!sp || sp.kind !== 'corner' || d !== sp.receiver) return false;
@@ -1507,6 +1676,7 @@ PCF.matchviz = (() => {
           if (sp.autoT <= 0) {
             const ok = sp.kind === 'lateral' ? launchLateral(null, true)
               : sp.kind === 'saque' ? launchGoalkick(null, true, rnd() < 0.52, 0.78)
+              : sp.kind === 'falta' ? ((sp.distance || 99) < 31 && rnd() < 0.68 ? launchFreeKick(0.78, true) : launchFreePass(null, true))
               : launchCorner(0.78, true);
             if (!ok) finishSetpiece('cancelado', {});
           }
@@ -1695,7 +1865,9 @@ PCF.matchviz = (() => {
         st.foul = {
           t: 1.05, side: vicTag,
           x: clamp(ball.x, 4, FW - 4), y: clamp(ball.y, 4, FH - 4),
-          offender: def, victim: h, penalty: inBox.inside,
+          offender: def, victim: h,
+          offenderPid: tacklePid(def), victimPid: tacklePid(h),
+          penalty: inBox.inside,
         };
         spawnFx(ball.x, ball.y, card === 'red' ? '#ef4444' : card ? '#facc15' : '#fb923c', 1.0, card ? 6.2 : 5.2, 0.9);
         if (card === 'red') sendOffDot(def, second ? 'second' : 'red');
@@ -1811,6 +1983,7 @@ PCF.matchviz = (() => {
         if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u') {
           if (st.setpiece.kind === 'corner') launchCorner(heldSec, false);
           else if (st.setpiece.kind === 'saque') launchGoalkick(inputDir(), false, true, heldSec);
+          else if (st.setpiece.kind === 'falta') launchFreeKick(heldSec, false);
           return;
         }
         if (st.penalty) {
@@ -1881,69 +2054,95 @@ PCF.matchviz = (() => {
       /* El balón llega a la línea de meta con un tiro del usuario en
          vuelo: dentro de los palos y lejos de la estirada del portero
          es gol DE VERDAD (se inyecta al motor); si no, palo, parada o
-         saque de puerta según el remate. */
-      const shotAtLine = () => {
+         saque de puerta según el remate. PI-13 generaliza la misma
+         resolución para el libre directo rival: si el lanzamiento ya se
+         jugó en el campo, su gol también entra al acta. */
+      const shotAtLine = freeSide => {
         const s = st.shot;
+        if (!s) return;
+        const shooterU = freeSide ? freeSide === 'u' : true;
+        const gx = shooterU ? atkGoalX : ownGoalX;
+        const dir = gx > FW / 2 ? 1 : -1;
+        const defSide = shooterU ? rivalSide : userSide;
+        const gkLine = keeperOf(defSide);
+        const touchTag = shooterU ? 'r' : 'u';
+        const noteFree = (result, extra) => {
+          if (freeSide) finishFreeOutcome(result, extra || {});
+        };
         const dev = Math.abs(s.sy - 31);
         const onT = dev <= 4.4;
         /* Palo: el remate dirigido al borde de la escuadra puede besar
            la madera — el rebote cae vivo dentro del área. */
         if (onT && dev >= 3.3 && rnd() < 0.45) {
           st.stats.palo++; trc('palo');
-          toFree({ x: -mir * (10 + rnd() * 8), y: (rnd() - 0.5) * 14 });
-          ball.x = clamp(atkGoalX - mir * (2.5 + rnd() * 3), 4, FW - 4);
+          noteFree('palo', { sy: Math.round(s.sy * 100) / 100 });
+          toFree({ x: -dir * (10 + rnd() * 8), y: (rnd() - 0.5) * 14 });
+          ball.x = clamp(gx - dir * (2.5 + rnd() * 3), 4, FW - 4);
           ball.y = clamp(s.sy, 4, 58);
           return;
         }
-        const reach = 2.8 - (s.pw || 0.5) * 1.8 - Math.abs(s.aimY || 0) * 0.35 + keeperReachOf(keeperOf(rivalSide));
+        const reach = 2.8 - (s.pw || 0.5) * 1.8 - Math.abs(s.aimY || 0) * 0.35 + keeperReachOf(gkLine);
         if (onT && Math.abs((s.kY != null ? s.kY : 31) - s.sy) > reach) {
           /* El portero no es un espectador binario: una estirada buena
              puede no blocar el balón pero sí tocarlo lo justo para mandarlo
              fuera. Ese guante cambia el último toque y convierte un gol
              cantado en córner, como en el fútbol real. */
-          const gkTip = keeperOf(rivalSide);
-          const poTip = gkTip ? attrOf(gkTip, 'PO') : 70;
+          const poTip = gkLine ? attrOf(gkLine, 'PO') : 70;
           const tipP = clamp(0.045 + (poTip - 70) / 150 + (s.pw || 0.5) * 0.07 + dev / 4.4 * 0.055, 0.04, 0.32);
           if (rnd() < tipP) {
             st.stats.saves++; trc('parada');
-            st.lastTouch = 'r';
+            st.lastTouch = touchTag;
+            noteFree('parada', { keeper: gkLine ? tacklePid(gkLine) : null, corner: true });
             toFree({
-              x: mir * (8 + (s.pw || 0.5) * 7),
+              x: dir * (8 + (s.pw || 0.5) * 7),
               y: (s.sy >= 31 ? 1 : -1) * (1.6 + rnd() * 4.4),
             });
-            ball.x = atkGoalX - mir * 0.35;
+            ball.x = gx - dir * 0.35;
             ball.y = clamp(s.sy, 25.2, 36.8);
             trc('parada-corner');
             return;
           }
           trc('gol');
-          if (opts.arcade.onUserGoal) opts.arcade.onUserGoal(s.pid, min);
+          noteFree('gol', { keeper: gkLine ? tacklePid(gkLine) : null, sy: Math.round(s.sy * 100) / 100 });
+          if (freeSide) {
+            if (opts.arcade && typeof opts.arcade.onFreekick === 'function') {
+              opts.arcade.onFreekick({
+                side: freeSide, result: 'goal', pid: s.pid, name: s.name || '',
+              }, min);
+            } else if (freeSide === 'u' && opts.arcade.onUserGoal) opts.arcade.onUserGoal(s.pid, min);
+          } else if (opts.arcade.onUserGoal) opts.arcade.onUserGoal(s.pid, min);
           st.shot = null; st.ballV = null;   // el emit del gol cierra la jugada
           return;
         }
         /* Fuera: se marchó por el fondo con el último toque del
            atacante — saque de puerta del defensor. */
-        if (!onT) { trc('fuera'); goalLineOut(atkGoalX < FW / 2); return; }
+        if (!onT) {
+          trc('fuera');
+          noteFree('fuera', { sy: Math.round(s.sy * 100) / 100 });
+          goalLineOut(gx < FW / 2);
+          return;
+        }
         /* Parada del portero: sus guantes son el último toque. El rechace
            normal vuelve al área, pero una estirada al palo puede desviar
            el balón por la línea de fondo — la vía real por la que nace un
            córner del atacante. */
         st.stats.saves++; trc('parada');
-        st.lastTouch = 'r';
-        const gkSave = keeperOf(rivalSide);
-        const poCtl = gkSave ? (attrOf(gkSave, 'PO') - 70) / 220 : 0;
+        st.lastTouch = touchTag;
+        const poCtl = gkLine ? (attrOf(gkLine, 'PO') - 70) / 220 : 0;
         const behindP = clamp(0.05 + dev / 4.4 * 0.17 + (s.pw || 0.5) * 0.12 - poCtl, 0.035, 0.34);
-        if (rnd() < behindP) {
+        const behind = rnd() < behindP;
+        noteFree('parada', { keeper: gkLine ? tacklePid(gkLine) : null, corner: behind });
+        if (behind) {
           toFree({
-            x: mir * (7.5 + (s.pw || 0.5) * 7),
+            x: dir * (7.5 + (s.pw || 0.5) * 7),
             y: (s.sy >= 31 ? 1 : -1) * (1.5 + rnd() * 4.5),
           });
-          ball.x = atkGoalX - mir * 0.35;
+          ball.x = gx - dir * 0.35;
           ball.y = clamp(s.sy, 25.2, 36.8);
           trc('parada-corner');
           return;
         }
-        toFree({ x: -mir * (14 + rnd() * 10), y: (rnd() - 0.5) * 24 });
+        toFree({ x: -dir * (14 + rnd() * 10), y: (rnd() - 0.5) * 24 });
       };
       const keyd = e => {
         const a = keyMap[e.code];
@@ -1955,6 +2154,7 @@ PCF.matchviz = (() => {
         if (a === 'pass') {
           if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u' && st.setpiece.kind === 'lateral') launchLateral(inputDir(), false);
           else if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u' && st.setpiece.kind === 'saque') launchGoalkick(inputDir(), false, false, 0);
+          else if (st.setpiece && st.setpiece.phase === 'await' && st.setpiece.side === 'u' && st.setpiece.kind === 'falta') launchFreePass(inputDir(), false);
           else tryPass();
         }
         else if (a === 'shoot') st.charge = performance.now();
@@ -2045,10 +2245,18 @@ PCF.matchviz = (() => {
               st.foul = null;
               return;
             }
-            const taker = nearest(side === 'u' ? mates() : rivalsOf(), ball.x, ball.y, st.foul.offender);
-            st.restart = { k: 'libre', side, offender: tacklePid(st.foul.offender), victim: tacklePid(st.foul.victim) };
+            const kickSide = side === 'u' ? userSide : rivalSide;
+            st.restart = {
+              k: 'libre', side,
+              offender: st.foul.offenderPid != null ? st.foul.offenderPid : tacklePid(st.foul.offender),
+              victim: st.foul.victimPid != null ? st.foul.victimPid : tacklePid(st.foul.victim),
+            };
+            const fx = clamp(st.foul.x, 3, FW - 3), fy = clamp(st.foul.y, 3, 59);
             st.foul = null;
-            if (side === 'u') gainU(taker, true); else gainR(taker, true);
+            if (!setupSetpiece('falta', kickSide, fx, fy)) {
+              const taker = nearest(side === 'u' ? mates() : rivalsOf(), ball.x, ball.y, null);
+              if (side === 'u') gainU(taker, true); else gainR(taker, true);
+            }
           } else return;
         }
         /* Penalti: la escena queda congelada en la media luna y el frame
@@ -2061,6 +2269,16 @@ PCF.matchviz = (() => {
           const spWasAwait = st.setpiece.phase === 'await';
           stepSetpiece(dt);
           if (spWasAwait && st.setpiece && st.setpiece.phase === 'await') return;
+        }
+        /* La barrera no se descompone en el primer metro del disparo:
+           durante el tramo corto del salto sus hombres conservan el carril
+           aunque la IA de balón suelto ya quiera salir al balón. */
+        if (st.setpiece && st.setpiece.kind === 'falta' && st.setpiece.wallHold > 0) {
+          st.setpiece.wallHold -= dt;
+          (st.setpiece.wall || []).forEach(d => {
+            if (typeof d._wallX === 'number') { d.x = d._wallX; d.y = d._wallY; }
+            d.arcLock = true;
+          });
         }
         const dir = inputDir();
         /* PI-4 — auto-selección viva calcada del PCF5 real: sin selección
@@ -2221,11 +2439,31 @@ PCF.matchviz = (() => {
             const hit = dots.find(d => d !== st.passTo && d !== st.passFrom && d !== gkU && d !== gkR &&
               d.side !== touchSide && Math.hypot(d.x - ball.x, d.y - ball.y) < rad);
             if (hit) {
-              const ang = rnd() * 6.283;
-              st.ballV = { x: Math.cos(ang) * 9, y: Math.sin(ang) * 9 };
-              st.passTo = null; st.shot = null;
-              st.lastTouch = hit.side === userSide ? 'u' : 'r';
-              st.stats.rebote++; trc('rebote');
+              const inWall = !!(st.shot && st.shot.free && st.setpiece && st.setpiece.wall && st.setpiece.wall.includes(hit));
+              let blocked = true;
+              if (inWall) {
+                if (st.shot.wallHeld == null) st.shot.wallHeld = rnd() < (st.shot.wallBlockP != null ? st.shot.wallBlockP : 0.5);
+                blocked = st.shot.wallHeld;
+                if (!blocked) {
+                  /* Hueco de barrera: ese primer cuerpo queda superado y no
+                     vuelve a aspirar el balón en los dos frames siguientes. */
+                  st.shot.grace = Math.max(st.shot.grace || 0, 0.09);
+                  trc('falta-supera-barrera');
+                }
+              }
+              if (blocked) {
+                if (st.shot && st.shot.free) {
+                  finishFreeOutcome('bloqueado', {
+                    blocker: tacklePid(hit), wallContact: inWall,
+                    wallBlockP: st.shot.wallBlockP != null ? Math.round(st.shot.wallBlockP * 100) / 100 : null,
+                  });
+                }
+                const ang = rnd() * 6.283;
+                st.ballV = { x: Math.cos(ang) * 9, y: Math.sin(ang) * 9 };
+                st.passTo = null; st.shot = null;
+                st.lastTouch = hit.side === userSide ? 'u' : 'r';
+                st.stats.rebote++; trc('rebote');
+              }
             }
           }
           /* Fuera del balón suelto: banda siempre; fondo solo si el
@@ -2360,7 +2598,13 @@ PCF.matchviz = (() => {
           const r = nearest(rivalsOf(), ball.x, ball.y, excl);
           [u, r, st.passTo].forEach(d => { if (d) { d.arcLock = true; moveTo(d, ball.x, ball.y, chaseOf(d) * (d.side === userSide ? aiMul : 1) * dt); } });
           if (st.shot) {
-            if (st.shot.rival) {
+            if (st.shot.free) {
+              const freeU = st.shot.freeSide !== 'r';
+              const fxGoal = freeU ? atkGoalX : ownGoalX;
+              const fdir = fxGoal > FW / 2 ? 1 : -1;
+              const fCross = fdir > 0 ? ball.x >= fxGoal - 0.4 : ball.x <= fxGoal + 0.4;
+              if (fCross) shotAtLine(st.shot.freeSide || (freeU ? 'u' : 'r'));
+            } else if (st.shot.rival) {
               /* Tiro rival cosmético: lo para el portero si lo toca, o si
                  cruza la línea (blocaje que rebota al campo). Los goles
                  que cuentan del rival los narra el motor, no la capa. */
@@ -2406,6 +2650,7 @@ PCF.matchviz = (() => {
           shot: !!st.shot, restart: st.restart,
           auto: st.autoMode, manualCtl: st.manualCtl > 0,
           dribble: st.dribble ? { t: Math.round(st.dribble.t * 100) / 100, boost: st.dribble.boost } : null,
+          dribbleCd: Math.round((st.dribbleCd || 0) * 100) / 100,
           lastDribble: st.lastDribble ? { ...st.lastDribble } : null,
           tackle: st.pendingTackle ? { offender: tacklePid(st.pendingTackle.d), victim: tacklePid(st.pendingTackle.h), manual: !!st.pendingTackle.manual } : null,
           lastTackle: st.lastTackle ? { ...st.lastTackle } : null,
@@ -2419,6 +2664,8 @@ PCF.matchviz = (() => {
             kind: st.setpiece.kind, phase: st.setpiece.phase, side: st.setpiece.side,
             taker: tacklePid(st.setpiece.taker), receiver: tacklePid(st.setpiece.receiver),
             x: Math.round(st.setpiece.x * 10) / 10, y: Math.round(st.setpiece.y * 10) / 10,
+            distance: st.setpiece.distance != null ? Math.round(st.setpiece.distance * 10) / 10 : null,
+            wall: st.setpiece.wall ? st.setpiece.wall.length : null,
           } : null,
           lastSetpiece: st.lastSetpiece ? { ...st.lastSetpiece } : null,
           injury: st.injury ? { ...st.injury } : null,
@@ -2473,6 +2720,11 @@ PCF.matchviz = (() => {
             setpieceReceivedU: st.stats.setpieceReceivedU, setpieceReceivedR: st.stats.setpieceReceivedR,
             setpieceInterceptU: st.stats.setpieceInterceptU, setpieceInterceptR: st.stats.setpieceInterceptR,
             cornerHeadersU: st.stats.cornerHeadersU, cornerHeadersR: st.stats.cornerHeadersR,
+            freeTakenU: st.stats.freeTakenU, freeTakenR: st.stats.freeTakenR,
+            freeShortU: st.stats.freeShortU, freeShortR: st.stats.freeShortR,
+            freeDirectU: st.stats.freeDirectU, freeDirectR: st.stats.freeDirectR,
+            freeBlockedU: st.stats.freeBlockedU, freeBlockedR: st.stats.freeBlockedR,
+            freeGoalsU: st.stats.freeGoalsU, freeGoalsR: st.stats.freeGoalsR,
             injuriesU: st.stats.injuriesU, injuriesR: st.stats.injuriesR,
             injurySubsR: rivalInjurySubs, maxInjurySubsR: maxRivalSubs,
           },

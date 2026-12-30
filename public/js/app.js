@@ -9304,6 +9304,13 @@
       left: L.takersInXI('cki').map(p => p.id),
       right: L.takersInXI('ckd').map(p => p.id),
     };
+    /* PI-13: designación real de faltas directas de la pizarra. El visor
+       solo puede elegir entre puntos vivos; si el designado salió o fue
+       expulsado, degrada por oficio sin inventar otro lanzador universal. */
+    model.freeTakers = {
+      left: L.takersInXI('fki').map(p => p.id),
+      right: L.takersInXI('fkd').map(p => p.id),
+    };
     /* V3 (spec partido-visual regla 4): las flechas del plan activo
        viajan con el modelo — el visor las pinta pegadas a los puntos y
        les hace recorrer su vector. proAdvancedView las agrega rotadas a
@@ -9532,6 +9539,7 @@
           onUserGoal: (pid, m) => L.liveArcadeGoal(pid, m),
           onFoul: (f, m) => L.liveArcadeFoul(f, m),
           onPenalty: (p, m) => L.liveArcadePenalty(p, m),
+          onFreekick: (p, m) => L.liveArcadeFreekick(p, m),
           /* PI-10: la lesión del jugador del usuario detiene el partido
              y abre la vía real de cambio. No hay sustitución automática:
              el míster decide con el parte ya nacido en enfermería. */

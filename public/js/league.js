@@ -11315,6 +11315,34 @@ PCF.league = (() => {
     return ev;
   }
 
+  /* Gol de falta directa nacido JUGANDO (PI-13): el lanzamiento ya
+     ocurrió sobre la barrera y la línea en la capa arcade; aquí solo se
+     certifica en el acta. El del usuario conserva pid real para crónica,
+     Pichichi y estadísticas; el del rival ligero nombra al equipo. Al no
+     llevar flag live, una pausa/cambio posterior no puede resortearlo. */
+  function liveArcadeFreekick(p, min) {
+    const L = LIVE;
+    if (!L || L.committed || !L.arcade || !p || p.result !== 'goal') return null;
+    const mm = clamp(Math.floor(min || 1), 1, 89);
+    const user = p.side === 'u';
+    const side = user ? (L.userHome ? 'h' : 'a') : (L.userHome ? 'a' : 'h');
+    if (side === 'h') L.hg++; else L.ag++;
+    const scorer = user && p.pid != null ? player(p.pid) : null;
+    const rival = TEAM[L.userHome ? L.a : L.h];
+    const ev = user
+      ? {
+        min: mm, type: 'goal', side, user: true,
+        player: scorer ? scorer.short : '', pid: scorer ? scorer.id : p.pid,
+        key: '¡Gol de falta directa de {p}!', params: { p: scorer ? scorer.short : (p.name || '') }
+      }
+      : {
+        min: mm, type: 'goal', side, user: false,
+        key: 'Gol de falta directa del {team}', params: { team: rival ? rival.name : '' }
+      };
+    L.buffer.push(ev);
+    return ev;
+  }
+
   /* Falta nacida JUGANDO (PI-7): la entrada del campo narra primero la
      infracción y después, si la dureza la merece, la tarjeta. Para el
      usuario pid es real y matchStats/sanción se aplican en liveCommit;
@@ -12326,7 +12354,7 @@ PCF.league = (() => {
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, playOpen, liveFeed, livePeek, livePeekAll, liveSub, liveBench, livePlan, liveAdvice,
-    liveArcadeGoal, liveArcadeFoul, liveArcadePenalty, liveArcadeInjury, liveCommit, liveSentOff, liveMaxSubs: MAX_SUBS,
+    liveArcadeGoal, liveArcadeFoul, liveArcadePenalty, liveArcadeFreekick, liveArcadeInjury, liveCommit, liveSentOff, liveMaxSubs: MAX_SUBS,
     liveMatch() { return LIVE; },
     gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,

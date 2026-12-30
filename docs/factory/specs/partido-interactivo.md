@@ -439,3 +439,54 @@ persistencia del resto del flujo interactivo. La verificación vive en el mismo
 harness; cuando la cascada destructiva de PI-10/PI-7/PI-8 acopla el resultado,
 PI-12 puede usar una segunda corrida limpia del mismo fixture para no convertir
 la prueba en una lotería de expulsiones ajenas.
+
+
+## PI-13 — falta directa jugada (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+La tabla del simulador original distingue la falta fuera/dentro del área antes
+de emitir el suceso (`PCF5-log` 2026-11-13: ids 5/7 según `[ebp+0x195c]` desde
+`f_407db0`), y la falta jugada del interactivo tiene presentación propia con
+tarjeta y foto («FALTA — Simeone 14», `iteml20`; estado operativo en
+`docs/PCF5.md`). En nuestro PI-7/PI-9 la infracción ya nace de la entrada y el
+penalti ya es un lanzamiento real, pero la falta fuera del área sigue devolviendo
+posesión instantánea: este slice convierte el libre directo en una jugada de
+verdad, adaptando esa gramática al visor 2D.
+
+Reglas del slice:
+
+1. **Reinicio honesto**: una falta fuera del área detiene el partido y compone
+   una escena de libre directo en el punto de la infracción. El lanzador es el
+   designado real de la pizarra que siga en el campo (`fki`/`fkd` según
+   la lateralidad de la falta, con degradación primero al otro designado y
+   después por oficio PA/TI/CA); si es del usuario queda controlado. El
+   infractor no puede ejecutar su propia falta y el balón queda muerto hasta
+   el golpeo.
+2. **Barrera y tableau**: la zaga defensora forma una barrera real entre balón
+   y portería, con portero colocado y compañeros ofreciéndose alrededor. La
+   presentación usa la gramática PCF5 de la falta/penalti —banner «Falta
+   directa» y carta del lanzador con foto real o `no_player.jpg`; nunca
+   muñeco ni caja de formulario.
+3. **Golpeo jugado**: si saca el usuario, el tiro cargado golpea directo a
+   puerta con dirección arriba/abajo; la tecla de pase juega en corto hacia
+   el compañero ofrecido. El rival ligero elige y ejecuta solo tras la pausa.
+   TI/FE firman potencia y error del disparo, PA/CA la salida en corto y PO el
+   alcance del portero. No hay gol ni receptor decretados.
+4. **Consecuencia real**: el disparo puede ser gol, parada/rechace, palo,
+   fuera/saque de puerta o bloqueo de barrera; el balón sigue vivo según las
+   reglas ya existentes. El gol del usuario entra por la vía oficial de gol
+   jugado; si el rival ligero convierte, también entra como gol oficial de su
+   equipo porque el lanzamiento ya ocurrió en el campo. La falta, tarjeta,
+   lesión y expulsión de PI-7/PI-8/PI-10 siguen intactas.
+5. **Observabilidad**: `state().arcade` expone `setpiece`/`lastSetpiece` de
+   tipo `falta` (lanzador, punto, modo, potencia, precisión/calidad, resultado,
+   barrera/portero relevante) y contadores de faltas directas ejecutadas,
+   bloqueadas y goles suficientes para que el harness lo juegue end-to-end.
+
+Criterio jugable: una entrada faltosa fuera del área ya no equivale a posesión
+instantánea: el usuario ve barrera y carta, puede pasar en corto o cargar el
+disparo, y el resultado nace de la geometría; el rival hace lo mismo. El
+harness debe probar una falta manual del usuario, la presentación, la barrera,
+la resolución honesta y una ejecución rival automática. La prueba puede vivir
+en la corrida limpia final compartida con PI-12 para no alargar el harness con
+otro partido completo.

@@ -151,6 +151,10 @@
          la caza pasiva deja atacar al rival y la captura congela la
          salida de portería — banner «Saque de puerta», carta del portero,
          zaga abierta y presión rival (F-50).
+         'pi13' = falta directa real del usuario dentro del interactivo:
+         carga jugada contra la presión sin cruzar el área y pausa en el
+         tableau — banner «Falta directa», carta del lanzador designado,
+         barrera, portero y compañeros ofrecidos (F-51).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -1391,6 +1395,121 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       }, { timeout: 1800 }).catch(() => {});
       await page.waitForTimeout(240);
       console.log(`[${tag}] saque capturado: ${JSON.stringify(hit.setpiece || {})}`);
+    }
+  }
+
+  if (prep === 'pi13') {
+    /* F-51: la falta se caza conduciendo de verdad contra la presión,
+       acotada a la frontal para que no se convierta en penalti. Cuando
+       la infracción cae fuera, se espera el tableau del libre y se
+       pausa antes del golpeo automático: barrera, carta y ofrecidos. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    const full = () => page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state());
+    const arc = async () => (await full() || {}).arcade;
+    const steer = async (tx, ty, ms = 145) => {
+      const a = await arc();
+      if (!a || !a.ctlXY) return;
+      const dx = tx - a.ctlXY[0], dy = ty - a.ctlXY[1];
+      const ks = [];
+      if (dx > 0.9) ks.push('ArrowRight'); else if (dx < -0.9) ks.push('ArrowLeft');
+      if (dy > 0.9) ks.push('ArrowDown'); else if (dy < -0.9) ks.push('ArrowUp');
+      for (const k of ks) await page.keyboard.down(k);
+      await page.waitForTimeout(ms);
+      for (const k of ks.reverse()) await page.keyboard.up(k);
+    };
+    const recoverBall = async () => {
+      const a = await arc();
+      if (a && a.ctlXY && a.ball) await steer(a.ball[0], a.ball[1], 210);
+    };
+    let hit = null;
+    const t0 = Date.now();
+    await page.keyboard.up('c').catch(() => {});
+    await page.keyboard.down('c').catch(() => {});
+    for (let cycle = 0; cycle < 300 && !hit && Date.now() - t0 < 100000; cycle++) {
+      const fs = await full();
+      const a = fs && fs.arcade;
+      if (!a) break;
+      if (a.setpiece && a.setpiece.kind === 'falta' && a.setpiece.side === 'u' && a.setpiece.phase === 'await') { hit = a; break; }
+      if (fs.paused) {
+        /* Una lesión coyuntural no puede tapar la pieza que se está
+           capturando: se cierra primero el panel real y después se reanuda. */
+        if (await page.locator('.mviz__panel:not([hidden])').count()) {
+          await page.locator('[data-action="viz-changes"]').first().click().catch(() => {});
+          await page.waitForTimeout(100);
+        }
+        await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+        await page.waitForTimeout(130);
+        continue;
+      }
+      if (a.penalty || (a.setpiece && !(a.setpiece.kind === 'falta' && a.setpiece.side === 'u'))) {
+        await page.waitForTimeout(170);
+        continue;
+      }
+      if (a.poss === 'u') {
+        if (a.ctl !== a.holder) {
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(90);
+          continue;
+        }
+        const press = (a.ai && a.ai.pressXY || []).map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) }))
+          .sort((x, y) => x.d - y.d);
+        const pr = press.length ? press[0] : null;
+        const fwd = a.side === 'h' ? 1 : -1;
+        const attackX = fwd > 0 ? a.ctlXY[0] : 100 - a.ctlXY[0];
+        if (attackX > 78) await steer(fwd > 0 ? 74 : 26, 31, 135);
+        else if (attackX < 65) await steer(fwd > 0 ? 73 : 27, 31, 165);
+        else if (pr && pr.d < 5.5) {
+          const rx = a.ctlXY[0] - pr.p[0], ry = a.ctlXY[1] - pr.p[1];
+          const rd = Math.hypot(rx, ry) || 1;
+          const nx = rx / rd, ny = ry / rd;
+          const spin = Math.floor(cycle / 5) % 2 ? 1 : -1;
+          const tx0 = pr.p[0] + nx * 1.15 - ny * 3.2 * spin;
+          const ty = pr.p[1] + ny * 1.15 + nx * 3.2 * spin;
+          const tx = fwd > 0 ? Math.min(78, tx0) : Math.max(22, tx0);
+          await steer(Math.max(3, Math.min(97, tx)), Math.max(3, Math.min(59, ty)), 105);
+        } else if (pr) {
+          const tx = fwd > 0 ? Math.min(78, pr.p[0]) : Math.max(22, pr.p[0]);
+          await steer(tx, pr.p[1], 125);
+        } else await page.waitForTimeout(145);
+      } else if (a.poss === 'r' || a.poss === 'free') await recoverBall();
+      else await page.waitForTimeout(165);
+    }
+    await page.keyboard.up('c').catch(() => {});
+    if (!hit) console.log(`[${tag}] aviso: no nació falta directa del usuario en la ventana de captura`);
+    else {
+      /* La falta capturada suele ser la misma entrada que produce el parte.
+         Si esa lesión pausó el partido hay que salir primero de la parada
+         real; si no, el reloj arcade no corre y la carta médica nunca se
+         retira. Después dejamos respirar esos segundos iniciales para que la
+         foto documente el libre —barrera y lanzador—, no dos cartas
+         pisándose. El margen sigue siendo amplio antes del saque automático
+         del usuario (4.2 s de carta frente a 5.4 s de espera del libre). */
+      const injPaused = await page.evaluate(() => {
+        const mv = PCF.matchviz.active();
+        return !!(mv && mv.state && mv.state().paused);
+      });
+      if (injPaused) {
+        if (await page.locator('.mviz__panel:not([hidden])').count()) {
+          await page.locator('[data-action="viz-changes"]').first().click().catch(() => {});
+          await page.waitForTimeout(100);
+        }
+        await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+        await page.waitForTimeout(140);
+      }
+      await page.waitForFunction(() => {
+        const inj = document.querySelector('.mviz__inj');
+        return !inj || inj.hidden || !inj.textContent.trim();
+      }, { timeout: 4300 }).catch(() => {});
+      await page.evaluate(() => { const mv = PCF.matchviz.active(); if (mv && !mv.state().paused) mv.pause(); });
+      await page.waitForFunction(() => {
+        const img = document.querySelector('.mviz__sp img.mviz__pen-photo');
+        return !img || (img.complete && img.naturalWidth > 0);
+      }, { timeout: 1800 }).catch(() => {});
+      await page.waitForTimeout(240);
+      console.log(`[${tag}] falta capturada: ${JSON.stringify(hit.setpiece || {})}`);
     }
   }
 

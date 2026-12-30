@@ -1,6 +1,59 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-51/PI-13 falta directa jugada (sesión 91)
+
+**Hecho**: la falta fuera del área del partido interactivo deja de ser una
+posesión resucitada en el punto. Ahora es un libre jugado con la gramática
+visual de PCF5: pausa de colocación, banner «Falta directa», carta del
+lanzador, barrera, portero y compañeros ofrecidos; el balón solo vuelve a
+vivir cuando alguien lo golpea.
+
+- Lanzador real de la pizarra: `app.js` entrega al visor los designados
+  `fki`/`fkd` que siguen en el campo. La elección respeta la lateralidad de
+  la falta, degrada primero al otro especialista y solo después al mejor
+  oficio disponible; el infractor nunca ejecuta su propia infracción y una
+  expulsión/sustitución no deja un ejecutante fantasma.
+- Tableau compuesto en `matchviz`: el ejecutante queda junto al balón y
+  controlado si es del usuario; la zaga defensora forma una barrera real de
+  3-4 hombres entre balón y portería, el portero se coloca y los compañeros
+  se ofrecen. La carta usa foto real o `no_player.jpg`, sin muñeco ni formulario.
+- Golpeo jugado: con el usuario, la tecla de pase juega corto hacia el
+  compañero ofrecido y la de tiro carga el disparo directo orientado arriba/
+  abajo. El rival ligero decide corto/directo y ejecuta solo tras la pausa.
+  TI/FE gobiernan el disparo, PA/CA la salida corta y PO el alcance del
+  portero; no hay receptor ni gol decretados.
+- Barrera con consecuencia: la gracia del balón ya no dura más que el vuelo
+  hasta el muro. El disparo puede blocar en un hombre de barrera, superarla
+  por el hueco o llegar a la resolución de línea —gol, parada/rechace, palo,
+  fuera y saque de puerta— y después seguir vivo. `wallBlockP`, `wallContact`,
+  blocker y número de barrera quedan en la observabilidad terminal.
+- Integración oficial: `liveArcadeFreekick` certifica en el acta el gol de
+  falta directa nacido en el campo. El del usuario conserva pid real para
+  crónica, Pichichi y matchStats; el del rival ligero entra como gol oficial
+  de su equipo cuando el lanzamiento ya se jugó. Nuevas claves i18n ×7.
+- Harness endurecido sin falsear juego: el fixture de lesiones presta params
+  mínimos a quien nace sin ellos y los restaura, los libres sin parte se
+  juegan cortos rápido para no quemar la ventana, la caza PI-10 queda acotada
+  por intentos causales y las mediciones tardías de palo/apoyo/corte/córner
+  usuario comparten la corrida limpia de PI-12. También quedó corregida la
+  captura cuando la misma entrada produce parte médico: se sale de la parada
+  real y la carta de lesión desaparece antes de pausar la foto del libre.
+
+**Verificación**: `node tools/visual/smoke-partido-interactivo.mjs
+http://127.0.0.1:5199/ 7` → **0 fallos / 0 errores de consola**
+(`logs/pi13-smoke-final7.log`). La cadena completa quedó jugada: lesión del
+usuario al 21.2 con sustitución real, libre manual de Darío Silva a 21.1 m
+bloqueado por `r3` en barrera de 4 (`wallContact`, `wallBlockP` 0.42), libre
+rival automático corto `r10→r4`, expulsión por segunda amarilla, córner del
+usuario, saques de puerta de ambos lados, integración en clasificación/
+Pichichi/matchStats y persistencia del parte. `npm test` 171/171;
+`npm run build` OK.
+
+**Capturas**: revisadas en 1920/1440:
+`capturas/f51-interactivo-falta-{1920,1440}.png`. Tarea **POR APROBAR** a
+espera del OK del usuario.
+
 ## 2026-12-30 — F-50/PI-12 saque de puerta/portero jugado (sesión 90)
 
 **Hecho**: el saque de puerta del partido interactivo deja de ser una
