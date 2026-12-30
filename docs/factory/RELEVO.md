@@ -1,4 +1,53 @@
 # RELEVO — estado de la software factory
+Actualizado: 2026-12-30 (sesión 88 — **F-48/PI-10 POR APROBAR**: lesiones
+nacidas de entradas; harness verde 0 fallos/0 errores, tests 171/171,
+build OK, capturas listas).
+
+## Estado
+
+**F-48/PI-10 cerrada y POR APROBAR** (a falta del OK del usuario a las
+capturas `capturas/f48-interactivo-lesion-{1920,1440}.png`). No queda
+nada a medias.
+
+**Qué quedó implementado** (detalle en BACKLOG F-48 y RESUMEN):
+- Riesgo causal de lesión tras la falta del interactivo: la geometría de
+  la entrada (por detrás, velocidad relativa, entrada máxima, EN del
+  infractor) fija la severity; el cuerpo del golpeado (CA/EN) inclina la
+  probabilidad acotada (0.28 falta normal / 0.42 hard). Sin violencia
+  medible no hay parte. La falta se narra antes que el parte.
+- Cadena del usuario: pausa médica con carta real (foto/no_player, tipo
+  y semanas traducidos en 7 idiomas), panel de Cambios como vía honesta,
+  sustitución real por `liveSub` y merma física ×0.58 con marca
+  `.mviz__hurt` si el míster lo deja seguir.
+- Integración oficial: `liveArcadeInjury` aplica la baja por la vía de
+  enfermería con su banda de médico, el preventivo de familia puede
+  frenarla en susto, guarda anti-duplicado del sorteo genérico y
+  persistencia post-partido (fuera del once, parte, noticia, crónica).
+- Rival ligero con la misma consecuencia visible: retirada y sustitución
+  desde su banquillo materializado con tope reglamentario de relevos.
+- Harness PI-10 verde en partido completo compartido con todas las
+  secciones anteriores. Fixture de fragilidad aplicado antes de montar
+  y params vivos en el modelo del visor (la restauración no contamina).
+  Captura `pi10` jugada por teclado en las dos resoluciones.
+
+**Verificación**: `node tools/visual/smoke-partido-interactivo.mjs
+http://localhost:5175` → 0 fallos / 0 errores de consola · `npm test`
+171/171 · `npm run build` OK · capturas revisadas (banner/carta/pausa/
+panel en las dos resoluciones; lesión real jugada, no decretada).
+
+**Siguiente paso exacto**: no hay tarea PENDIENTE materializada en la
+cola; las fases PV/PI anteriores siguen POR APROBAR del usuario. Al abrir
+la próxima sesión: leer PRIORIDAD-VISUAL.md y BACKLOG; si el usuario no
+ha dictado nueva prioridad, continuar la fase PI materializando antes el
+siguiente slice. Candidatos naturales: córners y saques de banda jugados
+(ya hay contadores y reinicios simples), libres directos jugados, o
+presentación de eventos con flashes/fotos tipo gol. OJO: el harness del
+interactivo ya dura ~10 minutos de partido real; los slices nuevos deben
+compartir partido en vez de alargarlo sin control.
+
+## Relevo anterior
+
+# RELEVO — estado de la software factory
 Actualizado: 2026-12-30 (sesión 87 — **F-47/PI-9 POR APROBAR**: penalti
 jugado dentro del área; harness verde 0 fallos/0 errores, tests 171/171,
 build OK).

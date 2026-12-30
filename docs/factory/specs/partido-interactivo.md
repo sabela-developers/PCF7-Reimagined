@@ -293,3 +293,48 @@ Criterio jugable: una entrada faltosa dentro del área produce el lanzamiento
 rival lo ejecuta; gol/parada/fuera y la crónica oficial coinciden.
 `smoke-partido-interactivo.mjs` debe probar la detección dentro/fuera, la
 presentación, un lanzamiento real y la integración en marcador/crónica.
+
+## PI-10 — lesiones nacidas de entradas (2026-12-30)
+
+Referencia obligatoria: la evidencia PCF5 conservada en `PCFutbol-preserve`.
+El original documenta la cadena FALTA→CAMBIO como suceso del partido —la
+pantalla de sustitución aparece por lesión/expulsión— y conserva SFX de
+LESION junto a las tarjetas (`PCF5-log` 2026-11-09/12/13: overlay de cambio
+intermitente según lesión/expulsión; 2026-11-12: «Lesión ya vista»; sfx
+`Pen*/Les*`). En nuestro PI-7 la falta ya nace de la entrada, pero el golpe
+solo produce libre/penalti y disciplina: este slice convierte la dureza en
+riesgo físico real.
+
+Reglas del slice:
+
+1. **Riesgo causal, no lotería suelta**: solo las faltas jugadas pueden
+   lesionar en el interactivo. La probabilidad crece con severidad,
+   entrada dura/por detrás y velocidad relativa; CA/EN del receptor y la
+   prevención médica existente mitigan. Una entrada limpia o un simple
+   contacto nunca producen parte.
+2. **Consecuencia inmediata en el campo**: el lesionado queda caído o
+   visiblemente mermado (ritmo castigado y sin entrada/regate completo)
+   hasta que el míster lo sustituye. Si el lesionado es rival ligero, la
+   IA lo retira por un suplente visible cuando lo tiene; si no, sufre la
+   misma merma. No hay teleporte de balón ni curación mágica.
+3. **Parada médica y cambio honesto**: la jugada se detiene tras la falta,
+   aparece una placa/carta de lesión con foto real o `no_player.jpg` y, si
+   es jugador del usuario, el partido queda pausado con el panel de
+   cambios disponible. El relevo usa la vía real `liveSub` — mismo tope,
+   mismos inhabilitados, sin sustituciones extra reglamentarias.
+4. **Integración oficial**: si el lesionado es del usuario, la baja nace
+   en el acto con tipo/semanas reales del sistema de enfermería (misma
+   distribución y prevención por familia), entra en noticias/feed del
+   médico y queda en crónica del partido. El sorteo genérico post-partido
+   no puede volver a lesionar al mismo jugador en esa jornada.
+5. **Observabilidad**: `state().arcade` expone `injury`/`lastInjury`
+   (víctima, infractor, severidad, probabilidad, tipo/semanas si el parte
+   ya existe, lado, estado) y contadores por equipo suficientes para que
+   el harness lo juegue end-to-end.
+
+Criterio jugable: una entrada faltosa dura puede producir la lesión; el
+partido se para, la carta identifica al jugador, el usuario puede sustituir
+por la vía real y el parte aparece en enfermería/crónica; un jugador que
+sigue golpeado corre peor. `smoke-partido-interactivo.mjs` debe probar la
+probabilidad causal, la presentación, la sustitución real y la persistencia
+oficial.

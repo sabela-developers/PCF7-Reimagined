@@ -574,21 +574,25 @@ PCF.matchviz = (() => {
         const med = d && d.p && Number(d.p.med);
         return clamp(Number.isFinite(med) && med > 0 ? med : 70, 35, 99);
       };
+      /* PI-10: el lesionado que sigue en el campo no se cura por arte de
+         visor — corre castigado y sus gestos finos (regate/entrada) bajan
+         hasta que el míster lo retira. */
+      const hurtMul = d => d && d.hurt ? 0.58 : 1;
       const veMul = d => clamp(0.84 + (attrOf(d, 'VE') - 70) / 115, 0.78, 1.18);
-      const walkOf = d => ARC_SPD.walk * veMul(d);
-      const sprintOf = d => ARC_SPD.sprint * veMul(d);
-      const chaseOf = d => ARC_SPD.chase * veMul(d);
+      const walkOf = d => ARC_SPD.walk * veMul(d) * hurtMul(d);
+      const sprintOf = d => ARC_SPD.sprint * veMul(d) * hurtMul(d);
+      const chaseOf = d => ARC_SPD.chase * veMul(d) * hurtMul(d);
       const passSpeedOf = d => ARC_SPD.pass * clamp(0.86 + (attrOf(d, 'PA') - 70) / 115, 0.82, 1.16);
       const shotSkillOf = d => (attrOf(d, 'TI') * 0.62 + attrOf(d, 'FE') * 0.38);
       const shotErrOf = d => clamp(1.24 - (shotSkillOf(d) - 62) / 58, 0.58, 1.32);
       const stealRadiusOf = (att, holder) => clamp(1.16 + (attrOf(att, 'EN') - 70) / 105 - (attrOf(holder, 'AG') - 70) / 150, 0.92, 1.62);
       const keeperReachOf = gk => clamp((attrOf(gk, 'PO') - 70) / 85, -0.18, 0.34);
-      const dribbleSkillOf = d => attrOf(d, 'AG') * 0.58 + attrOf(d, 'CA') * 0.22 + attrOf(d, 'VE') * 0.2;
+      const dribbleSkillOf = d => (attrOf(d, 'AG') * 0.58 + attrOf(d, 'CA') * 0.22 + attrOf(d, 'VE') * 0.2) * hurtMul(d);
       const defenderSkillOf = d => attrOf(d, 'EN') * 0.72 + attrOf(d, 'VE') * 0.28;
       /* PI-7: la entrada es otro perfil contextual (Tackling/Composure del
          simulador de referencia), no el mismo número del regate. EN manda,
          VE ayuda a llegar y CA evita la entrada desesperada. */
-      const tackleSkillOf = d => attrOf(d, 'EN') * 0.68 + attrOf(d, 'VE') * 0.18 + attrOf(d, 'CA') * 0.14;
+      const tackleSkillOf = d => (attrOf(d, 'EN') * 0.68 + attrOf(d, 'VE') * 0.18 + attrOf(d, 'CA') * 0.14) * hurtMul(d);
       const protectSkillOf = d => attrOf(d, 'AG') * 0.52 + attrOf(d, 'CA') * 0.32 + attrOf(d, 'VE') * 0.16;
       const sideTag = side => side === userSide ? 'u' : 'r';
       const dotSpeed = d => Math.hypot(d.vx || 0, d.vy || 0);
@@ -622,6 +626,12 @@ PCF.matchviz = (() => {
       penEl.className = 'mviz__pen';
       penEl.hidden = true;
       host.appendChild(penEl);
+      /* PI-10: carta médica sobre el césped — misma gramática visual que
+         el penalti de PCF5, con banner y foto real/no_player. */
+      const injEl = document.createElement('div');
+      injEl.className = 'mviz__pen mviz__inj';
+      injEl.hidden = true;
+      host.appendChild(injEl);
       const ti = (key, params) => window.PCF && PCF.i18n ? PCF.i18n.t(key, params || {}) : key;
       const st = {
         held: {}, ctl: null, holder: null, poss: 'free',
@@ -632,10 +642,12 @@ PCF.matchviz = (() => {
         dribbleCd: 0, dribble: null, lastDribble: null,
         pendingTackle: null, lastTackle: null, foul: null, books: new Map(), sentOff: [],
         penalty: null, lastPenalty: null,
+        injury: null, lastInjury: null,
         stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0, autoSel: 0, dribbles: 0, dribbleWon: 0, dribbleLost: 0, dribbleFree: 0,
           tacklesU: 0, tacklesR: 0, tackleWonU: 0, tackleWonR: 0, tackleLostU: 0, tackleLostR: 0,
           foulsU: 0, foulsR: 0, yellowU: 0, yellowR: 0, redU: 0, redR: 0,
-          pensU: 0, pensR: 0, penGoalsU: 0, penGoalsR: 0, penFailsU: 0, penFailsR: 0 },
+          pensU: 0, pensR: 0, penGoalsU: 0, penGoalsR: 0, penFailsU: 0, penFailsR: 0,
+          injuriesU: 0, injuriesR: 0, injurySubsR: 0, maxInjurySubsR: 0 },
         ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
       /* Traza breve de la capa para el harness (jugada verificable). */
@@ -667,6 +679,14 @@ PCF.matchviz = (() => {
         }
         st.sentOff.push({ ...rec });
         trc('expulsion');
+      };
+      /* Sustitución real del usuario: el parte visual deja de estar
+         «en campo» y la observabilidad lo firma como substituido. */
+      st.onSubDot = (d, outId) => {
+        const pid = outId != null ? String(outId) : (d && d.p && d.p.id != null ? String(d.p.id) : null);
+        if (!pid) return;
+        if (st.injury && String(st.injury.victim) === pid) st.injury.status = 'substituted';
+        if (st.lastInjury && String(st.lastInjury.victim) === pid) st.lastInjury.status = 'substituted';
       };
       /* Respiro tras robar: 1s de gracia para el usuario, medio paso para
          el rival — el robo instantáneo sobre el recién llegado amargaba. */
@@ -818,6 +838,28 @@ PCF.matchviz = (() => {
           rel, holderSpeed: hs,
           timing: clamp(1 - Math.abs(dist - 1.9) / 1.8, 0, 1),
         };
+      };
+      const notePressGeom = (def, h) => {
+        if (!def || !h) return;
+        const gg = tackleGeom(def, h);
+        /* En distancia degenerada el vector portador→defensor ya no
+           orienta nada; el último tramo legible es la verdad de la
+           entrada. No vale conservar cualquier frame: pegado al cuerpo
+           la orientación rota por ruido y una persecución por la espalda
+           podía quedar falsamente frontal. Se guarda el tramo más
+           peligroso legible — espalda y velocidad pesan más que un
+           roce frontal — hasta que el zarpazo resuelve o el defensor
+           cambia de presa. */
+        if (gg.dist > 1.05 && gg.dist < 6.2) {
+          const risk = gg.behind * 1.7 + gg.rel / 18 + gg.frontal * 0.25;
+          const old = def.pressG;
+          if (!old || old.victim !== h || (old.risk || 0) < risk || gg.dist > 4.8) {
+            def.pressG = {
+              victim: h, frontal: gg.frontal, behind: gg.behind,
+              timing: gg.timing, rel: gg.rel, dist: gg.dist, risk,
+            };
+          }
+        }
       };
       const tacklePid = d => d && d.p && d.p.id != null ? d.p.id : null;
       const foulBookKey = d => `${d.side}:${tacklePid(d) || ('slot' + d.slot)}`;
@@ -1036,6 +1078,143 @@ PCF.matchviz = (() => {
           if (pen.doneT <= 0) closePenalty();
         }
       };
+      /* ---------- PI-10: lesión nacida de la entrada ----------
+         El riesgo se calcula en la misma geometría de la falta: no es la
+         lotería genérica de post-partido. CA/EN del receptor protegen el
+         cuerpo; entrada por detrás, velocidad relativa y dureza geométrica
+         empujan el riesgo. */
+      const hideInjuryCard = () => { injEl.hidden = true; injEl.className = 'mviz__pen mviz__inj'; injEl.innerHTML = ''; };
+      const showInjuryCard = (victim, rec) => {
+        injEl.innerHTML = '';
+        injEl.className = 'mviz__pen mviz__inj' + (rec.victimUser ? ' is-user' : ' is-rival');
+        const banner = document.createElement('b');
+        banner.className = 'mviz__pen-banner';
+        banner.textContent = ti('Lesión');
+        const card = document.createElement('span');
+        card.className = 'mviz__pen-card';
+        const img = document.createElement('img');
+        img.className = 'mviz__pen-photo';
+        const qid = victim && victim.p && victim.p.qid;
+        img.src = qid ? `media/jugadores/${qid}.webp` : 'img/no_player.jpg';
+        img.alt = '';
+        img.onerror = () => { img.onerror = null; img.src = 'img/no_player.jpg'; };
+        const txt = document.createElement('span');
+        txt.className = 'mviz__pen-name';
+        txt.textContent = victim && victim.p && victim.p.name ? victim.p.name : '';
+        const detail = document.createElement('small');
+        const typeTxt = rec.typeName ? ti(rec.typeName) : ti('Lesión');
+        detail.textContent = typeTxt + (rec.weeks ? ` · ${ti('{n} sem.', { n: rec.weeks })}` : '');
+        txt.appendChild(detail);
+        card.appendChild(img);
+        card.appendChild(txt);
+        injEl.appendChild(banner);
+        injEl.appendChild(card);
+        injEl.hidden = false;
+      };
+      const hurtMark = d => {
+        if (!d || !d.el) return null;
+        let x = d.el.querySelector('.mviz__hurt');
+        if (!x) {
+          x = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          x.setAttribute('d', 'M -2.15 -2.15 L 2.15 2.15 M 2.15 -2.15 L -2.15 2.15');
+          x.setAttribute('class', 'mviz__hurt');
+          d.el.appendChild(x);
+        }
+        return x;
+      };
+      const setHurt = (d, rec) => {
+        if (!d) return;
+        d.hurt = { since: Math.round(min * 10) / 10, type: rec.type || 'golpe', weeks: rec.weeks || 0 };
+        d.beaten = Math.max(d.beaten || 0, 1.25);
+        hurtMark(d);
+      };
+      const clearHurt = d => {
+        if (!d) return;
+        d.hurt = null;
+        const x = d.el && d.el.querySelector('.mviz__hurt');
+        if (x) x.remove();
+      };
+      const rivalBench = (((rivalSide === 'h' ? model.home : model.away) || {}).bench || []).slice();
+      const maxRivalSubs = opts.arcade && Number.isFinite(Number(opts.arcade.maxSubs))
+        ? Math.max(0, Number(opts.arcade.maxSubs)) : 5;
+      let rivalInjurySubs = 0;
+      st.stats.maxInjurySubsR = maxRivalSubs;
+      const replaceDotPlayer = (d, np) => {
+        if (!d || !np) return false;
+        const old = d.p && d.p.id != null ? d.p.id : null;
+        if (old != null) pidMap.delete(String(old));
+        d.p = np;
+        if (np.id != null) pidMap.set(String(np.id), d);
+        let tt = d.el.querySelector('title');
+        if (np.name) {
+          if (!tt) { tt = document.createElementNS('http://www.w3.org/2000/svg', 'title'); d.el.appendChild(tt); }
+          tt.textContent = np.name;
+        } else if (tt) tt.remove();
+        return true;
+      };
+      const retireHurtRival = d => {
+        if (!d || sideTag(d.side) !== 'r' || !rivalBench.length || rivalInjurySubs >= maxRivalSubs) return false;
+        const ix = rivalBench.findIndex(p => p.pos === d.line);
+        const np = rivalBench.splice(ix >= 0 ? ix : 0, 1)[0];
+        if (!np) return false;
+        rivalInjurySubs++;
+        clearHurt(d);
+        replaceDotPlayer(d, np);
+        spawnFx(d.x, d.y, '#4ade80', 1.4, 5.6, 1.0);
+        trc('cambio-lesion');
+        return true;
+      };
+      const injuryChanceFor = (victim, severity, gg, hard) => {
+        const body = attrOf(victim, 'CA') * 0.62 + attrOf(victim, 'EN') * 0.38;
+        /* El roce o la falta táctica insignificante no escriben parte
+           médico ni en cuerpos de cristal: sin violencia medible no hay
+           lesión. A partir de ese umbral la fragilidad sí inclina la balanza. */
+        if ((severity || 0) < 0.12) return 0;
+        /* Una falta normal deja el susto en excepción; la entrada por
+           detrás a velocidad lo convierte en riesgo real. Los cuerpos
+           frágiles (CA/EN bajos) sí pagan de verdad, pero ni ellos hacen
+           de cada patada un parte — el fútbol tampoco es una carnicería. */
+        return clamp(0.012 + severity * 0.11 + gg.behind * 0.035 + gg.rel / 420 + (hard ? 0.04 : 0) - (body - 70) / 210, 0, hard ? 0.42 : 0.28);
+      };
+      const rollArcadeInjury = (def, victim, gg, manual, hard, severity) => {
+        const chance = injuryChanceFor(victim, severity, gg, hard);
+        if (rnd() >= chance) return null;
+        const victimUser = sideTag(victim.side) === 'u';
+        const roll = {
+          offender: tacklePid(def), victim: tacklePid(victim),
+          offenderUser: sideTag(def.side) === 'u', victimUser,
+          name: victim.p && victim.p.name ? victim.p.name : '',
+          severity: Math.round(severity * 100) / 100,
+          chance: Math.round(chance * 100) / 100,
+          behind: gg.behind, rel: gg.rel, hard: !!hard, manual: !!manual,
+          min: Math.round(min * 10) / 10,
+        };
+        const official = opts.arcade && typeof opts.arcade.onInjury === 'function'
+          ? opts.arcade.onInjury({ ...roll }, min)
+          : null;
+        if (official && official.prevented) {
+          st.lastInjury = { ...roll, ...official, t: 4.5, status: 'prevented', prevention: official.prevention || 0 };
+          delete st.lastInjury.event;
+          trc('lesion-evitada');
+          return st.lastInjury;
+        }
+        if (official && official.already) return null;
+        const rec = { ...roll, ...(official || {}) };
+        delete rec.event;
+        rec.status = 'hurt'; rec.t = 4.2;
+        st.injury = rec;
+        st.lastInjury = { ...rec, t: 8.5 };
+        st.stats[victimUser ? 'injuriesU' : 'injuriesR']++;
+        setHurt(victim, rec);
+        showInjuryCard(victim, rec);
+        spawnFx(victim.x, victim.y, '#f97316', 1.2, 6.6, 1.2);
+        if (!victimUser && retireHurtRival(victim)) {
+          rec.status = st.lastInjury.status = 'substituted';
+          st.stats.injurySubsR = rivalInjurySubs;
+        }
+        trc('lesion');
+        return rec;
+      };
       const commitFoul = (def, h, g, manual, hard) => {
         const offTag = sideTag(def.side) === 'u' ? 'U' : 'R';
         const vicTag = sideTag(h.side);
@@ -1076,6 +1255,9 @@ PCF.matchviz = (() => {
             card, second, severity: Math.round(severity * 100) / 100,
           }, min);
         }
+        /* La consecuencia física se certifica después de la infracción:
+           en la crónica se lee FALTA → parte médico, nunca al revés. */
+        rollArcadeInjury(def, h, g, manual, hard, severity);
         return { card, second, severity, penalty: inBox.inside };
       };
       const resolveTackle = (def, h, manual, g0) => {
@@ -1086,9 +1268,13 @@ PCF.matchviz = (() => {
            vector de aproximación y el míster decide el momento; en el
            contacto los cuerpos ya están superpuestos. Distancia y
            velocidad sí se resuelven en el instante final. */
-        const g = g0 ? { ...gl, frontal: g0.frontal, behind: g0.behind, timing: g0.timing } : gl;
+        const g = g0 ? { ...gl, frontal: g0.frontal, behind: g0.behind, timing: g0.timing, rel: Math.max(gl.rel, g0.rel || 0) } : gl;
+        if (def) def.pressG = null;
         const skill = tackleSkillOf(def), hold = protectSkillOf(h);
-        const hard = !!(manual && g.behind > 0.42 && g.rel > 7);
+        /* La dureza es geométrica, no una etiqueta del mando: una contención
+           de la IA que llega por detrás a toda velocidad es tan peligrosa
+           como la entrada manual. `manual` solo queda en observabilidad. */
+        const hard = !!(g.behind > 0.42 && g.rel > 7);
         let clean = clamp(0.56 + (skill - hold) / 95 + g.frontal * 0.08 - g.behind * 0.12 - g.rel * 0.006 + g.timing * 0.06, 0.16, 0.84);
         let foul = clamp(0.07 + g.behind * 0.17 + g.rel * 0.007 + (hard ? 0.24 : 0) + (72 - attrOf(def, 'EN')) / 430, 0.03, hard ? 0.86 : 0.38);
         if (clean + foul > 0.94) foul = Math.max(0.03, 0.94 - clean);
@@ -1102,6 +1288,7 @@ PCF.matchviz = (() => {
           dist: Math.round(g.dist * 100) / 100, behind: Math.round(g.behind * 100) / 100,
           frontal: Math.round(g.frontal * 100) / 100, rel: Math.round(g.rel * 10) / 10,
           offender: tacklePid(def), victim: tacklePid(h),
+          offenderUser: sideTag(def.side) === 'u', victimUser: sideTag(h.side) === 'u',
         };
         if (result === 'clean') {
           st.stats['tackleWon' + tag]++;
@@ -1135,6 +1322,17 @@ PCF.matchviz = (() => {
         if (st.holder !== h || st.poss !== sideTag(h.side)) return false;
         const g = tackleGeom(def, h);
         if (g.dist > (manual ? 5.8 : 2.55)) return false;
+        /* La contención automática llega a contacto sostenido antes de
+           zafar: si medimos solo ese instante los cuerpos ya están
+           superpuestos y la entrada sale siempre frontal, angular 0 y
+           velocidad 0 — una mentira geométrica. Por eso la IA va
+           guardando el último tramo no degenerado de aproximación y la
+           resolución hereda ese ángulo/velocidad de arranque. */
+        const pg = !manual && def.pressG && def.pressG.victim === h ? def.pressG : null;
+        const gStart = pg ? {
+          frontal: pg.frontal, behind: pg.behind, timing: pg.timing,
+          rel: Math.max(g.rel, pg.rel || 0),
+        } : { frontal: g.frontal, behind: g.behind, timing: g.timing, rel: g.rel };
         /* La entrada automática es una decisión de contención, no un
            zarpazo en cada frame de contacto; la manual sigue siendo más
            ágil porque el riesgo lo asume el míster. */
@@ -1142,7 +1340,7 @@ PCF.matchviz = (() => {
         const tag = sideTag(def.side) === 'u' ? 'U' : 'R';
         st.stats['tackles' + tag]++;
         def.pressT = 0;
-        st.pendingTackle = { d: def, h, t: 0.14, manual: !!manual, g0: { frontal: g.frontal, behind: g.behind, timing: g.timing } };
+        st.pendingTackle = { d: def, h, t: 0.14, manual: !!manual, g0: gStart };
         st.lastTackle = {
           result: 'lunge', t: 0.5, manual: !!manual,
           offender: tacklePid(def), victim: tacklePid(h),
@@ -1302,6 +1500,8 @@ PCF.matchviz = (() => {
         if (st.lastDribble) { st.lastDribble.t -= dt; if (st.lastDribble.t <= 0) st.lastDribble = null; }
         if (st.lastTackle) { st.lastTackle.t -= dt; if (st.lastTackle.t <= 0) st.lastTackle = null; }
         if (st.lastPenalty) { st.lastPenalty.t -= dt; if (st.lastPenalty.t <= 0) st.lastPenalty = null; }
+        if (st.injury) { st.injury.t -= dt; if (st.injury.t <= 0) { st.injury = null; hideInjuryCard(); } }
+        if (st.lastInjury) { st.lastInjury.t -= dt; if (st.lastInjury.t <= 0) st.lastInjury = null; }
         dots.forEach(d => {
           if (d.beaten) d.beaten = Math.max(0, d.beaten - dt);
           if (d.tackleCd) d.tackleCd = Math.max(0, d.tackleCd - dt);
@@ -1338,6 +1538,7 @@ PCF.matchviz = (() => {
               return;
             }
             const taker = nearest(side === 'u' ? mates() : rivalsOf(), ball.x, ball.y, st.foul.offender);
+            st.restart = { k: 'libre', side, offender: tacklePid(st.foul.offender), victim: tacklePid(st.foul.victim) };
             st.foul = null;
             if (side === 'u') gainU(taker, true); else gainR(taker, true);
           } else return;
@@ -1561,9 +1762,19 @@ PCF.matchviz = (() => {
             /* La entrada se juega contra el cuerpo del portador; medirla
                contra el balón adelantado dejaba a los rivales sin llegar
                nunca al umbral. */
+            notePressGeom(d, st.holder);
             const close = !d.beaten && Math.hypot(d.x - st.holder.x, d.y - st.holder.y) < stealRadiusOf(d, st.holder);
             d.pressT = close ? (d.pressT || 0) + dt : 0;
-            if (close && d.pressT > 0.28) startTackle(d, st.holder, false);
+            /* Un defensor ya superado no espera pasivamente a que el
+               delantero se pase media vida pegado a él: si el tramo de
+               aproximación guardado fue peligroso (espalda/velocidad),
+               reacciona en décimas. Si solo es un roce frontal lento,
+               sigue siendo contención paciente. Sin este reflejo el sprint
+               cruzaba el radio de robo en dos frames y la entrada rival
+               casi nunca existía — la lesión tampoco. */
+            const risk = d.pressG && d.pressG.victim === st.holder ? (d.pressG.risk || 0) : 0;
+            const react = risk > 2.05 ? 0.07 : risk > 1.25 ? 0.15 : 0.28;
+            if (close && d.pressT > react) startTackle(d, st.holder, false);
           });
           /* Desmarque de apoyo (PI-3): en campo rival un compañero
              adelantado rompe hacia el área — el pase direccional tiene
@@ -1607,6 +1818,7 @@ PCF.matchviz = (() => {
           if (rs) { rs.arcLock = true; moveTo(rs, ownGoalX + mir * 10, 31 + (rs.slot % 2 ? -8 : 8), ARC_SPD.rcarry * veMul(rs) * dt); st.ai.rsupport = true; }
           if (st.stealCd <= 0) {
             chasers.forEach(d => {
+              notePressGeom(d, h);
               const close = !d.beaten && Math.hypot(d.x - h.x, d.y - h.y) < stealRadiusOf(d, h);
               d.pressT = close ? (d.pressT || 0) + dt : 0;
               if (close && d.pressT > 0.3) startTackle(d, h, false);
@@ -1683,6 +1895,17 @@ PCF.matchviz = (() => {
             taker: tacklePid(st.penalty.kicker), keeper: tacklePid(st.penalty.keeper),
           } : null,
           lastPenalty: st.lastPenalty ? { ...st.lastPenalty } : null,
+          injury: st.injury ? { ...st.injury } : null,
+          lastInjury: st.lastInjury ? { ...st.lastInjury } : null,
+          hurtU: mates().concat(keeperOf(userSide) ? [keeperOf(userSide)] : []).filter(d => !!d.hurt).map(d => tacklePid(d)),
+          hurtR: rivalsOf().concat(keeperOf(rivalSide) ? [keeperOf(rivalSide)] : []).filter(d => !!d.hurt).map(d => tacklePid(d)),
+          hurtDetail: mates().concat(keeperOf(userSide) ? [keeperOf(userSide)] : [], rivalsOf(), keeperOf(rivalSide) ? [keeperOf(rivalSide)] : [])
+            .filter(d => d && d.hurt).map(d => ({
+              id: tacklePid(d), user: sideTag(d.side) === 'u', since: d.hurt.since,
+              type: d.hurt.type, weeks: d.hurt.weeks,
+              speedMul: Math.round(hurtMul(d) * 100) / 100,
+              walk: Math.round(walkOf(d) * 10) / 10, sprint: Math.round(sprintOf(d) * 10) / 10,
+            })),
           sentOff: st.sentOff.map(x => ({ ...x })),
           playersU: mates().length + (keeperOf(userSide) ? 1 : 0),
           playersR: rivalsOf().length + (keeperOf(rivalSide) ? 1 : 0),
@@ -1716,6 +1939,8 @@ PCF.matchviz = (() => {
             pensU: st.stats.pensU, pensR: st.stats.pensR,
             penGoalsU: st.stats.penGoalsU, penGoalsR: st.stats.penGoalsR,
             penFailsU: st.stats.penFailsU, penFailsR: st.stats.penFailsR,
+            injuriesU: st.stats.injuriesU, injuriesR: st.stats.injuriesR,
+            injurySubsR: rivalInjurySubs, maxInjurySubsR: maxRivalSubs,
           },
           trace: st.trace.slice(-12),
         };
@@ -1876,6 +2101,12 @@ PCF.matchviz = (() => {
            el resto del partido con liveRetract). */
         if (play && play.moves.has(d)) endPlay(false);
         pidMap.delete(String(outId));
+        if (d.hurt) {
+          d.hurt = null;
+          const hx = d.el && d.el.querySelector('.mviz__hurt');
+          if (hx) hx.remove();
+        }
+        if (arc && typeof arc.onSubDot === 'function') arc.onSubDot(d, outId);
         d.p = inP || { id: null, name: null };
         if (d === lastTag) lastTag = null;   // la placa se repinta con el entrante
         if (inP && inP.id != null) pidMap.set(String(inP.id), d);

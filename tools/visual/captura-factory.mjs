@@ -139,6 +139,10 @@
          comete la falta dentro, y la captura cae en la escena del
          lanzamiento — banner «Penalti», carta del lanzador y balón
          en el punto (F-47).
+         'pi10' = lesión real nacida de una entrada: carga jugada contra
+         la presión con el once físicamente frágil del fixture, y la
+         captura cae en la parada médica — carta Lesión, jugador golpeado
+         y panel de cambios abierto por la vía real (F-48).
          'partido' = SEGUIR → previa: el PANEL DE CONTROL PV-20 con el
          careo (ORDENADOR/TECLADO + teclas), la tira meta y los dos
          onces con fotos dentro del registro (la captura de PV-20).
@@ -1242,6 +1246,93 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     }
     if (!foul) console.log(`[${tag}] aviso: no hubo falta observable en la ventana de captura`);
     else console.log(`[${tag}] falta capturada: ${JSON.stringify(foul.lastTackle || {})}`);
+  }
+
+  if (prep === 'pi10') {
+    /* F-48: la captura no dibuja una lesión — juega la carga que la
+       provoca. El fixture fragiliza CA/EN del once (la especie física
+       que manda la spec) para que la ventana no dependa del azar de una
+       plantilla concreta; la entrada, la falta, el parte y la pausa son
+       los del motor. */
+    /* La fragilización debe ocurrir antes de montar: el visor copia los
+       params del once en su modelo y una cirugía posterior no llega a la capa. */
+    await page.evaluate(() => {
+      const L = PCF.league;
+      L.state.xi.forEach(id => {
+        const p = L.player(id);
+        if (p && p.params) { p.params.CA = 35; p.params.EN = 35; p.params.AG = 95; p.params.VE = 90; }
+      });
+    });
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    const full = () => page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state());
+    const arc = async () => (await full() || {}).arcade;
+    const steer = async (tx, ty, ms = 150) => {
+      const a = await arc();
+      if (!a || !a.ctlXY) return;
+      const dx = tx - a.ctlXY[0], dy = ty - a.ctlXY[1];
+      const ks = [];
+      if (dx > 0.9) ks.push('ArrowRight'); else if (dx < -0.9) ks.push('ArrowLeft');
+      if (dy > 0.9) ks.push('ArrowDown'); else if (dy < -0.9) ks.push('ArrowUp');
+      for (const k of ks) await page.keyboard.down(k);
+      await page.waitForTimeout(ms);
+      for (const k of ks.reverse()) await page.keyboard.up(k);
+    };
+    const recover = async () => {
+      const a = await arc();
+      if (!a || !a.ctlXY || !a.ball) return;
+      await steer(a.ball[0], a.ball[1], 220);
+    };
+    let inj = null;
+    const t0 = Date.now();
+    /* Misma caza jugada del harness: sprint pisado, llegada al último
+       tercio y órbita corta del presionante. La entrada/falta/parte los
+       decide el motor; el guion solo conduce. */
+    await page.keyboard.up('c').catch(() => {});
+    await page.keyboard.down('c').catch(() => {});
+    for (let cycle = 0; cycle < 420 && !inj && Date.now() - t0 < 125000; cycle++) {
+      const fs = await full();
+      const a = fs && fs.arcade;
+      if (!a) break;
+      if (a.lastInjury && a.lastInjury.victimUser && a.lastInjury.status === 'hurt') { inj = a.lastInjury; break; }
+      if (fs.paused) {
+        await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+        await page.waitForTimeout(130);
+        continue;
+      }
+      if (a.poss === 'u') {
+        if (a.ctl !== a.holder) {
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(90);
+          continue;
+        }
+        const press = (a.ai && a.ai.pressXY || []).map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) }))
+          .sort((x, y) => x.d - y.d);
+        const pr = press.length ? press[0] : null;
+        const fwd = a.side === 'h' ? 1 : -1;
+        const attackX = fwd > 0 ? a.ctlXY[0] : 100 - a.ctlXY[0];
+        if (attackX < 69) await steer(fwd > 0 ? 78 : 22, 31, 170);
+        else if (pr && pr.d < 5.6) {
+          const rx = a.ctlXY[0] - pr.p[0], ry = a.ctlXY[1] - pr.p[1];
+          const rd = Math.hypot(rx, ry) || 1;
+          const nx = rx / rd, ny = ry / rd;
+          const spin = Math.floor(cycle / 5) % 2 ? 1 : -1;
+          const tx = pr.p[0] + nx * 1.15 - ny * 3.4 * spin;
+          const ty = pr.p[1] + ny * 1.15 + nx * 3.4 * spin;
+          await steer(Math.max(3, Math.min(97, tx)), Math.max(3, Math.min(59, ty)), 105);
+        } else if (pr) await steer(pr.p[0], pr.p[1], 135);
+        else await page.waitForTimeout(150);
+      } else if (a.poss === 'r' || a.poss === 'free') await recover();
+      else await page.waitForTimeout(170);
+    }
+    await page.keyboard.up('c').catch(() => {});
+    if (!inj) console.log(`[${tag}] aviso: no hubo lesión observable en la ventana de captura`);
+    else {
+      await page.waitForTimeout(650);
+      console.log(`[${tag}] lesión capturada: ${inj.name || inj.victim} (${inj.typeName || 'lesión'})`);
+    }
   }
 
   if (prep === 'pi9') {

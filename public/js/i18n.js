@@ -1269,6 +1269,7 @@ PCF.i18n = (() => {
     "Esguince de tobillo": ["Distorsione alla caviglia", "Entorse de la cheville", "Knöchelverstauchung", "Skręcenie kostki", "Растяжение голеностопа", "足首の捻挫", "脚踝扭伤"],
     "Rotura fibrilar": ["Lesione fibrillare", "Déchirure musculaire", "Muskelfaserriss", "Naciągnięcie mięśnia", "Надрыв волокон", "肉離れ", "肌肉拉伤"],
     "Lesión de menisco": ["Lesione al menisco", "Lésion du ménisque", "Meniskusverletzung", "Uraz łąkotki", "Травма мениска", "半月板損傷", "半月板损伤"],
+    "Lesión de {p} en el {team}.": ["Infortunio di {p} nel {team}.", "Blessure de {p} dans les rangs de {team}.", "Verletzung von {p} bei {team}.", "Kontuzja {p} w zespole {team}.", "Травма {p} в команде «{team}».", "{team}の{p}が負傷。", "{team}球员{p}受伤。"],
     "Rotura de ligamentos": ["Rottura dei legamenti", "Rupture des ligaments", "Bänderriss", "Zerwanie więzadeł", "Разрыв связок", "靭帯断裂", "韧带撕裂"],
     "Seguro": ["Assicurazione", "Assurance", "Versicherung", "Ubezpieczenie", "Страховка", "保険", "保险"],
     "Contratar póliza": ["Stipula polizza", "Souscrire la police", "Police abschließen", "Wykup polisę", "Оформить страховку", "保険に入る", "购买保险"],

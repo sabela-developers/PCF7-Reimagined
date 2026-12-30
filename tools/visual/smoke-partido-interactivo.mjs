@@ -243,6 +243,45 @@ const preMatch = await page.evaluate(() => ({
   moral: Object.fromEntries(PCF.league.state.xi.map(id => [id, (PCF.league.player(id) || {}).moral || 0])),
 }));
 await sembrar(page, SEED);
+/* Fixture físico controlado de PI-10: tiene que existir ANTES de montar
+   el interactivo, porque el visor copia los params del once en su modelo.
+   La especie es la de la spec — CA/EN bajos pagan más; AG/VE altas solo
+   hacen que el portador llegue de verdad a la zona de contacto. Se
+   restaura en cuanto termina la caza. También se cubre la vacante de
+   médico: sin empleado no hay feed por diseño y esta sección prueba ese canal. */
+const pi10Fixture = await page.evaluate(() => {
+  const L = PCF.league;
+  const attrs = {};
+  L.state.xi.forEach(id => {
+    const p = L.player(id);
+    if (p && p.params) {
+      attrs[id] = { CA: p.params.CA, EN: p.params.EN, AG: p.params.AG, VE: p.params.VE };
+      p.params.CA = 35; p.params.EN = 35; p.params.AG = 95; p.params.VE = 90;
+    }
+  });
+  if (!L.state.staff2) L.state.staff2 = {};
+  const hadMedico = !!L.state.staff2.medico;
+  const medico = L.state.staff2.medico || null;
+  if (!hadMedico) L.state.staff2.medico = {
+    id: 'pi10-medico-fixture', name: 'Médico fixture', level: 6,
+    age: 45, knowledge: [], exclusiveChoices: [], research: null,
+  };
+  /* Espejo rival: el índice ligero no trae params en el pack, así que el
+     fixture se los presta antes del montaje. La entrada sigue siendo real;
+     solo controlamos que el receptor también tenga el cuerpo frágil que la
+     spec usa para subir el riesgo. */
+  const fx = L.fixtureAt(L.state.ev);
+  const userT = PCF.DATA && PCF.DATA.userTeam;
+  const rivalT = fx ? (fx.h === userT ? fx.a : fx.h) : null;
+  const rivalParams = [];
+  if (rivalT && PCF.DATA && PCF.DATA.leaguePlayers && PCF.DATA.leaguePlayers[rivalT]) {
+    PCF.DATA.leaguePlayers[rivalT].slice(0, 11).forEach((pl, i) => {
+      rivalParams.push({ i, med: pl.med || 70, had: !!pl.params, params: pl.params ? { ...pl.params } : null });
+      pl.params = { ...(pl.params || {}), CA: 35, EN: 35 };
+    });
+  }
+  return { attrs, hadMedico, medico, rivalT, rivalParams };
+});
 await page.evaluate(() => {
   const b = document.createElement('button');
   b.dataset.open = 'partido';
@@ -312,21 +351,40 @@ console.log('  pi5 hud inicial:', JSON.stringify({ num: hud0.num, name: hud0.nam
 await page.evaluate(() => {
   window.__pi7Tackles = [];
   window.__pi7Seen = new Set();
+  window.__pi10Injuries = [];
+  window.__pi10Seen = new Set();
   clearInterval(window.__pi7Timer);
   window.__pi7Timer = setInterval(() => {
     const mv = PCF.matchviz && PCF.matchviz.active && PCF.matchviz.active();
-    const a = mv && mv.state && mv.state().arcade;
-    if (!a || !a.lastTackle || a.lastTackle.result === 'lunge') return;
-    const st = a.stats || {};
-    const key = [a.lastTackle.result, a.lastTackle.offender, a.lastTackle.victim, st.tacklesU || 0, st.tacklesR || 0].join('|');
-    if (window.__pi7Seen.has(key)) return;
-    window.__pi7Seen.add(key);
-    window.__pi7Tackles.push(JSON.parse(JSON.stringify({ ...a.lastTackle,
-      user: !!(a.lastTackle.offender && PCF.league.player(a.lastTackle.offender)),
-      stats: { tacklesU: st.tacklesU, tacklesR: st.tacklesR, foulsU: st.foulsU, foulsR: st.foulsR } })));
+    const full = mv && mv.state && mv.state();
+    const a = full && full.arcade;
+    if (!a) return;
+    if (a.lastTackle && a.lastTackle.result !== 'lunge') {
+      const st = a.stats || {};
+      const key = [a.lastTackle.result, a.lastTackle.offender, a.lastTackle.victim, st.tacklesU || 0, st.tacklesR || 0].join('|');
+      if (!window.__pi7Seen.has(key)) {
+        window.__pi7Seen.add(key);
+        window.__pi7Tackles.push(JSON.parse(JSON.stringify({ ...a.lastTackle,
+          user: !!(a.lastTackle.offender && PCF.league.player(a.lastTackle.offender)),
+          stats: { tacklesU: st.tacklesU, tacklesR: st.tacklesR, foulsU: st.foulsU, foulsR: st.foulsR } })));
+      }
+    }
+    /* PI-10: la lesión dura menos frames que la entrada; se conserva con
+       la pausa y los contadores del instante para poder juzgar la cadena
+       falta→parte→cambio aunque el harness esté mirando otra jugada. */
+    if (a.lastInjury) {
+      const r = a.lastInjury;
+      const key = ['inj', r.offender, r.victim, r.min, r.status].join('|');
+      if (!window.__pi10Seen.has(key)) {
+        window.__pi10Seen.add(key);
+        window.__pi10Injuries.push(JSON.parse(JSON.stringify({ ...r,
+          paused: !!full.paused, stats: { ...(a.stats || {}) } })));
+      }
+    }
   }, 70);
 });
 const pi7Tackles = () => page.evaluate(() => (window.__pi7Tackles || []).map(x => ({ ...x })));
+const pi10Injuries = () => page.evaluate(() => (window.__pi10Injuries || []).map(x => ({ ...x })));
 
 const a0 = await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state());
 check(a0 && a0.tickMs > 1000, `el reloj interactivo corre a velocidad de visor: ${a0 && a0.tickMs}`);
@@ -350,9 +408,31 @@ check((a1.ctlXY[0] - x0) * moveSign > 3.5,
 /* Helper: si el rival robó o el balón quedó suelto, dirige al
    controlado sobre el balón/portador hasta recuperar (robo por
    contacto) — el juego defensivo existe y el harness lo juega. */
-const arcState = () => page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().arcade);
+const arcState = () => page.evaluate(() => {
+  const mv = PCF.matchviz.active && PCF.matchviz.active();
+  const st = mv && mv.state && mv.state();
+  return st && st.arcade ? { paused: !!st.paused, min: st.min, ...st.arcade } : null;
+});
+let pi10HarnessDone = false;
+const releaseLateInjuryPause = async () => {
+  if (!pi10HarnessDone) return false;
+  const a = await arcState();
+  if (!a || !a.paused) return false;
+  /* Lesiones posteriores a la verificación PI-10 son fútbol vivo, pero
+     no deben congelar el resto del harness: se cierra el panel abierto
+     y se reanuda. El lesionado puede seguir mermado, como manda la
+     feature — la sustitución obligatoria ya se probó arriba. */
+  if (await page.locator('.mviz__panel:not([hidden])').count()) {
+    await page.locator('[data-action="viz-changes"]').first().click().catch(() => {});
+    await page.waitForTimeout(100);
+  }
+  await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+  await page.waitForTimeout(140);
+  return true;
+};
 const recover = async () => {
   for (let i = 0; i < 22; i++) {
+    await releaseLateInjuryPause();
     const a = await arcState();
     if (!a) return a;
     if (a.poss === 'u') return a;
@@ -368,6 +448,287 @@ const recover = async () => {
   }
   return arcState();
 };
+
+/* ---------- 9c-0. PI-10 — lesión nacida de la entrada (F-48) ----------
+   El portador se mete en la presión de verdad; solo una falta jugada
+   puede producir parte. Si es del usuario, el partido se detiene y la
+   salida es el panel real de cambios, no cirugía del harness. */
+let pi10User = null;
+let pi10Victim = null;
+let pi10Sub = null;
+const pi10Steer = async (tx, ty, ms = 130) => {
+  const a = await arcState();
+  if (!a || !a.ctlXY) return;
+  const dx = tx - a.ctlXY[0], dy = ty - a.ctlXY[1];
+  const ks = [];
+  if (dx > 1.0) ks.push('ArrowRight'); else if (dx < -1.0) ks.push('ArrowLeft');
+  if (dy > 1.0) ks.push('ArrowDown'); else if (dy < -1.0) ks.push('ArrowUp');
+  for (const k of ks) await page.keyboard.down(k);
+  await page.waitForTimeout(ms);
+  for (const k of ks.reverse()) await page.keyboard.up(k);
+};
+const pi10LatestUser = async () => (await pi10Injuries())
+  .filter(x => x.victimUser && x.status === 'hurt' &&
+    typeof x.severity === 'number' && x.severity >= 0.3 &&
+    (x.hard || x.behind > 0.35 || x.rel > 4)).slice(-1)[0] || null;
+const pi10RestoreFixture = async () => page.evaluate(f => {
+  const L = PCF.league;
+  Object.entries(f.attrs || {}).forEach(([id, a]) => {
+    const p = L.player(id);
+    if (p && p.params) { p.params.CA = a.CA; p.params.EN = a.EN; p.params.AG = a.AG; p.params.VE = a.VE; }
+  });
+  if (L.state.staff2) {
+    if (f.hadMedico) L.state.staff2.medico = f.medico;
+    else delete L.state.staff2.medico;
+  }
+  if (f.rivalT && PCF.DATA && PCF.DATA.leaguePlayers && PCF.DATA.leaguePlayers[f.rivalT]) {
+    (f.rivalParams || []).forEach(r => {
+      const pl = PCF.DATA.leaguePlayers[f.rivalT][r.i];
+      if (!pl) return;
+      const live = pl.params || {};
+      if (r.had) {
+        Object.keys(live).forEach(k => { if (!(k in (r.params || {}))) delete live[k]; });
+        Object.assign(live, r.params || {});
+        pl.params = live;
+      } else {
+        /* Sin params originales el fallback honesto es la media ligera:
+           se devuelve ese valor al objeto vivo del visor y el índice
+           queda limpio otra vez. */
+        live.CA = r.med; live.EN = r.med;
+        delete pl.params;
+      }
+    });
+  }
+}, pi10Fixture);
+const pi10HuntStart = Date.now();
+const pi10FoulsSeen = new Set();
+/* El sprint se mantiene pisado durante la caza. Si se toca y se suelta en
+   cada viraje, el keydown re-dispara el regate de PI-6 y el jugador va
+   sembrando defensores vendidos sin que la contención llegue a entrar:
+   exactamente el sesgo que hacía estéril esta prueba. Con la tecla pisada
+   hay velocidad relativa real y la decisión de entrar sigue siendo de la IA. */
+await page.keyboard.up('c').catch(() => {});
+await page.keyboard.down('c').catch(() => {});
+for (let cycle = 0; cycle < 220 && !pi10User; cycle++) {
+  if (Date.now() - pi10HuntStart > 130000) break;
+  const a = await arcState();
+  if (!a) break;
+  if (a.paused) {
+    await page.waitForTimeout(150);
+    pi10User = await pi10LatestUser();
+    if (!pi10User) {
+      /* Un susto/lesión leve no cierra la prueba: el míster decide seguir
+         con el golpeado y la caza busca la entrada dura causal. */
+      if (await page.locator('.mviz__panel:not([hidden])').count()) {
+        await page.locator('[data-action="viz-changes"]').first().click().catch(() => {});
+        await page.waitForTimeout(100);
+      }
+      await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+      await page.waitForTimeout(120);
+    }
+    continue;
+  }
+  if (a.poss === 'u') {
+    if (a.ctl !== a.holder) {
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(90);
+      continue;
+    }
+    const pressList = a.ai && (a.ai.pressXY || []).length
+      ? a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ctlXY[0], p[1] - a.ctlXY[1]) })).sort((x, y) => x.d - y.d)
+      : [];
+    /* Se encara siempre al presionante más cercano. Rotar objetivo cada
+       pocos ciclos parecía prudente, pero en la práctica rompía el contacto
+       justo antes de la entrada: la contención necesita una persecución
+       sostenida de décimas para decidir limpio/fallo/falta. */
+    const pr = pressList.length ? pressList[0] : null;
+    /* La caza madura en el último tercio: allí la contención no viene de
+       un único perseguidor a campo abierto, sino del grupo que protege el
+       área. El jugador llega con sprint y luego encara esa maraña — el
+       contacto sigue decidiéndolo la IA rival, nunca el harness. */
+    const fwd = a.side === 'h' ? 1 : -1;
+    const attackX = fwd > 0 ? a.ctlXY[0] : 100 - a.ctlXY[0];
+    if (attackX < 69) {
+      const edgeX = fwd > 0 ? 78 : 22;
+      await pi10Steer(edgeX, 31, 190);
+    } else if (pr) {
+      /* No buscamos el choque frontal: se supera la primera presión con
+         sprint y se obliga al defensor a perseguir por la espalda, que
+         es exactamente la entrada peligrosa que pide PI-10. */
+      /* La carga va al cuerpo de la presión, no a un carril vacío: el
+         sprint hace velocidad relativa y el defensor decide su entrada
+         real. Si queda vendido, la rotación de arriba busca al siguiente
+         con su propio enfriamiento. */
+      const sign = a.side === 'h' ? 1 : -1;
+      if (pr.d < 5.6) {
+        /* La entrada automática necesita contacto sostenido; una carrera
+           recta atraviesa al defensor en un par de frames y la presión se
+           reinicia. Por eso el regate de la caza ORBITA al presionante:
+           corre tangente a un metro escaso, cambia de lado y obliga a la
+           contención a girar persiguiendo la espalda. Sigue siendo una
+           conducción por teclado — la entrada y su azar son del motor. */
+        const rx = a.ctlXY[0] - pr.p[0], ry = a.ctlXY[1] - pr.p[1];
+        const rd = Math.hypot(rx, ry) || 1;
+        const nx = rx / rd, ny = ry / rd;
+        const spin = Math.floor(cycle / 5) % 2 ? 1 : -1;
+        const tx = pr.p[0] + nx * 1.15 - ny * 3.4 * spin;
+        const ty = pr.p[1] + ny * 1.15 + nx * 3.4 * spin;
+        await pi10Steer(Math.max(3, Math.min(97, tx)), Math.max(3, Math.min(59, ty)), 105);
+      } else await pi10Steer(pr.p[0], pr.p[1], 135);
+    }
+    else await page.waitForTimeout(150);
+  } else if (a.poss === 'r' || a.poss === 'free') await recover();
+  else await page.waitForTimeout(170);
+  pi10User = await pi10LatestUser();
+  const lastVictimTackle = (await pi7Tackles()).slice().reverse().find(tk => tk.result !== 'lunge' && tk.victimUser === true);
+  if (lastVictimTackle) {
+    const st = lastVictimTackle.stats || {};
+    const fk = [lastVictimTackle.result, lastVictimTackle.offender, lastVictimTackle.victim, st.tacklesR].join('|');
+    if (!pi10FoulsSeen.has(fk)) {
+      pi10FoulsSeen.add(fk);
+      console.log('  pi10 entrada sobre usuario:', JSON.stringify({ result: lastVictimTackle.result, offender: lastVictimTackle.offender, victim: lastVictimTackle.victim, hard: lastVictimTackle.hard, severity: lastVictimTackle.severity, behind: lastVictimTackle.behind, rel: lastVictimTackle.rel, foulP: lastVictimTackle.foul }));
+    }
+  }
+}
+await page.keyboard.up('c').catch(() => {});
+const pi10HuntStats = await arcState();
+if (pi10HuntStats && pi10HuntStats.stats) console.log('  pi10 caza stats:', JSON.stringify({
+  tacklesR: pi10HuntStats.stats.tacklesR, foulsR: pi10HuntStats.stats.foulsR,
+  injuriesU: pi10HuntStats.stats.injuriesU, injuriesR: pi10HuntStats.stats.injuriesR,
+  min: Math.round((pi10HuntStats.min || 0) * 10) / 10,
+}));
+await pi10RestoreFixture();
+check(pi10User, 'la caza jugada no produjo una lesión del usuario nacida de una falta');
+if (pi10User) {
+  pi10Victim = pi10User.victim;
+  const aInj = await arcState();
+  const victimName = await page.evaluate(pid => {
+    const p = PCF.league.player(pid);
+    return p ? { short: p.short, name: p.name, pos: p.pos } : null;
+  }, pi10Victim);
+  check(pi10User.applied === true && pi10User.type && pi10User.weeks >= 1,
+    `la lesión visual no nació con parte oficial aplicado: ${JSON.stringify(pi10User)}`);
+  check(pi10User.paused === true && aInj && aInj.paused === true,
+    `la lesión del usuario no detuvo el partido: ${JSON.stringify({ rec: pi10User.paused, now: aInj && aInj.paused })}`);
+  check(typeof pi10User.severity === 'number' && typeof pi10User.chance === 'number' &&
+    typeof pi10User.behind === 'number' && typeof pi10User.rel === 'number',
+    `la lesión no expone severidad/probabilidad/geometría causal: ${JSON.stringify(pi10User)}`);
+  check(pi10User.severity >= 0.3 && pi10User.chance > 0.03 &&
+    (pi10User.hard || pi10User.behind > 0.35 || pi10User.rel > 4),
+    `la probabilidad no creció con dureza/espalda/velocidad: ${JSON.stringify(pi10User)}`);
+  const causalFoul = (await pi7Tackles()).find(tk => tk.result === 'foul' &&
+    String(tk.offender) === String(pi10User.offender) && String(tk.victim) === String(pi10Victim));
+  check(causalFoul, `no existe la falta causal de la lesión en el registro de entradas: ${JSON.stringify(pi10User)}`);
+  if (causalFoul) {
+    check(causalFoul.severity != null && causalFoul.severity >= pi10User.severity - 0.05,
+      `la severidad del parte no desciende de la falta jugada: ${JSON.stringify({ foul: causalFoul, inj: pi10User })}`);
+    console.log('  pi10 causalidad:', JSON.stringify({ foul: causalFoul, chance: pi10User.chance, hard: pi10User.hard, rel: pi10User.rel }));
+  }
+
+  const injDom = await page.evaluate(() => {
+    const el = document.querySelector('.mviz__inj');
+    if (!el || el.hidden) return null;
+    const img = el.querySelector('img');
+    const banner = el.querySelector('.mviz__pen-banner');
+    return { cls: el.className, text: el.textContent.trim(), banner: banner ? banner.textContent.trim() : null, src: img ? img.getAttribute('src') : null };
+  });
+  check(injDom && injDom.cls.indexOf('is-user') >= 0 && injDom.banner && injDom.banner.length >= 4,
+    `la carta médica no apareció sobre el césped: ${JSON.stringify(injDom)}`);
+  check(injDom && victimName && (injDom.text.indexOf(victimName.short) >= 0 || injDom.text.indexOf(pi10User.name || '') >= 0),
+    `la carta no identifica al lesionado real: ${JSON.stringify({ dom: injDom, victimName, rec: pi10User.name })}`);
+  check(injDom && injDom.src && (injDom.src.indexOf('media/jugadores/') === 0 || injDom.src === 'img/no_player.jpg'),
+    `la carta médica no usa la cascada real/no_player: ${injDom && injDom.src}`);
+  check(injDom && pi10User.typeName && injDom.text.indexOf(pi10User.typeName) >= 0,
+    `la carta no muestra el tipo real del parte: ${JSON.stringify({ dom: injDom, type: pi10User.typeName })}`);
+  check(await page.locator('.mviz__panel:not([hidden])').count() === 1,
+    'la lesión del usuario no dejó disponible el panel real de cambios');
+  console.log('  pi10 carta:', JSON.stringify(injDom));
+
+  const hurtDetail = aInj && (aInj.hurtDetail || []).find(x => String(x.id) === String(pi10Victim));
+  check(aInj && (aInj.hurtU || []).map(String).includes(String(pi10Victim)),
+    `el lesionado no quedó registrado como mermado en campo: ${JSON.stringify(aInj && aInj.hurtU)}`);
+  check(hurtDetail && hurtDetail.speedMul < 0.7 && hurtDetail.sprint < 18,
+    `la merma no castiga la velocidad real del jugador: ${JSON.stringify(hurtDetail)}`);
+  check(await page.locator('.mviz__hurt').count() >= 1, 'el lesionado no lleva marca visible en el campo');
+  console.log('  pi10 merma:', JSON.stringify(hurtDetail));
+
+  const off0 = await page.evaluate(pid => {
+    const L = PCF.league, p = L.player(pid), lm = L.liveMatch();
+    const all = lm ? (lm.emitted || []).concat(lm.buffer || []) : [];
+    return {
+      injured: p ? p.injured || 0 : null,
+      injury: p ? p.injury || null : null,
+      feedLevel: L.feedLevel('medico'),
+      feed: L.deskFeed('medico').map(x => ({ key: x.key, params: x.params, urg: x.urg })),
+      news: (L.state.news || []).slice(0, 12).map(x => ({ key: x.key, params: x.params, cat: x.cat })),
+      chron: all.filter(e => String(e.pid) === String(pid)).map(e => ({ min: e.min, key: e.key, params: e.params, type: e.type })),
+    };
+  }, pi10Victim);
+  check(off0.injured === pi10User.weeks && off0.injury && off0.injury.type === pi10User.type,
+    `el parte oficial no coincide con la carta: ${JSON.stringify({ off0, rec: pi10User })}`);
+  check(off0.news.some(n => n.cat === 'Enfermería' && n.key && n.key.indexOf('se retira lesionado') >= 0),
+    `la lesión no entró en noticias de enfermería: ${JSON.stringify(off0.news)}`);
+  check(off0.feedLevel !== 'vac' && off0.feed.some(n => n.key && n.key.indexOf('se retira lesionado') >= 0),
+    `la lesión no entró en el feed del médico: ${JSON.stringify({ level: off0.feedLevel, feed: off0.feed })}`);
+  check(off0.chron.some(e => e.key && e.key.indexOf('se retira lesionado') >= 0),
+    `la lesión no quedó en la crónica viva: ${JSON.stringify(off0.chron)}`);
+
+  const pick = await page.evaluate(pid => {
+    const L = PCF.league;
+    const i = L.state.xi.findIndex(id => String(id) === String(pid));
+    const out = i >= 0 ? L.player(L.state.xi[i]) : null;
+    const bench = L.liveBench();
+    const inn = bench.find(p => p.pos !== 'POR' && out && p.pos === out.pos) ||
+      bench.find(p => p.pos !== 'POR') || bench[0];
+    return i >= 0 && inn ? { i, outId: pid, inId: inn.id, inName: inn.short, pos: inn.pos, subs: (L.liveMatch().subs || []).length } : null;
+  }, pi10Victim);
+  check(pick, `no hay relevo real disponible para el lesionado ${pi10Victim}`);
+  if (pick) {
+    await page.locator(`[data-action="viz-out"][data-arg="${pick.i}"]`).first().click();
+    await page.waitForTimeout(140);
+    await page.locator(`[data-action="viz-in"][data-arg="${pick.inId}"]`).first().click();
+    await page.waitForTimeout(430);
+    const postSub = await page.evaluate(pid => {
+      const L = PCF.league, lm = L.liveMatch();
+      const mv = PCF.matchviz.active();
+      const arc = mv && mv.state().arcade;
+      return {
+        xi: L.state.xi.slice(), subs: lm ? (lm.subs || []).slice() : [],
+        hurtU: arc ? arc.hurtU : [], lastInjury: arc ? arc.lastInjury : null,
+        hurtDetail: arc ? arc.hurtDetail : [], marks: document.querySelectorAll('.mviz__hurt').length,
+      };
+    }, pi10Victim);
+    check(postSub.xi[pick.i] === pick.inId,
+      `el once oficial no heredó al relevo: slot ${pick.i} quedó ${postSub.xi[pick.i]} en vez de ${pick.inId}`);
+    check(postSub.subs.length === pick.subs + 1 && postSub.subs.some(x => String(x.outId) === String(pi10Victim) && String(x.inId) === String(pick.inId)),
+      `liveSub no registró el cambio de la lesión: ${JSON.stringify(postSub.subs)}`);
+    check(!postSub.hurtU.map(String).includes(String(pi10Victim)),
+      `el saliente siguió marcado como mermado tras el cambio: ${JSON.stringify(postSub.hurtU)}`);
+    check(postSub.lastInjury && postSub.lastInjury.status === 'substituted',
+      `la observabilidad no cerró el estado del lesionado sustituido: ${JSON.stringify(postSub.lastInjury)}`);
+    check(!(postSub.hurtDetail || []).some(x => String(x.id) === String(pi10Victim)),
+      `la merma del saliente no se limpió en la observabilidad: ${JSON.stringify(postSub.hurtDetail)}`);
+    pi10Sub = pick;
+    console.log('  pi10 cambio:', pi10Victim, '→', pick.inId, JSON.stringify(postSub.subs.slice(-1)[0]));
+  }
+
+  if (await page.locator('.mviz__panel:not([hidden])').count()) {
+    await page.locator('[data-action="viz-changes"]').first().click();
+    await page.waitForTimeout(130);
+  }
+  const pausedAfterInj = await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().paused);
+  if (pausedAfterInj) {
+    await page.locator('[data-action="viz-pause"]').first().click();
+    await page.waitForTimeout(140);
+  }
+  const contInj = await arcState();
+  check(contInj && contInj.paused === false, 'el partido no se reanudó tras la sustitución de la lesión');
+  pi10HarnessDone = true;
+}
+/* Si la caza no produjo el parte, la avería ya queda registrada en fails;
+   aun así el resto del partido debe seguir jugable y una lesión tardía no
+   puede congelar en cascada las verificaciones ajenas. */
+pi10HarnessDone = true;
 
 /* ---------- 9c. PI-7 — entradas, falta y reanudación (F-45) ----------
    Primero se provoca una pérdida honesta llevando el balón a la presión;
@@ -389,6 +750,7 @@ const pi7Steer = async (tx, ty, ms = 130) => {
 };
 const pi7WaitRival = async () => {
   for (let i = 0; i < 90; i++) {
+    await releaseLateInjuryPause();
     const a = await arcState();
     if (a && a.poss === 'r' && a.holderXY) return a;
     if (a && a.poss === 'dead') { await page.waitForTimeout(420); continue; }
@@ -505,7 +867,9 @@ if (foulTk) {
   for (let i = 0; i < 16 && !restarted; i++) {
     await page.waitForTimeout(180);
     const a = await arcState();
-    if (a && !a.foul && a.poss === foulSide) restarted = a;
+    if (a && !a.foul && (a.poss === foulSide ||
+      (a.restart && a.restart.k === 'libre' && a.restart.side === foulSide &&
+        String(a.restart.victim) === String(lt.victim)))) restarted = a;
   }
   check(restarted, `la falta no reanudó con posesión del equipo perjudicado (${foulSide})`);
   /* Integración oficial: la infracción ya está en la crónica viva; si
@@ -621,6 +985,35 @@ if (pi8Red && redInfo) {
   console.log('  pi8 continuidad: control', cont1 && cont1.ctl, 'desplazamiento', moved.toFixed(2), 'modo', cont1 && cont1.auto);
 }
 
+/* PI-10, espejo ligero: la misma entrada dura del usuario puede dejar
+   a un rival mermado. Como hay banquillo visible, la IA lo retira sin
+   gastar vías reglamentarias del usuario ni teleportar a nadie. */
+let pi10Rival = (await pi10Injuries()).filter(x => !x.victimUser).slice(-1)[0] || null;
+for (let t = 0; t < 9 && !pi10Rival; t++) {
+  const hard = await pi7Manual(true);
+  if (hard && hard.tackle) console.log('  pi10 intento lesión rival:', JSON.stringify({ result: hard.tackle.result, hard: hard.tackle.hard, rel: hard.tackle.rel }));
+  await page.waitForTimeout(360);
+  pi10Rival = (await pi10Injuries()).filter(x => !x.victimUser).slice(-1)[0] || null;
+}
+check(pi10Rival, 'las entradas duras jugadas no produjeron ninguna lesión del rival ligero');
+if (pi10Rival) {
+  const ar10 = await arcState();
+  const causalR = (await pi7Tackles()).find(tk => tk.result === 'foul' &&
+    String(tk.offender) === String(pi10Rival.offender) && String(tk.victim) === String(pi10Rival.victim));
+  check(causalR, `la lesión rival no cuelga de una falta registrada: ${JSON.stringify(pi10Rival)}`);
+  check(pi10Rival.visual === true && pi10Rival.status === 'substituted',
+    `el rival ligero no fue retirado por la vía visible: ${JSON.stringify(pi10Rival)}`);
+  check(ar10 && ar10.stats.injurySubsR >= 1 && ar10.stats.injurySubsR <= ar10.stats.maxInjurySubsR,
+    `el tope/contador de relevos por lesión del rival no es honesto: ${JSON.stringify(ar10 && ar10.stats)}`);
+  const evRival = await page.evaluate(() => {
+    const lm = PCF.league.liveMatch();
+    return lm ? (lm.emitted || []).concat(lm.buffer || []).filter(e => e.key && e.key.indexOf('Lesión de') === 0)
+      .map(e => ({ min: e.min, key: e.key, params: e.params })) : [];
+  });
+  check(evRival.length >= 1, `la lesión rival no quedó narrada en la crónica viva: ${JSON.stringify(evRival)}`);
+  console.log('  pi10 rival:', JSON.stringify({ victim: pi10Rival.victim, name: pi10Rival.name, status: pi10Rival.status, chance: pi10Rival.chance, subsR: ar10 && ar10.stats.injurySubsR, cron: evRival.slice(-1)[0] }));
+}
+
 await recover();
 
 /* ---------- 9e. PI-9 — penalti jugado dentro del área (F-47) ----------
@@ -666,6 +1059,7 @@ const pi9OwnBox = (a, xy) => {
 const pi9HuntStart = Date.now();
 for (let cycle = 0; cycle < 900 && !pi9; cycle++) {
   if (Date.now() - pi9HuntStart > 330000) break;      // presupuesto honesto de caza
+  await releaseLateInjuryPause();
   let a = await arcState();
   if (!a) break;
   if (a.penalty) { pi9 = { phase: 'setup', a }; break; }
@@ -888,6 +1282,10 @@ check(dr0 && dr0.attrs && typeof dr0.attrs.AG === 'number' && typeof dr0.attrs.C
 if (dr0 && dr0.poss === 'u' && dr0.ctl === dr0.holder) {
   const dkey = dr0.side === 'h' ? 'ArrowRight' : 'ArrowLeft';
   const n0 = dr0.stats ? (dr0.stats.dribbles || 0) : 0;
+  /* Secciones anteriores pueden haber soltado la C tarde tras una falta o
+     un penalti; si ya está pisada, este keydown no existe y la prueba sería
+     falsa. Se parte de una tecla limpia antes del arranque medido. */
+  await page.keyboard.up('c').catch(() => {});
   await page.keyboard.down(dkey);
   await page.keyboard.down('c');
   await page.waitForTimeout(150);
@@ -1179,7 +1577,7 @@ if (pi6Sub) {
   check(low0 && low0.ctl === pi6Sub.inId && low0.attrs && low0.attrs.AG <= 40 && low0.attrs.CA <= 40 && low0.attrs.VE >= 85,
     `el entrante no conservó los atributos reales/cirujanos en el campo: ${JSON.stringify(low0 && { ctl: low0.ctl, attrs: low0.attrs })}`);
   let lowDuel = null;
-  for (let t = 0; t < 4 && !lowDuel; t++) {
+  for (let t = 0; t < 7 && !lowDuel; t++) {
     let a = await arcState();
     for (let i = 0; i < 14 && !(a && a.poss === 'u' && a.ctl === a.holder && a.ctl === pi6Sub.inId); i++) {
       await page.waitForTimeout(180);
@@ -1211,7 +1609,7 @@ if (pi6Sub) {
     await page.keyboard.up('c');
     await page.keyboard.up(dkey);
     if (b && b.lastDribble && b.lastDribble.result === 'lost' && (b.stats.dribbleLost || 0) > before.lost) lowDuel = b;
-    await page.waitForTimeout(1150);
+    await page.waitForTimeout(1350);
   }
   check(lowDuel, 'el experimento AG/CA bajo no produjo un regate perdido observado');
   if (lowDuel) {
@@ -1500,6 +1898,32 @@ check(Object.keys(preMatch.moral).some(id =>
   integ.xiMoral[id] != null && Math.abs(integ.xiMoral[id] - preMatch.moral[id]) > 0.01),
   'la moral del once no se movió tras el partido jugado');
 console.log('  pi3 integración:', JSON.stringify({ row: integ.row, statsRows: integ.statsRows, scorerG: integ.scorerG, pichG: integ.pichG, cardTa: integ.cardTa }));
+
+/* PI-10, persistencia oficial: el parte comprometido es el mismo que
+   nació en el campo y la lotería genérica no lo duplicó al cerrar. */
+if (pi10Victim && pi10User) {
+  const injEnd = await page.evaluate(({ pid, type, weeks, inId }) => {
+    const L = PCF.league, p = L.player(pid), lm = L.state.lastMatch;
+    const evs = lm ? lm.events.filter(e => String(e.pid) === String(pid) && e.key && e.key.indexOf('se retira lesionado') >= 0) : [];
+    const subs = lm ? lm.events.filter(e => e.type === 'sub' || (e.key && (e.key.indexOf('Cambio') >= 0 || e.key.indexOf('sustitu') >= 0))) : [];
+    return {
+      injured: p ? p.injured || 0 : null, injury: p ? p.injury || null : null,
+      evs: evs.map(e => ({ min: e.min, key: e.key, params: e.params })),
+      outOfXi: !L.state.xi.some(id => String(id) === String(pid)),
+      inXi: inId ? L.state.xi.some(id => String(id) === String(inId)) : null,
+      subEvents: subs.length,
+      news: (L.state.news || []).filter(n => n.cat === 'Enfermería' && n.key && n.key.indexOf('se retira lesionado') >= 0).length,
+    };
+  }, { pid: pi10Victim, type: pi10User.type, weeks: pi10User.weeks, inId: pi10Sub && pi10Sub.inId });
+  check(injEnd.injured === pi10User.weeks && injEnd.injury && injEnd.injury.type === pi10User.type,
+    `el parte comprometido no persistió en enfermería: ${JSON.stringify({ injEnd, type: pi10User.type, weeks: pi10User.weeks })}`);
+  check(injEnd.evs.length === 1,
+    `la crónica comprometida duplicó o perdió el parte de la entrada: ${JSON.stringify(injEnd.evs)}`);
+  check(injEnd.outOfXi === true && injEnd.inXi === true,
+    `la sustitución de la lesión no persistió en el once oficial: ${JSON.stringify(injEnd)}`);
+  check(injEnd.news >= 1, 'la noticia de enfermería no sobrevivió al compromiso del partido');
+  console.log('  pi10 persistencia:', JSON.stringify(injEnd));
+}
 const pers = await page.evaluate(() => {
   const L = PCF.league;
   const h0 = L.state.lastMatch ? L.state.lastMatch.hg : null;

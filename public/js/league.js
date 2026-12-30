@@ -10136,7 +10136,10 @@ PCF.league = (() => {
       }
     });
 
-    matchInjury(injuryChance(advWear, r.userHome && !r.neutral));
+    /* PI-10: en el interactivo la lesión nace de la entrada jugada en el
+       acto (liveArcadeInjury). La lotería genérica de desgaste sigue en
+       los demás modos, pero no duplica partes en el partido jugado. */
+    matchInjury(r.arcade ? 0 : injuryChance(advWear, r.userHome && !r.neutral));
     /* El juicio del alta forzada (F2-2): el jugador al que se dio el
        alta contra el parte médico se juzga al salir al campo. */
     dilemmaMatchCheck(r);
@@ -10162,9 +10165,10 @@ PCF.league = (() => {
      evitado por el trabajo preventivo o baja real con parte según la
      banda del médico. */
   function matchInjury(chance) {
-    if (Math.random() >= chance) return;
-    const p = player(pick(S.xi.filter(Boolean)));
-    if (!p) return;
+    if (!(chance > 0) || Math.random() >= chance) return;
+    const candidates = S.xi.filter(Boolean).map(player).filter(p => p && !p.injured);
+    if (!candidates.length) return;
+    const p = pick(candidates);
     const inj = rollInjury();
     /* El trabajo preventivo de familia (empleados F3.3) puede frenar
        la lesión a tiempo: el jugador se retira con molestias y no
@@ -10704,7 +10708,7 @@ PCF.league = (() => {
      pactado y la moral del recibimiento. Sin puntos, sin Pichichi, sin
      sanciones: el amistoso no computa (crónica reducida). Devuelve la
      taquilla de gala para que la crónica cite la asistencia. */
-  function preseasonAfter(pre, f, m, outcome) {
+  function preseasonAfter(pre, f, m, outcome, arcade) {
     const cfg = PRECFG();
     const band = feedLevel('preparador');
     const fmul = (cfg.formMul || {})[band] != null ? cfg.formMul[band] : 1;
@@ -10720,7 +10724,7 @@ PCF.league = (() => {
     pre.chem = clamp(pre.chem + cfg.chemEach, 0, cfg.chemCap);
     /* Riesgo de lesión reducido — y el preparador lo recorta aún más. */
     const imul = (cfg.injMul || {})[band] != null ? cfg.injMul[band] : 0.8;
-    matchInjury(injuryChance(tacticalReport().wear, f.home) * imul);
+    if (!arcade) matchInjury(injuryChance(tacticalReport().wear, f.home) * imul);
     /* Informe del segundo (spec): el medio y el alto traen la lectura
        táctica del amistoso — los findings precoces del verano. */
     const sb = feedLevel('segundo');
@@ -10753,13 +10757,13 @@ PCF.league = (() => {
   /* Cierre del amistoso, compartido con el partido abierto (F-22): en el
      modo visual m llega ya decidido por tramos y events son los que el
      visor narró — el resto es idéntico. */
-  function preseasonClose(pre, f, m, events) {
+  function preseasonClose(pre, f, m, events, arcade) {
     f.played = true; f.hg = m.hg; f.ag = m.ag;
     const userHome = m.h === U;
     const ug = userHome ? m.hg : m.ag, rg = userHome ? m.ag : m.hg;
     const outcome = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
     const rival = TEAM[f.rid];
-    const gate = preseasonAfter(pre, f, m, outcome);
+    const gate = preseasonAfter(pre, f, m, outcome, arcade);
     /* Crónica reducida en el diario — un amistoso no es noticia de
        portada, pero el verano lo cuenta. */
     const cat = 'Pretemporada';
@@ -11345,6 +11349,56 @@ PCF.league = (() => {
     return out;
   }
 
+  /* Lesión nacida de una entrada jugada (PI-10): la probabilidad causal
+     se decidió en el campo; aquí nace el parte oficial con la misma
+     distribución/prevención del sistema de enfermería. La crónica la
+     recibe en el acto y, al ser interactivo, el sorteo genérico de
+     post-partido queda apagado en liveCommit. */
+  function liveArcadeInjury(inj, min) {
+    const L = LIVE;
+    if (!L || L.committed || !L.arcade || !inj) return null;
+    const mm = clamp(Math.floor(min || 1), 1, 89);
+    if (!inj.victimUser) {
+      const rival = TEAM[L.userHome ? L.a : L.h];
+      const ev = {
+        min: mm, type: 'info', user: false,
+        key: 'Lesión de {p} en el {team}.',
+        params: { p: inj.name || '', team: rival ? rival.name : '' }
+      };
+      L.buffer.push(ev);
+      return { visual: true, type: 'golpe', typeName: 'Lesión', weeks: 0, event: ev };
+    }
+    const p = player(inj.victim != null ? inj.victim : inj.pid);
+    if (!p) return null;
+    if (p.injured) {
+      const cur = injuryInfo(p);
+      return { already: true, type: cur && cur.type, typeName: cur && cur.name, weeks: p.injured };
+    }
+    const rolled = rollInjury();
+    const prevention = injuryPrevention(rolled.type);
+    if (Math.random() < prevention) {
+      const key = 'El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.';
+      addNews(key, { p: p.name }, 'Enfermería');
+      feed('medico', key, { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
+      L.buffer.push({ min: mm, type: 'info', user: true, pid: p.id, key, params: { p: p.short } });
+      return { prevented: true, prevention, type: rolled.type, typeName: INJURY_TYPES[rolled.type].name, weeks: 0 };
+    }
+    p.injured = rolled.weeks;
+    p.injury = { type: rolled.type, total: rolled.weeks };
+    const key = p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.';
+    const params = { p: p.name, n: p.injured };
+    addNews(key, params, 'Enfermería');
+    const band = feedLevel('medico');
+    const fkey = band === 'low' ? '{p} se retira lesionado: el parte no concreta aún las semanas de baja.'
+      : band === 'mid' ? '{p} se retira lesionado: el parte habla de {a}-{b} semanas de baja.'
+      : key;
+    const fparams = band === 'mid' ? { p: p.name, a: p.injured, b: p.injured + 1 } : params;
+    feed('medico', fkey, fparams, p.injured >= 3 ? 'urgent' : 'warn', { open: 'lesionados', arg: p.id });
+    const ev = { min: mm, type: 'info', user: true, pid: p.id, key, params: { p: p.short, n: p.injured } };
+    L.buffer.push(ev);
+    return { applied: true, type: rolled.type, typeName: INJURY_TYPES[rolled.type].name, weeks: p.injured, event: ev };
+  }
+
   /* Expulsados vivos del partido abierto (PI-8): copia defensiva para
      que el panel de cambios los inhabilite sin exponer el Set mutable. */
   function liveSentOff() {
@@ -11365,7 +11419,7 @@ PCF.league = (() => {
     if (L.f) {
       const tr = tacticalReport();
       m.tacticalReport = { cohesion: tr.cohesion, exec: tr.exec };
-      preseasonClose(L.pre, L.f, m, events);
+      preseasonClose(L.pre, L.f, m, events, L.arcade);
       return S.lastMatch;
     }
     const e = L.e, fx = L.fx, played = L.played;
@@ -11386,7 +11440,7 @@ PCF.league = (() => {
       });
     }
     const roundLabel = e.comp === 'liga' ? '' : { key: e.legs > 1 ? (e.leg === 0 ? '{r} · ida' : '{r} · vuelta') : '{r}', params: { r: '@' + C[e.comp].rounds[e.round].name } };
-    const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events, wk: e.week };
+    const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events, wk: e.week, arcade: !!L.arcade };
     recordMatchStats(info, events, S.ev);
     /* La racha sin perder del libro (F2-6): oficial en cualquier
        competición — el archivo de la fuente tampoco distingue. */
@@ -12272,7 +12326,7 @@ PCF.league = (() => {
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, playOpen, liveFeed, livePeek, livePeekAll, liveSub, liveBench, livePlan, liveAdvice,
-    liveArcadeGoal, liveArcadeFoul, liveArcadePenalty, liveCommit, liveSentOff, liveMaxSubs: MAX_SUBS,
+    liveArcadeGoal, liveArcadeFoul, liveArcadePenalty, liveArcadeInjury, liveCommit, liveSentOff, liveMaxSubs: MAX_SUBS,
     liveMatch() { return LIVE; },
     gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,

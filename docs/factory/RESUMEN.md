@@ -1,6 +1,60 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-30 — F-48/PI-10 lesiones nacidas de entradas (sesión 88)
+
+**Hecho**: la falta dura del partido interactivo puede dejar lesionado al
+receptor en el acto, calcado a la tabla de entradas del PCF5 real. La
+lesión no es una lotería decorativa: nace de la geometría de la entrada
+(por detrás, velocidad relativa, entrada máxima) contra el cuerpo del
+golpeado (CA/EN), se certifica después de narrar la infracción — en la
+crónica se lee FALTA → parte médico, nunca al revés — y tiene toda la
+consecuencia física y oficial.
+
+- Riesgo causal honesto: `severity` de la entrada (ángulo por detrás,
+  velocidad relativa, hard/EN del infractor) alimenta una probabilidad
+  acotada (tope 0.28 en falta normal, 0.42 en entrada máxima) que la
+  fragilidad de CA/EN del victimario inclina sin convertir el fútbol en
+  carnicería; sin violencia medible (severity < 0.12) no hay parte.
+- Cadena del usuario completa: pausa médica con carta real (foto del
+  jugador o no_player, tipo de lesión y semanas traducidas), panel de
+  Cambios como vía honesta, sustitución en vivo por `liveSub` y — si el
+  míster lo deja seguir — merma física real (velocidad y gestos finos
+  ×0.58) con marca visual `.mviz__hurt` hasta que lo retira.
+- Integración oficial por la vía de enfermería: `liveArcadeInjury` aplica
+  la baja real con su parte según la banda del médico, el trabajo
+  preventivo de familia puede frenarla en susto, la guarda anti-duplicado
+  impide que la lotería genérica de desgaste reparta doble parte en el
+  partido jugado, y la baja persiste tras el partido (fuera del once,
+  parte en Enfermería, noticia y crónica).
+- El rival ligero sufre la misma consecuencia visible: su lesionado se
+  retira y es sustituido desde su banquillo materializado (`rb0-rb5`)
+  con el tope reglamentario de relevos por lesión, narrado en la crónica
+  como información del equipo rival.
+- Harness PI-10 con caza jugada en las dos direcciones: el fixture
+  fragiliza CA/EN del once ANTES de montar el interactivo (el visor
+  comparte ahora los params vivos del jugador, no copias congeladas — la
+  restauración tras la caza no contamina el resto del partido) y la
+  órbita tangente al presionante fuerza la persecución por la espalda;
+  la entrada, la falta y el parte los decide siempre el motor. Verificada
+  la causalidad (severity/chance firmados), la carta con foto real, la
+  merma, el cambio, la lesión rival sustituida y la persistencia
+  post-partido.
+- Estabilización del harness: el sprint pisado ya no re-dispara el
+  regate en cada viraje, la tecla C se parte de limpia antes del arranque
+  medido de PI-6 y las lesiones tardías fuera de la sección PI-10 no
+  congelan en cascada las verificaciones ajenas.
+
+**Verificación**: `smoke-partido-interactivo.mjs` 0 fallos / 0 errores de
+consola (partido completo con las cadenas PI-10 usuario y rival, PI-9 y
+el resto de secciones) · `npm test` 171/171 · `npm run build` OK.
+Capturas `capturas/f48-interactivo-lesion-{1920,1440}.png` — lesión real
+jugada en cada resolución (Valdés, sobrecarga muscular; Darío Silva,
+rotura fibrilar) con banner, carta, pausa médica y panel de cambios.
+Tarea **POR APROBAR** a espera del OK del usuario.
+
+
+
 ## 2026-12-30 — F-47/PI-9 penalti jugado dentro del área (sesión 87)
 
 **Hecho**: la falta sobre el atacante dentro del área grande deja de

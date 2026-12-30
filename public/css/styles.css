@@ -10928,6 +10928,17 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  color:#fff;text-transform:uppercase;text-shadow:1px 2px 0 rgba(0,0,0,.8)}
 .mviz__pen.is-goal .mviz__pen-banner{color:#ffe95c}
 .mviz__pen.is-fail .mviz__pen-banner{color:#ff8a5c}
+/* PI-10: la tarjeta médica comparte la gramática del rótulo PCF5, pero
+   habla en naranja clínico y no pisa la escena del penalti si ambas se
+   encadenan (la falta dentro del área también puede dejar parte). */
+.mviz__inj{top:23%}
+.mviz__inj .mviz__pen-banner{color:#ff8a3d}
+.mviz__inj .mviz__pen-card{border-color:#74452c;border-top-color:#b7764c;border-left-color:#b7764c;
+ background:linear-gradient(180deg,#3d261c,#160c08 58%,#050202)}
+.mviz__pen-name small{display:block;margin-top:3px;font:700 10.5px/1.1 var(--font-sport);
+ font-style:normal;letter-spacing:.08em;color:#ffd3ad;text-transform:none;text-shadow:1px 1px 0 #000}
+.mviz__hurt{fill:none;stroke:#ff6b2a;stroke-width:.48;stroke-linecap:round;pointer-events:none;
+ filter:drop-shadow(0 0 .45px rgba(0,0,0,.9))}
 @media (max-width:1500px){
  .mviz__pen-banner{font-size:25px}
  .mviz__pen-photo{width:37px;height:37px}

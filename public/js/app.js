@@ -9266,14 +9266,24 @@
       if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({
         id: p.id, pos: p.pos, name: p.short, num: p.num, med: p.med, form: p.form,
         qid: qidOfViz(p),
-        params: p.params ? { ...p.params } : null,
+        /* Referencia viva, no copia congelada: el interactivo comparte los
+           params reales del jugador. Así una corrección legítima del motor o
+           un fixture que restaura lo que tocó no deja al partido entero
+           contaminado con valores de laboratorio. */
+        params: p.params || null,
       }));
-      return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s, med: p.med, qid: p.q || null }));
+      return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s, med: p.med, qid: p.q || null,
+        params: p.params || null }));
     };
+    /* PI-10: el rival ligero sí tiene banquillo visible para retirar a
+       sus lesionados. Son los mismos jugadores del índice real, solo que
+       no hacía falta materializarlos hasta que la lesión existió. */
+    const benchOf = tid => tid === U ? [] : ((D.leaguePlayers || {})[tid] || []).slice(11, 17)
+      .map((p, i) => ({ id: 'rb' + i, pos: p.pos, name: p.s, med: p.med, qid: p.q || null }));
     const H = L.team(h), A = L.team(a);
     return {
-      home: { name: H.name, short: H.short, colors: H.colors, strength: H.strength, xi: xiOf(h) },
-      away: { name: A.name, short: A.short, colors: A.colors, strength: A.strength, xi: xiOf(a) },
+      home: { name: H.name, short: H.short, colors: H.colors, strength: H.strength, xi: xiOf(h), bench: benchOf(h) },
+      away: { name: A.name, short: A.short, colors: A.colors, strength: A.strength, xi: xiOf(a), bench: benchOf(a) },
     };
   }
   /* Modelo del partido abierto (F-22): sin resultado ni eventos — la
@@ -9515,9 +9525,30 @@
           onUserGoal: (pid, m) => L.liveArcadeGoal(pid, m),
           onFoul: (f, m) => L.liveArcadeFoul(f, m),
           onPenalty: (p, m) => L.liveArcadePenalty(p, m),
+          /* PI-10: la lesión del jugador del usuario detiene el partido
+             y abre la vía real de cambio. No hay sustitución automática:
+             el míster decide con el parte ya nacido en enfermería. */
+          onInjury: (inj, m) => {
+            const r = L.liveArcadeInjury(inj, m);
+            if (r && r.applied && inj.victimUser && vizCtl) {
+              if (!vizCtl.state().paused) {
+                vizCtl.pause();
+                const pb = $('[data-action="viz-pause"]');
+                if (pb) pb.textContent = t('Reanudar');
+              }
+              const panel = $('.mviz__panel');
+              if (panel) {
+                panel.hidden = false;
+                paintVizPanel();
+              }
+              toast(`${t('Lesión')}: ${inj.name || ''}`, false);
+            }
+            return r;
+          },
           /* PI-3: la resistencia trabajada con el preparador sostiene a
              los compañeros movidos por IA en el tramo final. */
           fit: L.enduranceFormMul(),
+          maxSubs: L.liveMaxSubs,
         } : null,
       });
       /* La valla: banda sobre el campo con la competición real al centro
